@@ -16,13 +16,7 @@ extension MobileWorkflowUITests {
       ("zh-Hans", "其他设备", "编辑设置"),
     ]
     for (language, otherDevices, editSettings) in cases {
-      let app = XCUIApplication()
-      app.launchArguments = ["-AppleLanguages", "(\(language))"]
-      app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-        "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-      app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-      app.launchEnvironment["PLINTH_TEST_REMOTE_FIXTURE"] = "1"
-      app.launch()
+      let app = remoteApplication(language: language)
       let voiceOver = XCUIDevice.shared.voiceOverService
       defer {
         try? voiceOver.disable()
@@ -35,6 +29,7 @@ extension MobileWorkflowUITests {
       XCTAssertTrue(device.waitForExistence(timeout: 10), app.debugDescription)
       device.tap()
       let edit = app.buttons["remote-edit-start-url"]
+      reach(edit, app: app)
       XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
       XCTAssertEqual(edit.label, editSettings)
       attach(app, "remote-management-\(language)")
@@ -57,13 +52,7 @@ extension MobileWorkflowUITests {
 
   @MainActor func testApprovedDeviceCanEnterANewRegistrationCode() {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
-    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-      "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    app.launchEnvironment["PLINTH_TEST_REMOTE_FIXTURE"] = "1"
-    app.launch()
+    let app = remoteApplication()
     defer { app.terminate() }
     let tabs = app.segmentedControls["management-device-tab"]
     XCTAssertTrue(tabs.waitForExistence(timeout: 10), app.debugDescription)
@@ -86,13 +75,7 @@ extension MobileWorkflowUITests {
 
   @MainActor func testRemoteStartURLEditShowsTheTargetSaveResult() async throws {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
-    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-      "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    app.launchEnvironment["PLINTH_TEST_REMOTE_FIXTURE"] = "1"
-    app.launch()
+    let app = remoteApplication()
     defer { app.terminate() }
 
     let tabs = app.segmentedControls["management-device-tab"]
@@ -103,8 +86,8 @@ extension MobileWorkflowUITests {
     attach(app, "remote-devices-list")
     device.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     let edit = app.buttons["remote-edit-start-url"]
-    XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
     reach(edit, app: app)
+    XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
     edit.tap()
 
     let field = app.textFields["remote-start-url"]
@@ -114,13 +97,16 @@ extension MobileWorkflowUITests {
       String(
         repeating: XCUIKeyboardKey.delete.rawValue,
         count: "https://example.com/home".count + 2) + "https://example.com/next")
+    try await value(field, equals: "https://example.com/next")
+    field.typeText("\n")
     let review = app.buttons["Review change"]
     reach(review, app: app)
     XCTAssertTrue(review.isEnabled)
     review.tap()
     let save = app.buttons["remote-save-start-url"]
     reach(save, app: app)
-    XCTAssertTrue(app.staticTexts["Gallery iPad"].exists)
+    let target = app.descendants(matching: .any)["remote-review-device"]
+    XCTAssertTrue(target.label.contains("Gallery iPad"), app.debugDescription)
     save.tap()
     let result = app.staticTexts["remote-command-status"]
     waitForStatus(result, containing: "Accepted by device")
@@ -152,6 +138,59 @@ extension MobileWorkflowUITests {
 
     tabs.buttons["This device"].tap()
     XCTAssertTrue(app.textFields["start-url"].waitForExistence(timeout: 10))
+  }
+
+  @MainActor func testRemoteInteractionSettingsSaveWithoutChangingTheStartURL() async throws {
+    continueAfterFailure = false
+    let app = remoteApplication()
+    defer { app.terminate() }
+    try await exists(app.segmentedControls["management-device-tab"])
+    app.segmentedControls["management-device-tab"].buttons["Other devices"].tap()
+    let device = app.buttons["remote-device-00000000-0000-0000-0000-000000000060"]
+    try await exists(device)
+    device.tap()
+    let edit = app.buttons["remote-edit-start-url"]
+    reach(edit, app: app)
+    edit.tap()
+    let scroll = app.switches["Allow scrolling"]
+    reach(scroll, app: app)
+    XCTAssertEqual(scroll.value as? String, "0")
+    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    try await value(scroll, equals: "1")
+    let timeout = app.textFields["Seconds until idle return"]
+    reach(timeout, app: app)
+    timeout.tap()
+    timeout.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "121\n")
+    try await value(timeout, equals: "121")
+    let review = app.buttons["Review change"]
+    reach(review, app: app)
+    XCTAssertTrue(review.isEnabled, app.debugDescription)
+    review.tap()
+    let save = app.buttons["remote-save-start-url"]
+    reach(save, app: app)
+    let target = app.descendants(matching: .any)["remote-review-device"]
+    XCTAssertTrue(target.label.contains("Gallery iPad"), app.debugDescription)
+    attach(app, "remote-interaction-review")
+    save.tap()
+    waitForStatus(app.staticTexts["remote-command-status"], containing: "Saved on device")
+    reach(edit, app: app)
+    edit.tap()
+    XCTAssertEqual(app.textFields["remote-start-url"].value as? String, "https://example.com/home")
+    reach(scroll, app: app)
+    XCTAssertEqual(scroll.value as? String, "1")
+    XCTAssertEqual(Double(timeout.value as? String ?? ""), 121)
+    attach(app, "remote-interaction-saved")
+  }
+
+  @MainActor private func remoteApplication(language: String = "en") -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(\(language))"]
+    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
+      "ai.shiftone.plinth.tests.\(UUID().uuidString)"
+    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
+    app.launchEnvironment["PLINTH_TEST_REMOTE_FIXTURE"] = "1"
+    app.launch()
+    return app
   }
 
   @MainActor private func waitForStatus(_ element: XCUIElement, containing text: String) {

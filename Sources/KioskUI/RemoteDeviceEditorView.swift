@@ -201,7 +201,9 @@ struct RemoteDeviceEditorView: View {
           if editing.reviewOpen {
             LabeledContent(
               L10n.string("Device", locale: locale),
-              value: deviceName)
+              value: deviceName
+            )
+            .accessibilityIdentifier("remote-review-device")
             ForEach(props.reviewDifferences) { difference in
               VStack(alignment: .leading, spacing: 4) {
                 Text(L10n.string(difference.labelKey, locale: locale))
