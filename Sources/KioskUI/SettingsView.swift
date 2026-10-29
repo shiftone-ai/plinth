@@ -14,7 +14,6 @@ public struct SettingsView: View {
   @FocusState private var focusedField: Field?
   @State private var showsCatalogImporter = false
   private enum Field: Hashable {
-    case startURL
     case domain(UInt64)
     case idle
   }
@@ -39,26 +38,8 @@ public struct SettingsView: View {
       Form {
         SettingsLanguageSection(language: language, select: selectLanguage)
         SettingsOutputSection(props: props, send: send)
-        Section(L10n.string("Exhibition page", locale: locale)) {
-          #if os(iOS)
-            Text(L10n.string("Start URL", locale: locale)).font(.caption).foregroundStyle(
-              .secondary)
-          #endif
-          TextField(
-            startURLFieldTitle,
-            text: value(\.profile.startURL, edit: ProfileDraftEdit.startURL)
-          )
-          .accessibilityLabel(L10n.string("Start URL", locale: locale))
-          .focused($focusedField, equals: .startURL)
-          .submitLabel(.done)
-          .onSubmit { focusedField = nil }
-          .textContentType(.URL)
-          #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .keyboardType(.URL)
-          #endif
-          .accessibilityIdentifier("start-url")
+        ExhibitionItemsEditor(items: props.exhibitionItems) { send(.edit($0)) }
+        Section(L10n.string("Navigation", locale: locale)) {
           Picker(
             L10n.string("Navigation", locale: locale),
             selection: value(\.profile.navigation.mode, edit: ProfileDraftEdit.navigationMode)
@@ -108,7 +89,7 @@ public struct SettingsView: View {
           .accessibilityIdentifier("allow-http")
           Label(
             L10n.string(
-              "Restrictions apply to the main page only. Images and embedded content are excluded.",
+              "Web pages and HLS may load resources from other origins.",
               locale: locale), systemImage: "info.circle"
           )
           .font(.caption).foregroundStyle(.secondary)
@@ -263,14 +244,6 @@ public struct SettingsView: View {
 }
 
 extension SettingsView {
-  fileprivate var startURLFieldTitle: String {
-    #if os(iOS)
-      "https://example.com"
-    #else
-      L10n.string("Start URL", locale: locale)
-    #endif
-  }
-
   fileprivate func value<Value>(
     _ path: KeyPath<ProfileDraft, Value>, edit: @escaping (Value) -> ProfileDraftEdit
   ) -> Binding<Value> {

@@ -15,6 +15,7 @@ final class ScopedStateStore {
       webAvailable: exhibition.inputAvailable, webGeneration: exhibition.generation,
       hasUnsavedDraft: administration.hasUnsavedDraft,
       catalogSelectionID: administration.catalogSelection?.id,
-      catalogRequiresAvailableOutput: administration.catalogRequiresAvailableOutput)
+      catalogRequiresAvailableOutput: administration.catalogRequiresAvailableOutput,
+      exhibitionReady: exhibition.phase == .ready)
   }
 }

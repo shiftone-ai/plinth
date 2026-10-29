@@ -71,6 +71,7 @@ extension RootMediator {
       next.shortcutResetAcceptedDuringResume = false
       next.webRestartInProgress = false
       next.webRestartFailed = false
+      next.input = .init()
       next.externalButtonDown = false
       next.externalPressGeneration = nil
       if state.activeProfile?.externalInputMode == .deviceTrackpad {

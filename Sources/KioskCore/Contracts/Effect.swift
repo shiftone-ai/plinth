@@ -11,12 +11,14 @@ public struct Effect: Equatable, Sendable {
     case createSurface(ResetMode, interaction: InteractionPolicy = .init())
     case releaseSurface(generation: UInt64)
     case load(String)
+    case loadItem(ExhibitionItem, navigation: NavigationPolicy)
     case controlExternalWeb(ExternalWebControl)
     case captureExternalPointer
     case releaseExternalPointer
     case confineNativePointer(SurfacePoint)
     case scheduleIdle(deadline: Double)
     case scheduleRetry(deadline: Double)
+    case scheduleItem(deadline: Double)
     case scheduleUnlockTimeout(deadline: Double)
     case verifyPasscode(String)
     case configurePasscode(String)

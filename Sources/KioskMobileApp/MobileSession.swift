@@ -18,6 +18,7 @@
       let previousOverscanCompensation: UIScreen.OverscanCompensation?
     }
     private let web = WebKitAdapter()
+    private lazy var media = NativeMediaAdapter(host: web.host)
     private let webServer = WebAdministrationServer()
     private let language: LanguagePreference
     private let pointer = MobilePointerAdapter()
@@ -108,7 +109,7 @@
         ) { [weak cloudBridge] event in cloudBridge?.send(event) },
         remoteDirectory: remoteDirectory,
         catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-        webServer: webServer)
+        webServer: webServer, media: media)
       #if DEBUG
         if let value = ProcessInfo.processInfo.environment["PLINTH_TEST_IDLE_SECONDS"],
           let timeout = Double(value), timeout.isFinite, timeout > 0
@@ -408,6 +409,7 @@
         self.guidedAccessObserver = nil
       }
       web.send = nil
+      media.send = nil
       presentation.selectedScene = nil
       presentation.exhibitionChanged = nil
       presentation.existingExhibitionScene = nil
@@ -439,6 +441,7 @@
       pointer.generation = { [weak self] in self?.runtime.webProps.props.generation ?? 0 }
       pointer.start()
       web.send = { [weak self] in self?.runtime.send($0, from: .webSurface).reply }
+      media.send = web.send
       presentation.selectedScene = { [weak self] in self?.selectedOwner()?.scene }
       presentation.exhibitionChanged = { [weak self] active in self?.setPresentation(active) }
       presentation.existingExhibitionScene = { [weak self] in

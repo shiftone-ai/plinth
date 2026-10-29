@@ -18,7 +18,7 @@ struct CatalogImportPreview: View {
           ForEach(entries) { entry in
             VStack(alignment: .leading, spacing: 3) {
               Text(entry.name)
-              Text(verbatim: entry.snapshot.startURL)
+              ExhibitionItemsSummary(items: entry.snapshot.items)
                 .font(.caption).foregroundStyle(.secondary)
               if let match = matches[entry.id] {
                 matchText(match).font(.caption).foregroundStyle(.secondary)
@@ -73,6 +73,7 @@ struct CatalogImportPreview: View {
     switch value {
     case .text(let text): Text(verbatim: text)
     case .localized(let key): Text(L10n.string(key, locale: locale))
+    case .items(let items): ExhibitionItemsSummary(items: items)
     case .absent: Text(verbatim: "—")
     }
   }

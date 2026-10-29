@@ -172,7 +172,7 @@ public final class RootRuntime {
     case .importCatalogFile: store.root.catalogImportOperation == effect.token
     case .startWebServer: store.root.webServerOperation == effect.token
     case .stopWebServer: true
-    case .createSurface, .load: store.exhibition.operation == effect.token
+    case .createSurface, .load, .loadItem: store.exhibition.operation == effect.token
     case .controlExternalWeb:
       store.root.mode == .exhibiting && store.root.epoch == effect.token.ownerEpoch
         && store.exhibition.generation == effect.token.webGeneration
@@ -180,6 +180,7 @@ public final class RootRuntime {
     case .releaseSurface: store.exhibition.releaseOperation == effect.token
     case .scheduleIdle: store.exhibition.idleOperation == effect.token
     case .scheduleRetry: store.exhibition.retryOperation == effect.token
+    case .scheduleItem: store.exhibition.itemOperation == effect.token
     case .scheduleUnlockTimeout: store.root.unlockTimeoutOperation == effect.token
     case .verifyPasscode:
       store.administration.verification == effect.token

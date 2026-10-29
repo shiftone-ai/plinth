@@ -30,6 +30,14 @@ macOS 26.6.2のMac実機（Touch ID）では，隔離したbundle IDと資格情
 
 Macでは，生体認証の設定を実装した際のソースをDeveloper IDで署名して書き出し，`keychain-access-groups` とそれを認めるprovisioning profileを確認した．同じ署名設定の診断用ビルドで，隔離したserviceに `.biometryCurrentSet` のData Protection Keychain項目を作成・削除した（`SecItemAdd = 0`，`SecItemDelete = 0`，削除後 `errSecItemNotFound`）．認証を許さない値の照会は `errSecInteractionNotAllowed` だった．配布用UIでのTouch ID操作と失敗時の表示，実機で登録済みの顔・指紋を別の登録に入れ替えたときの失効は未確認である．
 
+## 展示項目と順次表示
+
+Web URL・画像・動画・HLS・自己完結したHTMLを，保存した順序で展示する．非動画は表示時間で進み，単一項目なら継続表示も選べる．動画は再生終了または設定した上限時間の先着で進み，末尾から先頭へ戻る．端末・認証済みWeb管理・別端末の編集は同じ項目モデルを使う．保存だけでは展示中のsnapshotを変えない．schema 1の開始URLは単一Web項目へ読み替え，次の保存でschema 2を書く．[状態と保存の条件](design-docs/macos-kiosk-design-v0.2.md#展示項目と順次表示) を参照する．
+
+実HTTP・WebKit・AVPlayerの試験では，HTMLのinline表示と外部資源の拒否，画像から動画・HLS・HTMLへの切替，映像の実再生と消音，旧playerの停止・解放，不正な画像・HLSへの種類違い・許可外への転送の拒否を確認した．iPadOS 27.0 Simulatorでは，5種類の順次表示と管理者解除による停止を，本体・外部画面・90度回転した外部画面で通した．実配信の継続，物理ディスプレイの切断，実際の音声出力はこの確認に含めない．
+
+再実行には [Simulator用シーケンス試験](../scripts/test-mobile-sequence.py) を使う．署名してインストールした隔離用アプリとbuild-for-testingの構成を指定し，`--help` で引数を確認する．試験は通常の起動・表示・解除経路を使い，配信要求とPNGを結果に残す．試験用HTTPサーバーと資格情報は終了時に片付ける．
+
 ## Webからの管理
 
 端末の管理画面で管理者パスワードを設定し，「Webからの管理」を有効にして保存すると，端末がHTTPの47623番ポートで待ち受ける．管理画面に表示されるURLとQRコードは接続先だけを示し，ログインには管理者パスワードを入力する．この設定は既定で無効であり，ブラウザから有効化・無効化できない．待ち受けに失敗した場合は管理画面に理由を表示する．

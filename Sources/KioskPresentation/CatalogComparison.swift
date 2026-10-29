@@ -5,7 +5,7 @@ enum CatalogComparison {
     -> [CatalogDifference]
   {
     var values: [CatalogDifference] = []
-    append(&values, "Start URL", current?.startURL, selected.startURL) { .text($0) }
+    append(&values, "Exhibition items", current?.items, selected.items) { .items($0) }
     append(&values, "Navigation", current?.navigation.mode, selected.navigation.mode) {
       .localized($0 == .allowlist ? "Allowlist" : "Blocklist")
     }

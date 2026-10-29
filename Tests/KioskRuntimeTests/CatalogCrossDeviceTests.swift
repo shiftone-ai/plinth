@@ -28,7 +28,7 @@ struct CatalogCrossDeviceTests {
     defer { destination.stop() }
     try await start(destination, executor: destinationExecutor)
     var ownProfile = profile
-    ownProfile.startURL = "https://example.com/other"
+    ownProfile.items[0].content = "https://example.com/other"
     try await save(ownProfile, in: destination, executor: destinationExecutor)
     let savedBeforeReceipt = try #require(destination.snapshot.root.savedProfile)
     try await receive(

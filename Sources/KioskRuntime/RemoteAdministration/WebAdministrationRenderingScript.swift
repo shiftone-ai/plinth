@@ -54,7 +54,7 @@ let webAdministrationRenderingScript = #"""
     form.hidden = true;
     setText('mode', localValue(state.mode));
     if (profile) {
-      setText('start-url', profile.startURL);
+      renderSavedExhibitionItems(profile.items);
       setText('navigation', localValue(profile.navigation.mode));
       setText('domains', (profile.navigation.rules || []).map(ruleAddress).join(', '));
       setText('http', yesNo(profile.navigation.allowsHTTP));
@@ -97,7 +97,7 @@ let webAdministrationRenderingScript = #"""
       !['paused', 'safeHold', 'unlocking'].includes(state.mode);
     if (!editor.hidden) {
       const draft = state.draft;
-      setValue('#edit-start-url', 'startURL', draft.profile.startURL);
+      renderExhibitionItems(state.exhibitionItems);
       setValue('#edit-navigation', 'navigationMode', draft.profile.navigation.mode);
       setChecked('#edit-http', 'allowsHTTP', draft.profile.navigation.allowsHTTP);
       setChecked('#edit-scroll', 'allowsScroll', draft.profile.interaction.allowsScroll);
@@ -112,7 +112,8 @@ let webAdministrationRenderingScript = #"""
         homeNotAllowed: document.body.dataset.homeNotAllowed,
         invalidIdleTimeout: document.body.dataset.invalidIdleTimeout,
         invalidDisplayMode: document.body.dataset.invalidDisplayMode,
-        invalidRevision: document.body.dataset.invalidRevision
+        invalidRevision: document.body.dataset.invalidRevision,
+        invalidSequence: itemText('Check the exhibition items and durations')
       };
       for (const issue of state.validationMessages || []) {
         const item = document.createElement('li');

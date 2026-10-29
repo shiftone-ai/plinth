@@ -43,7 +43,7 @@ struct CatalogConflictSizeTests {
 
   private func oversizedProfile(from initial: KioskProfile) throws -> KioskProfile {
     var profile = initial
-    profile.startURL += String(repeating: "a", count: 920_000)
+    profile.items[0].content += String(repeating: "a", count: 920_000)
     try #require(profile.validationIssues.isEmpty)
     return profile
   }

@@ -37,6 +37,19 @@ final class NativeWebHarness: EffectExecuting {
       if !adapter.load(address, token: effect.token) {
         resultSink?(.webFailed(effect.token, .network), .webSurface)
       }
+    case .loadItem(let item, _):
+      controls.start(
+        effect.token,
+        operation: { [adapter] in
+          let succeeded =
+            item.kind == .html
+            ? await adapter.loadHTML(item.content, token: effect.token) : false
+          return AsyncStream { continuation in
+            if !succeeded { continuation.yield(.webFailed(effect.token, .policyDenied)) }
+            continuation.finish()
+          }
+        }, completion: { [weak self] event in self?.resultSink?(event, .webSurface) })
+    case .cancelOperation(let token): controls.cancel(token)
     case .controlExternalWeb(let control):
       controls.start(
         effect.token,

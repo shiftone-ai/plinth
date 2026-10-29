@@ -44,7 +44,7 @@ struct CatalogPromptRaceTests {
         syncEnabled: true, accountIdentifier: "account-a", entries: [shared]),
       account: "account-a")
     var first = original
-    first.startURL = "https://example.com/first"
+    first.items[0].content = "https://example.com/first"
     fixture.runtime.send(.draftChanged(ProfileDraft(profile: first)), from: .settings)
     fixture.runtime.send(.saveDraftRequested, from: .settings)
     let firstSave = try #require(fixture.runtime.snapshot.root.saveOperation)

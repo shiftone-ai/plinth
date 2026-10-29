@@ -1,6 +1,9 @@
 import Foundation
 
 struct HTTPRequest {
+  // JSON may escape each of the HTML limit's bytes as a six-byte Unicode escape.
+  static let maximumBodyBytes = 6 * 64 * 1024 + 4 * 1024
+  private static let maximumHeadBytes = 8_192
   let method: String
   let path: String
   let headers: [String: String]
@@ -22,18 +25,20 @@ struct HTTPRequest {
   }
 
   static func parse(_ bytes: Data) -> ParseResult {
-    guard bytes.count <= 32_768 else { return .invalid }
+    guard bytes.count <= maximumHeadBytes + 4 + maximumBodyBytes else { return .invalid }
     guard let end = bytes.range(of: Data("\r\n\r\n".utf8)) else {
-      return bytes.count <= 8_192 ? .incomplete : .invalid
+      return bytes.count <= maximumHeadBytes ? .incomplete : .invalid
     }
-    guard end.lowerBound <= 8_192,
+    guard end.lowerBound <= maximumHeadBytes,
       let head = String(data: bytes[..<end.lowerBound], encoding: .utf8),
       let parsed = parseHead(head)
     else { return .invalid }
     let headers = parsed.headers
     let length: Int
     if let rawLength = headers["content-length"] {
-      guard let value = Int(rawLength), value >= 0, value <= 16_384 else { return .invalid }
+      guard let value = Int(rawLength), value >= 0, value <= maximumBodyBytes else {
+        return .invalid
+      }
       length = value
     } else {
       length = 0

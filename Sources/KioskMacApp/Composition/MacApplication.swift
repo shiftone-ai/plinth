@@ -51,6 +51,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let clock = MonotonicClock()
     let displays = DisplayAdapter(exhibitionInset: exhibitionInset)
     let web = WebKitAdapter()
+    let media = NativeMediaAdapter(host: web.host)
     let presentation = PresentationAdapter(
       window: window, preview: preview, displays: displays,
       unlockTitle: { [language] in
@@ -60,7 +61,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let remoteBridge = RemoteCloudEventBridge()
     let webServer = WebAdministrationServer()
     let port = makeEffectPort(
-      web: web, presentation: presentation, clock: clock, displays: displays,
+      web: web, media: media, presentation: presentation, clock: clock, displays: displays,
       cloudBridge: cloudBridge, remoteBridge: remoteBridge, webServer: webServer)
     let executor = EffectExecutor(port: port)
     let runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
@@ -77,6 +78,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       runtime?.send(.webServerAddressChanged(endpoint), from: .webAdministration)
     }
     web.send = { [weak runtime] in runtime?.send($0, from: .webSurface).reply }
+    media.send = web.send
     window.contentView = makeContentView(runtime: runtime, web: web)
     input = NativeInputAdapter(
       window: window,
@@ -110,7 +112,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
   }
 
   private func makeEffectPort(
-    web: WebKitAdapter, presentation: PresentationAdapter, clock: MonotonicClock,
+    web: WebKitAdapter, media: NativeMediaAdapter, presentation: PresentationAdapter,
+    clock: MonotonicClock,
     displays: DisplayAdapter, cloudBridge: CatalogCloudEventBridge,
     remoteBridge: RemoteCloudEventBridge,
     webServer: WebAdministrationServer
@@ -170,7 +173,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         engineHost: cloudEngineHost
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
       catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-      webServer: webServer)
+      webServer: webServer, media: media)
   }
 
   private func makeWindow() -> ExhibitionWindow {

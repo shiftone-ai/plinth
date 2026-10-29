@@ -305,7 +305,17 @@ Recovering
 
 Ready中の通常のページ遷移は，pageLoadという子状態でloading／settledを管理する．強制復帰中と通常のリンク遷移を同じloadingフラグに押し込めない．
 
-NavigationRequestはReadyに加え，PreparingとResetting.LoadingHomeでも，現在の読み込みoperationに属するものを裁定する．QuiescingやRecreatingSurfaceで到着した旧世代Requestはcancelする．アプリ自身が開始した読み込みも同じURLポリシーを通す．許可リストでは開始URLのoriginを表示付きで自動許可するが，schemeやHTTPの検証は省略しない．
+NavigationRequestはReadyに加え，PreparingとResetting.LoadingHomeでも，現在の読み込みoperationに属するものを裁定する．QuiescingやRecreatingSurfaceで到着した旧世代Requestはcancelする．アプリ自身が開始した読み込みも同じURLポリシーを通す．許可リストでは現在のWeb項目のoriginだけを自動許可するが，schemeやHTTPの検証は省略しない．他の項目のoriginは許可へ加えない．
+
+### 展示項目と順次表示
+
+Profileは順序付きの `items` を持ち，各項目に安定したUUID，種類，内容，終了条件を保存する．種類はWeb，画像，動画，HLS，HTMLの5種類とする．WebとHTMLはWebKit，画像はOSの画像表示，動画とHLSは音声を消したAVPlayerで表示する．HTMLはUTF-8で64KiB以下とし，外部資源・通信を読み込み前に遮断する．HLSはplaylistの入口と転送先を検証するが，分割データをoriginごとに隔離する保証はしない．
+
+単一の非動画項目は表示を継続できる．複数項目では非動画に正の表示時間を設定し，動画は再生終了または正の上限時間の先着で次へ進む．表示時間は準備成功後から数える．最後の項目の次は最初へ戻る．
+
+Exhibitionが現在の項目・周回・失敗した項目を所有し，Mediatorが切替を裁定する．Native Adapterは読み込み・再生・停止を実行してFactを返す．切替では旧operationとgenerationを無効にし，旧surface・再生の解放完了を待つ．遅れて届いた準備・終了・期限は受け付けない．自動切替はWebサイトのデータと来場者の無操作期限を保ち，無操作復帰と明示的なやり直しは最初の項目へ戻る．
+
+読み込みの再試行は現在の項目で行う．再試行を使い切った項目と再試行できない項目は飛ばし，全項目が失敗したらSafeHoldへ移る．画像・動画・HLS・HTMLではWeb向けの入力を受け付けず，管理者解除は引き続き本体で行う．保存中の変更はactiveProfileへ反映しない．
 
 ### 8.1 無操作の意味
 
@@ -335,12 +345,12 @@ Timerは発火の通知のみ行う．期限切れの判定はMediatorが，注�
 1. Resettingへの遷移と同時にWebへの入力を止める．webGenerationを更新し，以後の旧世代通知を無効にする．
 2. 旧WebViewの読み込みを止め，残存Requestをcancelし，delegate・ホスト・参照を解放する．旧surfaceの破棄完了を確認する．
 3. モードに応じたWebsiteDataStoreと新WebViewを用意する．
-4. 展示中の設定snapshotにある開始URLを，新operationIDで読み込む．
+4. 展示中の設定snapshotにある最初の項目を，新operationIDで読み込む．
 5. 現世代・現operationの成功だけを受け付け，Ready.Pristineに戻す．
 
 これらは単純な並列Effect配列にしない．工程ごとの結果イベントを受けて次工程へ進む．
 
-Mac・iPad・iPhoneのショートカットからのリセット要求も，Rootが展示中と入力可能状態を確認してから同じ工程へ送る．iPad・iPhoneでショートカットを開いたために展示が一時停止し，アプリ復帰を待っている場合は，最初の要求を復帰処理に合流させる．同じ復帰中の重複要求は拒否する．ショートカットへの受理応答と，5の読み込み完了は別の結果として扱う．時刻・曜日はOSのショートカットで設定し，Plinthはスケジューラーを持たない．
+Mac・iPad・iPhoneのショートカットからのリセット要求も，Rootが展示中で現在の項目の準備が完了していることを確認してから同じ工程へ送る．Webへの入力可否とは分け，画像・動画・HLS・HTMLの表示中も先頭へ戻す．iPad・iPhoneでショートカットを開いたために展示が一時停止し，アプリ復帰を待っている場合は，最初の要求を復帰処理に合流させる．同じ復帰中の重複要求は拒否する．ショートカットへの受理応答と，5の読み込み完了は別の結果として扱う．時刻・曜日はOSのショートカットで設定し，Plinthはスケジューラーを持たない．
 
 Macでアプリの切り替えによって展示が中断した場合は，通常の前景復帰だけでは展示を再開しない．ショートカットからの明示的なリセット要求をRootが受理したときに，旧surfaceの停止完了を待ち，展示中だった設定で復帰する．スリープ，展示停止，出力の喪失などによる停止は，この要求では再開しない．
 
@@ -356,7 +366,7 @@ WebKitのコンテンツプロセス終了通知をイベント化する．[A5] 
 
 ### 9.1 初版のルール単位
 
-初版の許可・拒否単位はorigin（scheme，host，port）とする．開始URLのpath・query・fragmentは保持して読み込むが，閲覧先ルールの判定には含めない．設定画面には開始URLのoriginを編集・削除できない行で表示する．
+初版の許可・拒否単位はorigin（scheme，host，port）とする．各URLのpath・query・fragmentは保持して読み込むが，閲覧先ルールの判定には含めない．単一Web項目の設定画面には，そのoriginを編集・削除できない行で表示する．
 
 ```text
 NavigationPolicy
@@ -370,13 +380,13 @@ OriginRule
   includeSubdomains: Bool
 ```
 
-allowlistは開始URLのoriginと追加ルールに一致したoriginを許可する．開始URLの自動許可はProfileから算出し，追加ルールとして重複保存しない．denylistは一致したoriginを拒否する．いずれでも，危険なscheme等を拒否する共通の制約は先に適用する．
+allowlistは現在のWeb項目のoriginと追加ルールに一致したoriginを許可する．自動許可は現在の項目から算出し，追加ルールとして重複保存しない．画像・動画・HLSの入口と転送先はその項目を基準に検証し，他のWeb項目へ許可を持ち越さない．denylistは一致したoriginを拒否する．いずれでも，危険なscheme等を拒否する共通の制約は先に適用する．
 
 ルール評価は文字列部分一致にしない．URLの解析・正規化，hostの大小文字，既定port，IDNA，末尾ドット，IPv4／IPv6を一貫して処理し，解釈できないURLは拒否する．userinfo付きURLは初版では拒否する．サブドメイン判定はラベル境界で行う．
 
 例：example.comのサブドメイン許可は，sub.example.comを許可するが，example.com.attacker.invalidやnotexample.comを許可しない．
 
-allowlistでは開始URLの変更に自動許可も追従する．この許可をサブドメインや異なるscheme・portへ広げない．denylistで開始URLが拒否される設定は保存・展示開始できない．保存時の検証，実際の遷移，開始・無操作復帰の読み込みはProfileの共通の評価を使う．
+allowlistでは項目のURL変更に自動許可も追従する．この許可をサブドメインや異なるscheme・portへ広げない．denylistで項目のURLが拒否される設定は保存・展示開始できない．保存時の検証，実際の遷移，開始・無操作復帰の読み込みは共通の評価を使う．
 
 path単位の制限は，SPAの同一document遷移等の意味を詰める必要があるため初版に含めない．originだけでは要件が満たせない展示は，開始前に仕様を追加する．
 
@@ -466,7 +476,7 @@ Webからの管理を端末で有効にすると，端末内のHTTPサーバー�
 KioskProfile
   schemaVersion
   revision
-  startURL
+  items[] (id, kind, content, advance)
   navigationPolicy
   interactionPolicy
   idleTimeout
@@ -476,7 +486,7 @@ KioskProfile
   webAdministrationEnabled
 ```
 
-設定の正本は3種類に分ける．
+設定は用途に応じて3種類で保持する．
 
 - savedProfile：保存済みの設定．Rootが所有する．
 - draftProfile：管理者が編集中の設定．Administrationが所有する．
@@ -489,6 +499,8 @@ KioskProfile
 Webからの管理は既定で無効とし，端末の管理画面でのみ切り替える．有効なときのURLとQRコードは端末の管理画面に出す．iPadの外部展示中・停止中は，本体にもQRコードを出し，外部画面には出さない．Webの画面はRootの保存済みProfile・状態とAdministrationのdraftをPresenterで投影する．入力中の管理者パスワードを含む端末用Propsは使わない．Webからは管理者パスワード・生体認証・Web管理の有効状態を変更できない．画面や解像度の選択肢は端末と同じ接続状態から作り，一覧にない値は拒否する．外部用ウィンドウの準備は端末で行う．通信と状態遷移の理由は [ADR 0003](../adr/0003-web-administration.md) に記録する．
 
 Repositoryは一時ファイルからの置換等による原子的な更新，schemaVersionの検証，破損時の報告を担当する．移行できない設定を勝手に補って展示開始しない．
+
+schema 2は順序付きitemsを保存する．schema 1のstartURLは，同じUUIDを持つ単一Web項目へ読み替え，revisionを保つ．読み込むだけでは旧ファイルを書き換えず，次の正常な保存でschema 2を原子的に書く．不明なschema，重複ID，壊れた項目は補完しない．設定集・遠隔管理も項目全体を運ぶ．URL一件を置き換える操作は対象Web項目のIDを明示し，他の項目や終了条件を保持する．
 
 ## 13. モジュール境界
 
@@ -537,7 +549,7 @@ debug用のイベント経路表示はRootRuntimeで生成する．通常利用�
 - 認証前にPresentation解除へ進まない．
 - Resetting中はWebへの利用者入力を通さない．
 - 無操作復帰が成功した後は，次の操作等でarmedされるまで再復帰しない．
-- 許可された開始URLが存在しない設定では展示を開始しない．
+- 有効な展示項目がない設定や，不正な項目を含む設定では展示を開始しない．
 
 ### 15.2 テスト構成
 

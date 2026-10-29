@@ -189,6 +189,10 @@ public enum Event: Equatable, Sendable {
   case webCapabilityRequested(WebCapability, generation: UInt64)
   case idleDeadlineReached(OperationToken)
   case retryDeadlineReached(OperationToken)
+  case itemReady(OperationToken)
+  case itemEnded(OperationToken)
+  case itemDeadlineReached(OperationToken)
+  case mediaReferenceRequested(url: String, generation: UInt64)
   // Administration controls and adapter facts.
   case openAdministration(KioskProfile?)
   case initializeWebDraft(KioskProfile?)
@@ -242,7 +246,8 @@ public enum Event: Equatable, Sendable {
       .nativeInput, .externalWebControlRequested, .externalTrackpadInput,
       .externalWebControlExecutionRequested,
       .externalMouseInput,
-      .navigationRequested, .profileCommitRequested, .draftChanged, .draftEdited,
+      .navigationRequested, .mediaReferenceRequested, .profileCommitRequested, .draftChanged,
+      .draftEdited,
       .saveDraftRequested, .openInformationPageRequested, .openLicensesRequested,
       .closeLicensesRequested, .passcodeSubmitted,
       .cancelAuthentication, .configurePasscodeRequested,
@@ -290,10 +295,10 @@ public enum WebCapability: String, CaseIterable, Sendable {
 }
 
 public enum WebFailure: Equatable, Sendable {
-  case network, timeout, processTerminated, tls, policyDenied
+  case network, timeout, processTerminated, decoding, tls, policyDenied
   public var canRetry: Bool {
     switch self {
-    case .network, .timeout, .processTerminated: true
+    case .network, .timeout, .processTerminated, .decoding: true
     case .tls, .policyDenied: false
     }
   }

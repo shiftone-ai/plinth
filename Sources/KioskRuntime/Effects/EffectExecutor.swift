@@ -32,8 +32,9 @@ public final class EffectExecutor: EffectExecuting {
       .openInformationPage:
       source = .platform
     case .releaseExternalPointer, .confineNativePointer: return
-    case .createSurface, .releaseSurface, .load, .controlExternalWeb: source = .webSurface
-    case .scheduleIdle, .scheduleRetry, .scheduleUnlockTimeout,
+    case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:
+      source = .webSurface
+    case .scheduleIdle, .scheduleRetry, .scheduleItem, .scheduleUnlockTimeout,
       .scheduleRemotePairingDeadline, .scheduleRemotePairingCodeExpiry,
       .scheduleRemoteCommandDeadline:
       source = .idleClock

@@ -15,7 +15,7 @@ struct WebAdministrationPropsTests {
     var administration = AdministrationState()
     administration.passcode = "private-value"
     administration.draft = ProfileDraft(profile: profile)
-    administration.draft?.profile.startURL = "not-a-url"
+    administration.draft?.profile.items[0].content = "not-a-url"
 
     let props = Presenters.webAdministration(root, administration)
     let text = try #require(String(data: JSONEncoder().encode(props), encoding: .utf8))

@@ -21,6 +21,8 @@ public enum RemoteExhibitionAction: String, Codable, Equatable, Sendable {
 
 public enum RemoteProfileEdit: Codable, Equatable, Sendable {
   case startURL(String)
+  case webURL(itemID: UUID, value: String)
+  case items([ExhibitionItem])
   case navigationMode(NavigationPolicy.Mode)
   case navigationRules([OriginRule])
   case allowsHTTP(Bool)
@@ -61,7 +63,13 @@ public struct RemoteProfilePatch: Codable, Equatable, Sendable {
     result.revision = revision
     for edit in edits {
       switch edit {
-      case .startURL(let value): result.startURL = value
+      case .startURL(let value):
+        guard let item = result.singleWebItem,
+          result.replaceWebURL(value, itemID: item.id)
+        else { return nil }
+      case .webURL(let itemID, let value):
+        guard result.replaceWebURL(value, itemID: itemID) else { return nil }
+      case .items(let items): result.items = items
       case .navigationMode(let value): result.navigation.mode = value
       case .navigationRules(let value): result.navigation.rules = value
       case .allowsHTTP(let value): result.navigation.allowsHTTP = value
@@ -96,7 +104,8 @@ public struct RemoteEditingState: Equatable, Sendable {
 
   public var hasChanges: Bool {
     guard let baseProfile else { return false }
-    return draft.profile.startURL != baseProfile.startURL
+    return draft.profile.items != baseProfile.items
+      || draft.itemDurationTexts != ProfileDraft(profile: baseProfile).itemDurationTexts
       || draft.profile.navigation.mode != baseProfile.navigation.mode
       || draft.rules != ProfileDraft(profile: baseProfile).rules
       || draft.profile.navigation.allowsHTTP != baseProfile.navigation.allowsHTTP
@@ -114,8 +123,8 @@ public struct RemoteEditingState: Equatable, Sendable {
       return RemoteProfilePatch(baseRevision: baseProfile?.revision, edits: [])
     }
     var edits: [RemoteProfileEdit] = []
-    if validated.startURL != baseProfile.startURL {
-      edits.append(.startURL(validated.startURL))
+    if validated.items != baseProfile.items {
+      edits.append(.items(validated.items))
     }
     if validated.navigation.mode != baseProfile.navigation.mode {
       edits.append(.navigationMode(validated.navigation.mode))

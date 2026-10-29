@@ -20,7 +20,7 @@ extension RootMediator {
       }
       return .handled(.init(next, reply: .accepted))
     }
-    guard state.mode == .exhibiting, context.webAvailable,
+    guard state.mode == .exhibiting, context.exhibitionReady,
       let profile = state.activeProfile
     else { return .reject(state, .invalidState) }
     var next = state

@@ -108,6 +108,37 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
     previous?.removeFromSuperview()
   }
 
+  public func loadHTML(_ html: String, token: OperationToken) async -> Bool {
+    guard token.webGeneration == generation, let view = webView else { return false }
+    let rules = #"""
+      [
+        {"trigger":{"url-filter":".*"},"action":{"type":"block"}},
+        {"trigger":{"url-filter":"^about:"},"action":{"type":"ignore-previous-rules"}},
+        {"trigger":{"url-filter":"^data:"},"action":{"type":"ignore-previous-rules"}},
+        {"trigger":{"url-filter":"^blob:"},"action":{"type":"ignore-previous-rules"}}
+      ]
+      """#
+    guard
+      let list = try? await WKContentRuleListStore.default().compileContentRuleList(
+        forIdentifier: "plinth-self-contained-html", encodedContentRuleList: rules),
+      !Task.isCancelled, token.webGeneration == generation, webView === view
+    else { return false }
+    view.configuration.userContentController.add(list)
+    // Install before any administrator-supplied markup. CSP also covers connections such as
+    // WebSockets that do not produce WebKit navigation callbacks.
+    let policy = """
+      <!doctype html>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; \
+      img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; \
+      media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; \
+      frame-src 'none'; object-src 'none'; base-uri 'none'">
+      """
+    loadToken = token
+    navigation = view.loadHTMLString(policy + html, baseURL: nil)
+    if let navigation { navigationTokens.setObject(NavigationToken(token), forKey: navigation) }
+    return navigation != nil
+  }
+
   public func control(_ control: ExternalWebControl, token: OperationToken) async {
     let stream: AsyncStream<ExternalInputGate.Permit>
     do { stream = try externalInput.enqueue(control) } catch {

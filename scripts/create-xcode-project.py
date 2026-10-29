@@ -457,6 +457,13 @@ mobile_trackpad_test = obj(
     path="Tests/KioskMobileUITests/DeviceTrackpadUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mobile_sequence_test = obj(
+    "MobileSequenceTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/ExhibitionSequenceUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 mobile_catalog_test = obj(
     "MobileCatalogTest",
     "PBXFileReference",
@@ -535,6 +542,7 @@ objects[group]["children"] += [
     mobile_test,
     mobile_shortcut_test,
     mobile_trackpad_test,
+    mobile_sequence_test,
     mobile_catalog_test,
     mobile_settings_boundary_test,
     mobile_information_test,
@@ -560,6 +568,9 @@ mobile_shortcut_test_build = obj(
 )
 mobile_trackpad_test_build = obj(
     "MobileTrackpadTestBuild", "PBXBuildFile", fileRef=mobile_trackpad_test
+)
+mobile_sequence_test_build = obj(
+    "MobileSequenceTestBuild", "PBXBuildFile", fileRef=mobile_sequence_test
 )
 mobile_catalog_test_build = obj(
     "MobileCatalogTestBuild", "PBXBuildFile", fileRef=mobile_catalog_test
@@ -725,6 +736,7 @@ mobile_test_target = obj(
                 mobile_test_build,
                 mobile_shortcut_test_build,
                 mobile_trackpad_test_build,
+                mobile_sequence_test_build,
                 mobile_catalog_test_build,
                 mobile_settings_boundary_test_build,
                 mobile_information_test_build,

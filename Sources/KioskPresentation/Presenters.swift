@@ -79,6 +79,8 @@ public enum Presenters {
       canEditStartURL: paired && root.remote.selectedSnapshot?.savedProfile != nil
         && root.remote.outgoingCommand?.phase == .processed,
       editing: root.remote.editing?.targetID == selected?.id ? root.remote.editing : nil,
+      editingItems: root.remote.editing?.targetID == selected?.id
+        ? root.remote.editing.map { exhibitionItems($0.draft) } ?? [] : [],
       canReviewEdit: root.remote.editing?.targetID == selected?.id
         && root.remote.editing?.patch.edits.isEmpty == false
         && root.remote.outgoingCommand?.phase == .processed,
@@ -125,7 +127,9 @@ public enum Presenters {
   ) -> WebAdministrationProps {
     WebAdministrationProps(
       mode: root.mode, savedProfile: root.savedProfile,
-      draft: administration.draft, saving: administration.saving,
+      draft: administration.draft,
+      exhibitionItems: administration.draft.map { exhibitionItems($0) } ?? [],
+      saving: administration.saving,
       saveFailed: administration.saveFailed,
       canSave: [.administration, .exhibiting, .paused, .safeHold].contains(root.mode)
         && !administration.saving
@@ -168,6 +172,9 @@ public enum Presenters {
       catalog: catalog(root, administration),
       draft: administration.draft
         ?? ProfileDraft(profile: KioskProfile(startURL: "", navigation: .init(rules: []))),
+      exhibitionItems: exhibitionItems(
+        administration.draft
+          ?? ProfileDraft(profile: KioskProfile(startURL: "", navigation: .init(rules: [])))),
       passcode: administration.passcode,
       credentialsConfigured: root.credentialsConfigured,
       configuringCredential: root.credentialOperation != nil,
@@ -261,6 +268,7 @@ public enum Presenters {
     case .invalidIdleTimeout: "Enter an idle time greater than zero"
     case .invalidRecoveryPolicy: "Check retry count and interval"
     case .invalidDisplayMode: "Check the resolution"
+    case .invalidSequence: "Check the exhibition items and durations"
     }
   }
 

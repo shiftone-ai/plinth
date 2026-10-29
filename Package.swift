@@ -50,7 +50,7 @@ let package = Package(
     .testTarget(
       name: "KioskNativeTests", dependencies: ["KioskCore", "KioskMacApp", "KioskRuntime"],
       exclude: ["Fixtures/README.md"],
-      resources: [.copy("Fixtures/video.mp4")]),
+      resources: [.copy("Fixtures/video.mp4"), .copy("Fixtures/hls")]),
     .executableTarget(
       name: "Plinth", dependencies: ["KioskMacApp"],
       swiftSettings: [.defaultIsolation(MainActor.self)]

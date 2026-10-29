@@ -71,7 +71,7 @@ struct LocalizationTests {
     var administration = AdministrationState()
     var draft = ProfileDraft(
       profile: KioskProfile(
-        schemaVersion: 2, revision: 0, startURL: "http://example.com",
+        schemaVersion: 99, revision: 0, startURL: "http://example.com",
         navigation: .init(rules: []), recovery: .init(maximumAttempts: -1),
         externalDisplayMode: .init(width: 0, height: 1080)))
     draft.idleTimeoutText = "0"

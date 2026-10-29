@@ -11,22 +11,12 @@ struct RemoteDeviceEditorView: View {
 
   var body: some View {
     if let saved = props.selectedSnapshot?.savedProfile {
-      Section(L10n.string("Start URL", locale: locale)) {
-        LabeledContent(L10n.string("Saved URL", locale: locale), value: saved.startURL)
+      Section(L10n.string("Saved settings", locale: locale)) {
+        ExhibitionItemsSummary(items: saved.items)
         LabeledContent(
           L10n.string("Revision", locale: locale),
           value: String(saved.revision))
-        if let editing = props.editing {
-          if !editing.reviewOpen {
-            remoteTextField(
-              "Start URL",
-              text: Binding(
-                get: { editing.draft.profile.startURL },
-                set: { send(.remoteEditStartURL($0)) })
-            )
-            .accessibilityIdentifier("remote-start-url")
-          }
-        } else {
+        if props.editing == nil {
           Button(L10n.string("Edit settings", locale: locale)) {
             send(.remoteEditOpen)
           }
@@ -35,6 +25,9 @@ struct RemoteDeviceEditorView: View {
         }
       }
       if let editing = props.editing, !editing.reviewOpen {
+        ExhibitionItemsEditor(items: props.editingItems, identifierPrefix: "remote-") {
+          send(.remoteEditDraft($0))
+        }
         if let displays = props.selectedSnapshot?.macDisplays {
           Section(L10n.string("Output", locale: locale)) {
             Picker(
@@ -251,6 +244,7 @@ struct RemoteDeviceEditorView: View {
     switch value {
     case .text(let text): Text(verbatim: text)
     case .localized(let key): Text(L10n.string(key, locale: locale))
+    case .items(let items): ExhibitionItemsSummary(items: items)
     case .absent: Text(verbatim: "—")
     }
   }

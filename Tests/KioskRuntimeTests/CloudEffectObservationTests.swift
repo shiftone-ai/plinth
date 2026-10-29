@@ -7,6 +7,7 @@ import Testing
 private final class ObservationWeb: WebSurfacePort {
   func create(_ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy) {}
   func load(_ address: String, token: OperationToken) -> Bool { true }
+  func loadHTML(_ html: String, token: OperationToken) async -> Bool { false }
   func releaseSurface() {}
   func stop() {}
 }

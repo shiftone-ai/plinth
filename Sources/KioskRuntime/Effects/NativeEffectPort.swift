@@ -11,6 +11,7 @@ import KioskLocalization
 @MainActor
 public final class NativeEffectPort: EffectPort {
   public let web: any WebSurfacePort
+  private let media: NativeMediaAdapter?
   private let presentation: any PresentationPort
   private let repository: ProfileRepository
   private let catalogRepository: CatalogRepository?
@@ -35,9 +36,10 @@ public final class NativeEffectPort: EffectPort {
     remoteDirectory: (any RemoteDirectoryPort)? = nil,
     catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
-    displayModePreparationTimeout: Duration = .seconds(10)
+    displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil
   ) {
     self.web = web
+    self.media = media
     self.presentation = presentation
     self.repository = repository
     self.catalogRepository = catalogRepository
@@ -56,6 +58,10 @@ public final class NativeEffectPort: EffectPort {
   public func events(for effect: Effect) async -> AsyncStream<Event> {
     let source: EffectEventSource?
     switch effect.kind {
+    case .loadItem(let item, _) where item.kind != .html:
+      guard let media else { return await singleResultEvents(for: effect) }
+      web.releaseSurface()
+      return await media.events(for: item, token: effect.token)
     case .observeCatalogCloudEvents: source = catalogEvents
     case .observeRemoteCloudEvents: source = remoteEvents
     default: return await singleResultEvents(for: effect)
@@ -83,13 +89,19 @@ public final class NativeEffectPort: EffectPort {
       presentation.release()
       return .presentationReleased(effect.token)
     case .createSurface(let mode, let interaction):
+      media?.releaseSurface()
       web.create(effect.token, mode: mode, interaction: interaction)
       return .surfaceCreated(effect.token)
     case .releaseSurface:
+      media?.releaseSurface()
       web.releaseSurface()
       return .surfaceReleased(effect.token)
     case .load(let address):
       return web.load(address, token: effect.token) ? nil : .webFailed(effect.token, .network)
+    case .loadItem(let item, _):
+      guard item.kind == .html else { return .webFailed(effect.token, .policyDenied) }
+      return await web.loadHTML(item.content, token: effect.token)
+        ? nil : .webFailed(effect.token, .policyDenied)
     case .controlExternalWeb(let control):
       await web.control(control, token: effect.token)
       return nil
@@ -101,13 +113,14 @@ public final class NativeEffectPort: EffectPort {
       return nil
     case .confineNativePointer(let point):
       return presentation.confinePointer(point) ? nil : .nativePointerConstraintFailed
-    case .scheduleIdle(let deadline), .scheduleRetry(let deadline),
+    case .scheduleIdle(let deadline), .scheduleRetry(let deadline), .scheduleItem(let deadline),
       .scheduleUnlockTimeout(let deadline):
       do {
         try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
       } catch { return nil }
       if Task.isCancelled { return nil }
       if case .scheduleIdle = effect.kind { return .idleDeadlineReached(effect.token) }
+      if case .scheduleItem = effect.kind { return .itemDeadlineReached(effect.token) }
       if case .scheduleUnlockTimeout = effect.kind { return .unlockDeadlineReached(effect.token) }
       return .retryDeadlineReached(effect.token)
     case .scheduleRemotePairingDeadline(let deadline, let requestID):
@@ -405,6 +418,7 @@ public final class NativeEffectPort: EffectPort {
       remoteStopTask = Task { await remoteDirectory.stop(command: nil) }
     }
     biometrics.cancelAll()
+    media?.releaseSurface()
     web.stop()
     presentation.release()
     presentation.releasePointer()
@@ -416,6 +430,7 @@ public final class NativeEffectPort: EffectPort {
   public func stopWebServer() { webServer?.stop() }
 
   public func cancel(_ token: OperationToken) {
+    media?.cancel(token)
     observations.removeValue(forKey: token)?.stop()
     biometrics.cancel(token)
     presentation.cancelScenePreparation(token)

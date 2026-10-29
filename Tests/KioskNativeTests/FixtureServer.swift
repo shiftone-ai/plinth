@@ -7,6 +7,8 @@ final class FixtureServer {
   private let demoDirectory: URL?
   private var connections: [NWConnection] = []
   private(set) var origin = ""
+  private(set) var requestPaths: [String] = []
+  var resources: [String: (contentType: String, data: Data)] = [:]
   var blockedURL: String {
     origin.replacingOccurrences(of: "127.0.0.1", with: "localhost") + "/blocked"
   }
@@ -68,6 +70,20 @@ final class FixtureServer {
 
   private func reply(_ connection: NWConnection, request: String) {
     let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+    requestPaths.append(path)
+    if let resource = resources[path] {
+      var response = Data(
+        "HTTP/1.1 200 OK\r\nContent-Type: \(resource.contentType)\r\nContent-Length: \(resource.data.count)\r\nConnection: close\r\n\r\n"
+          .utf8)
+      response.append(resource.data)
+      connection.send(
+        content: response,
+        completion: .contentProcessed { [weak self] _ in
+          MainActor.assumeIsolated { self?.connections.removeAll { $0 === connection } }
+          connection.cancel()
+        })
+      return
+    }
     if path.hasPrefix("/demo/") {
       replyDemo(connection, path: path)
       return
