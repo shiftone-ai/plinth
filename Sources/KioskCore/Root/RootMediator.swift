@@ -4,6 +4,8 @@ public enum RootMediator {
     context: ReadonlyContext = .init()
   ) -> Mediation<RootState> {
     switch envelope.event {
+    case .cloudEventObservationRequested:
+      return reduceCloudEventObservation(state, envelope)
     case .remoteLoadRequested, .remoteLoaded, .remoteLoadFailed, .remoteAccountChecked,
       .remoteAccountCheckFailed,
       .remoteAccountAvailabilityChanged, .remoteDirectoryChanged,

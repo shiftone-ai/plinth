@@ -107,6 +107,7 @@ public final class RootRuntime {
 
   private func isCurrent(_ effect: Effect) -> Bool {
     switch effect.kind {
+    case .observeCatalogCloudEvents, .observeRemoteCloudEvents: store.root.cloudEventsObserved
     case .openInformationPage:
       store.root.mode == .administration && store.root.informationPageOperation == effect.token
     case .bootstrap: store.root.bootstrapOperation == effect.token

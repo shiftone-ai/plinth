@@ -107,6 +107,7 @@
           engineHost: cloudEngineHost
         ) { [weak cloudBridge] event in cloudBridge?.send(event) },
         remoteDirectory: remoteDirectory,
+        catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
         webServer: webServer)
       #if DEBUG
         if let value = ProcessInfo.processInfo.environment["PLINTH_TEST_IDLE_SECONDS"],
@@ -120,8 +121,7 @@
         executor = EffectExecutor(port: port)
       #endif
       runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
-      cloudBridge.runtime = runtime
-      remoteBridge.runtime = runtime
+      runtime.send(.cloudEventObservationRequested, from: .root)
       attachWebServer()
       wireAdapters()
       guidedAccessObserver = NotificationCenter.default.addObserver(

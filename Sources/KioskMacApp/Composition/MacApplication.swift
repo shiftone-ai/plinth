@@ -60,8 +60,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       cloudBridge: cloudBridge, remoteBridge: remoteBridge, webServer: webServer)
     let executor = EffectExecutor(port: port)
     let runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
-    cloudBridge.runtime = runtime
-    remoteBridge.runtime = runtime
+    runtime.send(.cloudEventObservationRequested, from: .root)
     self.cloudBridge = cloudBridge
     self.remoteBridge = remoteBridge
     presentation.pointerEvents = { [weak runtime] in runtime?.send($0, from: .platform) }
@@ -166,6 +165,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         keychain: credentialKeychain,
         engineHost: cloudEngineHost
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
+      catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
       webServer: webServer)
   }
 

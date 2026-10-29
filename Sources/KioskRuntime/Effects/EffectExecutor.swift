@@ -4,8 +4,6 @@ import KioskCore
 public final class EffectExecutor: EffectExecuting {
   public var resultSink: (@MainActor (Event, NodeID) -> Void)?
   public let registry = EffectTaskRegistry()
-  private var nextCatalogTaskID: UInt64 = 0
-  private var nextRemoteTaskID: UInt64 = 0
   private let port: any EffectPort
   public init(port: any EffectPort) { self.port = port }
 
@@ -46,11 +44,12 @@ public final class EffectExecutor: EffectExecuting {
     case .loadCatalog, .recoverCatalog, .saveCatalog, .prepareCatalogExport,
       .importCatalogFile:
       source = .catalogRepository
-    case .checkCatalogAccount, .checkCatalogAccountAfterStopping,
+    case .observeCatalogCloudEvents, .checkCatalogAccount, .checkCatalogAccountAfterStopping,
       .startCatalogCloudSync, .stopCatalogCloudSync,
       .publishCatalogChanges:
       source = .cloudCatalog
-    case .loadRemoteConfiguration, .checkRemoteAccount, .startRemoteDirectory,
+    case .observeRemoteCloudEvents, .loadRemoteConfiguration, .checkRemoteAccount,
+      .startRemoteDirectory,
       .stopRemoteDirectory, .refreshRemoteDirectory, .setRemoteEnabled,
       .generateRemotePairingCode, .sendRemotePairingRequest,
       .respondToRemotePairing, .saveRemoteTargetGrant, .revokeRemoteController,
@@ -61,24 +60,8 @@ public final class EffectExecutor: EffectExecuting {
     case .stopWebServer: return
     case .cancelOperation: return
     }
-    let registrationToken: OperationToken
-    if source == .cloudCatalog {
-      nextCatalogTaskID &+= 1
-      precondition(nextCatalogTaskID != 0)
-      registrationToken = OperationToken(
-        owner: .cloudCatalog, ownerEpoch: effect.token.ownerEpoch,
-        operationID: nextCatalogTaskID)
-    } else if source == .cloudRemote {
-      nextRemoteTaskID &+= 1
-      precondition(nextRemoteTaskID != 0)
-      registrationToken = OperationToken(
-        owner: .cloudRemote, ownerEpoch: effect.token.ownerEpoch,
-        operationID: nextRemoteTaskID)
-    } else {
-      registrationToken = effect.token
-    }
     registry.start(
-      registrationToken, operation: { [port] in await port.perform(effect) },
+      effect.token, operation: { [port] in await port.events(for: effect) },
       completion: { [weak self] event in self?.resultSink?(event, source) })
   }
 

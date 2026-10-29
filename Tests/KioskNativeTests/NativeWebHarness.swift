@@ -42,7 +42,7 @@ final class NativeWebHarness: EffectExecuting {
         effect.token,
         operation: { [adapter] in
           await adapter.control(control, token: effect.token)
-          return nil
+          return AsyncStream { $0.finish() }
         }, completion: { _ in })
     default: break
     }

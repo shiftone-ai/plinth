@@ -1,47 +1,54 @@
+import Foundation
 import KioskCore
 
 @MainActor
 public final class EffectTaskRegistry {
   private struct Record {
+    let token: OperationToken
     let task: Task<Void, Never>
     var valid: Bool
   }
-  private var records: [OperationToken: Record] = [:]
+  private var records: [UUID: Record] = [:]
   public var pendingCount: Int { records.count }
   public init() {}
 
   public func start(
-    _ token: OperationToken, operation: @escaping @MainActor () async -> Event?,
+    _ token: OperationToken, operation: @escaping @MainActor () async -> AsyncStream<Event>,
     completion: @escaping @MainActor (Event) -> Void
   ) {
-    precondition(records[token] == nil, "An operation token may be registered only once")
+    let id = UUID()
     let task = Task { [weak self] in
-      guard self?.records[token]?.valid == true, !Task.isCancelled else {
-        self?.records.removeValue(forKey: token)
+      guard self?.records[id]?.valid == true, !Task.isCancelled else {
+        self?.records.removeValue(forKey: id)
         return
       }
-      let result = await operation()
-      guard let self, let record = self.records.removeValue(forKey: token), record.valid else {
-        return
+      let events = await operation()
+      for await event in events {
+        guard self?.records[id]?.valid == true, !Task.isCancelled else { break }
+        completion(event)
       }
-      if let result { completion(result) }
+      self?.records.removeValue(forKey: id)
     }
-    records[token] = Record(task: task, valid: true)
+    records[id] = Record(token: token, task: task, valid: true)
   }
 
   public func cancel(_ token: OperationToken) {
-    guard var record = records[token] else { return }
-    record.valid = false
-    records[token] = record
-    record.task.cancel()
+    let ids = records.filter { $0.value.token == token }.map(\.key)
+    for id in ids {
+      guard var record = records[id] else { continue }
+      record.valid = false
+      records[id] = record
+      record.task.cancel()
+    }
   }
 
   public func cancelAll() {
-    let tokens = Array(records.keys)
+    let tokens = Set(records.values.map(\.token))
     for token in tokens { cancel(token) }
   }
 
   public func waitForOperation(_ token: OperationToken) async {
-    if let task = records[token]?.task { await task.value }
+    let tasks = records.values.filter { $0.token == token }.map(\.task)
+    for task in tasks { await task.value }
   }
 }

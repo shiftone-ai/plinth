@@ -4,6 +4,7 @@ public enum Event: Equatable, Sendable {
   // Root requests and facts.
   case bootstrapped(profile: KioskProfile?, credentialsConfigured: Bool, displayCount: Int)
   case bootstrapRequested
+  case cloudEventObservationRequested
   case bootstrapFailed(
     OperationToken, displayCount: Int, credentialsConfigured: Bool, profileCorrupt: Bool)
   case applicationDeactivated

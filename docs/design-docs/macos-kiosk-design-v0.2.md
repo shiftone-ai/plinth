@@ -644,6 +644,8 @@ TaskはRoot配下のEffectExecutorだけを通常の生成窓口とし，Registr
 
 同じoperationの置換・Node終了・Root停止では，状態側で旧operationを無効にしてから，RegistryのTaskへcancelを伝える．明示的なstop工程で回収し，deinitだけに寿命管理を依存しない．TaskクロージャからNodeやRootを不要に強参照し続けない．
 
+継続してFactを返すEffectは `EffectPort.events(for:)` の `AsyncStream<Event>` を使う．Registryが順に受け取り，配送前にtokenの有効性を確かめる．一つのtokenに複数のEffectがあれば，Taskごとのhandleを保持してまとめて取り消す．CloudKitの設定集と遠隔管理の観測はRootが開始し，Root停止またはtoken取消で通知源とstreamを終了する．
+
 Swiftのキャンセルは協調的であり，cancel()は処理停止や結果の不着を保証しない．結果の受理時に，ownerEpoch，operationID，必要なwebGeneration／profileRevisionをMediatorが再照合する．キャンセルの有無と古い結果の拒否は，それぞれ独立した防御とする．通常の取消を通信障害としてリトライしたり，エラー表示したりしない．[A12][S5]
 
 WebKitの返答待ちRequestはTaskではなくDecisionRegistryの管理対象である．一度だけ完了するReplyの契約を維持し，不要なcontinuationへ包み替えない．真に非同期のcallback APIをawaitへ橋渡しする場合だけ，成功・失敗・取消のすべてで一度だけresumeする契約を追加する．

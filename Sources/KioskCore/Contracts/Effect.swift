@@ -3,6 +3,8 @@ import Foundation
 public struct Effect: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     case bootstrap
+    case observeCatalogCloudEvents
+    case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)
     case releasePresentation
     case prepareExternalScene

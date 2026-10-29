@@ -3,7 +3,7 @@ import KioskCore
 
 @MainActor
 public final class RemoteCloudEventBridge {
-  public weak var runtime: RootRuntime?
+  public let source = EffectEventSource()
   private var accountObserver: NSObjectProtocol?
 
   public init() {
@@ -12,6 +12,7 @@ public final class RemoteCloudEventBridge {
     ) { [weak self] _ in
       Task { @MainActor [weak self] in self?.send(.remoteAccountAvailabilityChanged) }
     }
+    source.onStop = { [weak self] in self?.removeAccountObserver() }
   }
 
   isolated deinit {
@@ -19,6 +20,11 @@ public final class RemoteCloudEventBridge {
   }
 
   public func send(_ event: Event) {
-    runtime?.send(event, from: .cloudRemote)
+    source.send(event)
+  }
+
+  private func removeAccountObserver() {
+    if let accountObserver { NotificationCenter.default.removeObserver(accountObserver) }
+    accountObserver = nil
   }
 }

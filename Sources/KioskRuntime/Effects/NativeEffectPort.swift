@@ -16,6 +16,9 @@ public final class NativeEffectPort: EffectPort {
   private let catalogRepository: CatalogRepository?
   private let catalogCloudSync: CatalogCloudSync?
   private let remoteDirectory: (any RemoteDirectoryPort)?
+  private let catalogEvents: EffectEventSource?
+  private let remoteEvents: EffectEventSource?
+  private var observations: [OperationToken: EffectEventSource] = [:]
   private var cloudStopTask: Task<Void, Never>?
   private var remoteStopTask: Task<Void, Never>?
   private let credentials: CredentialStore
@@ -30,6 +33,7 @@ public final class NativeEffectPort: EffectPort {
     displays: any DisplayReadingPort, catalogRepository: CatalogRepository? = nil,
     catalogCloudSync: CatalogCloudSync? = nil,
     remoteDirectory: (any RemoteDirectoryPort)? = nil,
+    catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
     displayModePreparationTimeout: Duration = .seconds(10)
   ) {
@@ -39,6 +43,8 @@ public final class NativeEffectPort: EffectPort {
     self.catalogRepository = catalogRepository
     self.catalogCloudSync = catalogCloudSync
     self.remoteDirectory = remoteDirectory
+    self.catalogEvents = catalogEvents
+    self.remoteEvents = remoteEvents
     self.credentials = credentials
     self.biometrics = biometrics
     self.clock = clock
@@ -47,9 +53,22 @@ public final class NativeEffectPort: EffectPort {
     self.displayModePreparationTimeout = displayModePreparationTimeout
   }
 
+  public func events(for effect: Effect) async -> AsyncStream<Event> {
+    let source: EffectEventSource?
+    switch effect.kind {
+    case .observeCatalogCloudEvents: source = catalogEvents
+    case .observeRemoteCloudEvents: source = remoteEvents
+    default: return await singleResultEvents(for: effect)
+    }
+    guard let source, !Task.isCancelled else { return AsyncStream { $0.finish() } }
+    observations[effect.token] = source
+    return source.events
+  }
+
   public func perform(_ effect: Effect) async -> Event? {
     if Task.isCancelled { return nil }
     switch effect.kind {
+    case .observeCatalogCloudEvents, .observeRemoteCloudEvents: return nil
     case .openInformationPage(let page, let locale):
       await openInformationPage(page, locale: locale)
       return .informationPageOpenCompleted(effect.token)
@@ -376,6 +395,9 @@ public final class NativeEffectPort: EffectPort {
   }
 
   public func stop() {
+    catalogEvents?.stop()
+    remoteEvents?.stop()
+    observations.removeAll()
     if let catalogCloudSync {
       cloudStopTask = Task { await catalogCloudSync.stop() }
     }
@@ -394,6 +416,7 @@ public final class NativeEffectPort: EffectPort {
   public func stopWebServer() { webServer?.stop() }
 
   public func cancel(_ token: OperationToken) {
+    observations.removeValue(forKey: token)?.stop()
     biometrics.cancel(token)
     presentation.cancelScenePreparation(token)
     presentation.cancelDisplayModePreparation(token)
