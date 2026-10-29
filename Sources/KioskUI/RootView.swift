@@ -2,6 +2,7 @@ import KioskCore
 import KioskLocalization
 import KioskPresentation
 import KioskRuntime
+import KioskRuntimeSupport
 import SwiftUI
 
 public struct KioskRootView<WebHost: View>: View {

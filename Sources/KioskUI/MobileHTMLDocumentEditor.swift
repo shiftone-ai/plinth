@@ -36,7 +36,7 @@
       ]
       toolbar.sizeToFit()
       view.inputAccessoryView = toolbar
-      context.coordinator.observeKeyboard(for: view)
+      context.coordinator.viewport.observe(view)
       return view
     }
 
@@ -50,74 +50,35 @@
 
     static func dismantleUIView(_ view: UITextView, coordinator: Coordinator) {
       view.delegate = nil
-      coordinator.stopObservingKeyboard()
+      coordinator.viewport.stop()
+      coordinator.echo.clear()
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
       var send: (String) -> Void
-      private var rendered: String
-      private var pending: [String] = []
-      private var keyboardObserver: (any NSObjectProtocol)?
+      let echo: MobileInputEcho
+      let viewport = MobileInputViewport()
 
       init(content: String, send: @escaping (String) -> Void) {
-        rendered = content
+        echo = MobileInputEcho(content)
         self.send = send
       }
 
       func textViewDidChange(_ textView: UITextView) {
-        pending.append(textView.text)
-        send(textView.text)
+        if echo.edited(textView.text) { send(textView.text) }
       }
 
-      func textViewDidBeginEditing(_ textView: UITextView) { Self.reveal(textView) }
-
-      func observeKeyboard(for view: UITextView) {
-        keyboardObserver = NotificationCenter.default.addObserver(
-          forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
-        ) { [weak view] _ in
-          MainActor.assumeIsolated {
-            guard let view, view.isFirstResponder else { return }
-            Self.reveal(view)
-          }
-        }
-      }
-
-      static func reveal(_ view: UITextView) {
-        var ancestor = view.superview
-        while let parent = ancestor {
-          if let scroll = parent as? UIScrollView {
-            let rect = view.convert(view.bounds, to: scroll)
-            if !scroll.bounds.inset(by: scroll.adjustedContentInset).contains(rect) {
-              scroll.scrollRectToVisible(rect, animated: false)
-            }
-          }
-          ancestor = parent.superview
-        }
-      }
-
-      func stopObservingKeyboard() {
-        if let keyboardObserver { NotificationCenter.default.removeObserver(keyboardObserver) }
-        keyboardObserver = nil
-      }
+      func textViewDidBeginEditing(_ textView: UITextView) { MobileInputViewport.reveal(textView) }
 
       func render(_ content: String, in view: UITextView) {
-        if let echo = pending.lastIndex(of: content) {
-          pending.removeFirst(echo + 1)
-          rendered = content
-          if !pending.isEmpty { return }
-        } else {
-          guard content != rendered else { return }
-          rendered = content
-          pending.removeAll()
-        }
-        if view.text != content { view.text = content }
+        if let value = echo.valueToRender(content, current: view.text) { view.text = value }
       }
     }
 
     private final class HTMLTextView: UITextView {
       override func layoutSubviews() {
         super.layoutSubviews()
-        if isFirstResponder { Coordinator.reveal(self) }
+        if isFirstResponder { MobileInputViewport.reveal(self) }
       }
     }
   }

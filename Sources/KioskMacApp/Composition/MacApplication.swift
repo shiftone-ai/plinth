@@ -4,6 +4,7 @@ import KioskLocalization
 import KioskPresentation
 import KioskRuntime
 import KioskUI
+import KioskURLIntake
 import SwiftUI
 
 @MainActor
@@ -16,6 +17,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
   private var cloudBridge: CatalogCloudEventBridge?
   private var remoteBridge: RemoteCloudEventBridge?
   private var webServer: WebAdministrationServer?
+  private let sharedURLInbox = try? SharedURLInbox.applicationGroup()
   private let preview: Bool
   private let exhibitionInset: Double
   private let profileFileURL: URL?
@@ -44,6 +46,10 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
 
   public func resetExhibitionFromShortcut() -> Bool {
     runtime?.send(.shortcutResetRequested, from: .platform).reply == .accepted
+  }
+
+  public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+    runtime?.receiveSharedURL(values) ?? .unavailable
   }
 
   public func applicationDidFinishLaunching(_ notification: Notification) {
@@ -90,8 +96,11 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         }
       }, send: { [weak runtime] in runtime?.send($0, from: .platform).reply },
       requestTermination: { NSApplication.shared.terminate(nil) })
-    lifecycle = LifecycleAdapter(displays: displays) { [weak runtime] in
-      runtime?.send($0, from: .platform)
+    lifecycle = LifecycleAdapter(displays: displays) { [weak runtime, sharedURLInbox] event in
+      runtime?.send(event, from: .platform)
+      if event == .applicationActivated, sharedURLInbox != nil {
+        runtime?.send(.sharedURLReadRequested, from: .platform)
+      }
     }
     input?.start()
     lifecycle?.start()
@@ -102,6 +111,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     initializeCatalog(runtime)
     runtime.send(.remoteLoadRequested, from: .root)
     runtime.send(.bootstrapRequested, from: .root)
+    if sharedURLInbox != nil { runtime.send(.sharedURLReadRequested, from: .root) }
   }
 
   private func initializeCatalog(_ runtime: RootRuntime) {
@@ -173,7 +183,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         engineHost: cloudEngineHost
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
       catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-      webServer: webServer, media: media)
+      webServer: webServer, media: media, sharedURLInbox: sharedURLInbox)
   }
 
   private func makeWindow() -> ExhibitionWindow {
@@ -201,7 +211,15 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
           self?.installMenu()
         },
         settingsIntent: { [weak self] in self?.settings($0) },
-        unlockIntent: { [weak self] in self?.unlock($0) }))
+        unlockIntent: { [weak self] in self?.unlock($0) }
+      )
+      .modifier(
+        SharedURLIntakePresentation(
+          store: runtime.sharedURLProps,
+          send: { [weak self] in
+            self?.runtime?.send(SharedURLIntentEventMapper.event(for: $0), from: .settings)
+          },
+          unlock: { [weak self] in self?.runtime?.send(.unlockRequested, from: .platform) })))
   }
 
   private func settings(_ intent: SettingsIntent) {

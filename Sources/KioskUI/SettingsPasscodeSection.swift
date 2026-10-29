@@ -10,14 +10,21 @@ struct SettingsPasscodeSection: View {
 
   var body: some View {
     Section(L10n.string("Administrator", locale: locale)) {
-      SecureField(
-        L10n.string("Administrator password", locale: locale),
-        text: Binding(get: { props.passcode }, set: { send(.editPasscode($0)) })
-      )
-      .accessibilityIdentifier("setup-passcode")
-      .focused($focused)
-      .submitLabel(.done)
-      .onSubmit { focused = false }
+      #if os(iOS)
+        MobileTextInput(
+          content: props.passcode, label: L10n.string("Administrator password", locale: locale),
+          identifier: "setup-passcode", isSecure: true
+        ) { send(.editPasscode($0)) }
+      #else
+        SecureField(
+          L10n.string("Administrator password", locale: locale),
+          text: Binding(get: { props.passcode }, set: { send(.editPasscode($0)) })
+        )
+        .accessibilityIdentifier("setup-passcode")
+        .focused($focused)
+        .submitLabel(.done)
+        .onSubmit { focused = false }
+      #endif
       Text(L10n.string("8 characters or more", locale: locale)).font(.caption)
         .foregroundStyle(.secondary)
       Button(

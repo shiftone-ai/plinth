@@ -189,42 +189,61 @@ struct RemoteDeviceEditorView: View {
           }
         }
       }
-      if let editing = props.editing {
+      if props.editing != nil || saveStatusKey != nil {
         Section(L10n.string("Changes", locale: locale)) {
-          if editing.reviewOpen {
-            LabeledContent(
-              L10n.string("Device", locale: locale),
-              value: deviceName
-            )
-            .accessibilityIdentifier("remote-review-device")
-            ForEach(props.reviewDifferences) { difference in
-              VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.string(difference.labelKey, locale: locale))
-                  .font(.headline)
-                HStack(spacing: 12) {
-                  comparisonValue(difference.current)
-                  Image(systemName: "arrow.right").accessibilityHidden(true)
-                  comparisonValue(difference.selected)
+          if let editing = props.editing {
+            if editing.reviewOpen {
+              LabeledContent(
+                L10n.string("Device", locale: locale),
+                value: deviceName
+              )
+              .accessibilityIdentifier("remote-review-device")
+              ForEach(props.reviewDifferences) { difference in
+                VStack(alignment: .leading, spacing: 4) {
+                  Text(L10n.string(difference.labelKey, locale: locale))
+                    .font(.headline)
+                  HStack(spacing: 12) {
+                    comparisonValue(difference.current)
+                    Image(systemName: "arrow.right").accessibilityHidden(true)
+                    comparisonValue(difference.selected)
+                  }
                 }
+                .accessibilityElement(children: .combine)
               }
-              .accessibilityElement(children: .combine)
+              saveProgress
+              Button(L10n.string("Save on device", locale: locale)) {
+                send(.remoteEditSave)
+              }
+              .disabled(props.savingStartURL)
+              .accessibilityIdentifier("remote-save-start-url")
+            } else {
+              Button(L10n.string("Review change", locale: locale)) {
+                send(.remoteEditReview)
+              }
+              .disabled(!props.canReviewEdit)
             }
-            Button(L10n.string("Save on device", locale: locale)) {
-              send(.remoteEditSave)
+            Button(L10n.string("Cancel editing", locale: locale)) {
+              send(.remoteEditCancel)
             }
-            .disabled(props.savingStartURL)
-            .accessibilityIdentifier("remote-save-start-url")
           } else {
-            Button(L10n.string("Review change", locale: locale)) {
-              send(.remoteEditReview)
-            }
-            .disabled(!props.canReviewEdit)
-          }
-          Button(L10n.string("Cancel editing", locale: locale)) {
-            send(.remoteEditCancel)
+            saveProgress
           }
         }
       }
+    }
+  }
+
+  private var saveStatusKey: String? {
+    guard props.lastCommandWasSave, props.editing == nil || props.statusPhase != .processed else {
+      return nil
+    }
+    return Presenters.remoteCommandStatusKey(props)
+  }
+
+  @ViewBuilder
+  private var saveProgress: some View {
+    if let key = saveStatusKey {
+      Text(L10n.string(key, locale: locale)).accessibilityIdentifier("remote-save-progress")
     }
   }
 

@@ -101,7 +101,7 @@ final class MobileWorkflowUITests: XCTestCase {
     let app = XCUIApplication()
     let service = "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let startURL = app.textFields["start-url"]
     try await exists(startURL)
@@ -820,7 +820,7 @@ final class MobileWorkflowUITests: XCTestCase {
       app.launchEnvironment["PLINTH_TEST_GUIDED_ACCESS_ENABLED"] = "1"
     }
     addTeardownBlock {
-      await MainActor.run {
+      MainActor.assumeIsolated {
         if terminateOnTeardown { app.terminate() }
         server.stop()
       }
@@ -899,7 +899,7 @@ final class MobileWorkflowUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchEnvironment["PLINTH_TEST_IDLE_SECONDS"] = "5"
     app.launch()
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     let web = app.webViews.firstMatch
     #if targetEnvironment(simulator)
       if !web.waitForExistence(timeout: 3), app.buttons["start-exhibition"].exists,
@@ -955,7 +955,7 @@ final class MobileWorkflowUITests: XCTestCase {
     let service = "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
     addTeardownBlock {
-      await MainActor.run {
+      MainActor.assumeIsolated {
         app.terminate()
         server.stop()
       }
@@ -990,7 +990,6 @@ final class MobileWorkflowUITests: XCTestCase {
     try await secureValue(setup, count: "plinth-mobile-passcode".count)
     setup.typeText("\n")
     app.buttons["save-passcode"].tap()
-    print("FIXTURE_FINAL_URL=\(app.textFields["start-url"].value as? String ?? "nil")")
     let save = app.buttons["save-profile"]
     attach(app, "settings-before-save")
     try await enabled(save)

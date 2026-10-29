@@ -78,6 +78,9 @@ PRレビューでは，編集中に接続が戻ってもエラー表示が残る
 | --- | --- |
 | KioskCore | FoundationのURL解釈と，actorに依存しない値モデル・Policy・遷移関数 |
 | KioskPresentation | Coreの状態から不変Propsへの純粋な投影 |
+| KioskURLIntake | App Groupの保留URL一件と期限・置換を扱うファイル境界 |
+| KioskRuntimeSupport | 本体と共有拡張で使うTask台帳と不変Propsの通知 |
+| KioskShareApp | 共有拡張のRootとURL入力Adapter，Passive View |
 | KioskRuntime | MainActorの所有・配送・WebKit・Task管理と，独立actorでの保存・資格情報I/O |
 | KioskUI | MainActorの共通Passive SwiftUI View |
 | KioskMacApp | AppKitの入力・通知・PresentationとRuntimeの組み立て |
@@ -99,6 +102,20 @@ Mac・iPad・iPhoneの「展示をリセット」は，展示中の設定に従�
 macOS 14・15では，作成済みの同じショートカットを `/usr/bin/shortcuts run 'Plinth 展示リセット'` で実行できる．定時実行には，ログインユーザーのLaunchAgentでこの3引数を `ProgramArguments` に指定し，`StartCalendarInterval` に時刻を設定する．詳細はOS付属の `man launchd.plist` を参照する．OSの発火と展示の復帰は別々に確認する．スリープ中や展示セッションがない場合に，指定時刻どおりに復帰する保証はない．
 
 MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．RootRuntimeの拒否条件と実WebKitの作り直し，両方のアプリ内のmetadata・文言は検査した．ショートカットアプリからの検索・手動実行と，OSによる時刻起動は未検証である．
+
+## SafariやショートカットからURLを設定する
+
+Safariの共有画面で「このURLをPlinthに設定」を選び，転送後にPlinthを開く．iPhone・iPadでは共有画面の「その他」にこの操作がある．Macでは共有拡張を使う．拡張から本体が自動的に開くことは前提にしない．
+
+1. Plinthで共有されたURLを確認し，この端末か，承認済みのほかの端末を選ぶ．
+2. 未保存の編集があれば確認する．複数のWeb項目がある場合は，置き換える項目を選ぶ．
+3. 通常の設定画面で変更を確認して保存する．遠隔の保存は対象端末の保存結果を待つ．保存だけでは展示中のページを切り替えない．
+
+ショートカットにも同名のURL入力操作がある．Macのクイックアクションやサービスでは，URLを受け取るショートカットにこの操作を追加する．入力はHTTPまたはHTTPSのURL一件に限る．共有候補は5分間だけ保持し，取消・処理・期限切れで破棄する．次の共有で保留候補を置き換える場合は確認する．URLをログ・履歴・クリップボード・カスタムURLスキームへ書き出さない．
+
+本体と拡張には同じApp Groupの権限が必要である．iOSは `group.<bundle ID>.sharedURL`，Macは `<team ID>.<bundle ID>.sharedURL` を使う．生成projectの `PLINTH_APPLICATION_BUNDLE_IDENTIFIER` から本体と拡張のBundle IDをそろえ，`PLINTH_SHARED_URL_APP_GROUP` を両方のInfoと署名へ展開する．配布用のcapabilityとprovisioning profileは，対象チームで設定する．
+
+`build-app.sh` もXcodeの拡張targetを使ってappexを同梱する．ローカルのad hoc署名の検証成功だけでは，MacでのApp GroupへのアクセスやSafariからの操作を確認したことにはならない．
 
 ## 実行する検査
 

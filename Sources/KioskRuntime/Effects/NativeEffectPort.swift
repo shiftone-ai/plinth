@@ -1,6 +1,7 @@
 import Foundation
 import KioskCore
 import KioskLocalization
+import KioskURLIntake
 
 #if os(macOS)
   import AppKit
@@ -14,6 +15,7 @@ public final class NativeEffectPort: EffectPort {
   private let media: NativeMediaAdapter?
   private let presentation: any PresentationPort
   private let repository: ProfileRepository
+  private let sharedURLInbox: SharedURLInbox?
   private let catalogRepository: CatalogRepository?
   private let catalogCloudSync: CatalogCloudSync?
   private let remoteDirectory: (any RemoteDirectoryPort)?
@@ -36,12 +38,14 @@ public final class NativeEffectPort: EffectPort {
     remoteDirectory: (any RemoteDirectoryPort)? = nil,
     catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
-    displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil
+    displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil,
+    sharedURLInbox: SharedURLInbox? = nil
   ) {
     self.web = web
     self.media = media
     self.presentation = presentation
     self.repository = repository
+    self.sharedURLInbox = sharedURLInbox
     self.catalogRepository = catalogRepository
     self.catalogCloudSync = catalogCloudSync
     self.remoteDirectory = remoteDirectory
@@ -75,6 +79,33 @@ public final class NativeEffectPort: EffectPort {
     if Task.isCancelled { return nil }
     switch effect.kind {
     case .observeCatalogCloudEvents, .observeRemoteCloudEvents: return nil
+    case .readSharedURL:
+      guard let sharedURLInbox else { return .sharedURLInboxFailed(effect.token) }
+      do {
+        let request = try await sharedURLInbox.pending()
+        let metadata = await sharedURLDeviceMetadata()
+        return .sharedURLInboxLoaded(
+          effect.token, request, receivedAt: Date(), deviceName: metadata.name,
+          profileModifiedAt: metadata.profileModifiedAt)
+      } catch { return .sharedURLInboxFailed(effect.token) }
+    case .stageSharedURL(let request, let expectedID):
+      guard let sharedURLInbox else { return .sharedURLInboxFailed(effect.token) }
+      do {
+        let result = try await sharedURLInbox.stage(request, replacing: expectedID)
+        let metadata = await sharedURLDeviceMetadata()
+        return .sharedURLInboxStaged(effect.token, result, receivedAt: Date(), metadata: metadata)
+      } catch { return .sharedURLInboxFailed(effect.token) }
+    case .removeSharedURL(let id):
+      guard let sharedURLInbox else { return .sharedURLRemovalCompleted(id, succeeded: false) }
+      do {
+        try await sharedURLInbox.remove(id: id)
+        return .sharedURLRemovalCompleted(id, succeeded: true)
+      } catch { return .sharedURLRemovalCompleted(id, succeeded: false) }
+    case .scheduleSharedURLExpiry(let deadline):
+      do {
+        try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
+      } catch { return nil }
+      return Task.isCancelled ? nil : .sharedURLDeadlineReached(effect.token)
     case .openInformationPage(let page, let locale):
       await openInformationPage(page, locale: locale)
       return .informationPageOpenCompleted(effect.token)
@@ -289,6 +320,16 @@ public final class NativeEffectPort: EffectPort {
     }
     return Self.bootstrapEvent(
       token, profile: profileResult, credentials: credentialResult, displayCount: displays.count)
+  }
+
+  private func sharedURLDeviceMetadata() async -> SharedURLDeviceMetadata {
+    #if os(macOS)
+      let name = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+    #else
+      let name = UIDevice.current.name
+    #endif
+    return await SharedURLDeviceMetadata(
+      name: name, profileModifiedAt: try? repository.lastModifiedAt())
   }
 
   private func performCatalog(_ effect: Effect) async -> Event? {

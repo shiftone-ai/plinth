@@ -3,6 +3,14 @@ public enum RootMediator {
     _ state: RootState, _ envelope: EventEnvelope,
     context: ReadonlyContext = .init()
   ) -> Mediation<RootState> {
+    withSharedURLLifecycle(reduceEvent(state, envelope, context: context), before: state, envelope)
+  }
+
+  private static func reduceEvent(
+    _ state: RootState, _ envelope: EventEnvelope, context: ReadonlyContext
+  ) -> Mediation<RootState> {
+    let intake = reduceSharedURL(state, envelope, context: context)
+    if case .handled = intake { return intake }
     switch envelope.event {
     case .cloudEventObservationRequested:
       return reduceCloudEventObservation(state, envelope)

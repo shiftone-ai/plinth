@@ -2,6 +2,7 @@ import Foundation
 import KioskCore
 import KioskMacApp
 import KioskRuntime
+import KioskRuntimeSupport
 
 @MainActor
 final class NativeWebHarness: EffectExecuting {
@@ -10,7 +11,7 @@ final class NativeWebHarness: EffectExecuting {
   let events: AsyncStream<Event>
   private let continuation: AsyncStream<Event>.Continuation
   private(set) var runtime: RootRuntime!
-  let controls = EffectTaskRegistry()
+  let controls = EffectTaskRegistry<Event>()
   init(clock: any ClockPort = MonotonicClock()) {
     let stream = AsyncStream<Event>.makeStream()
     events = stream.stream

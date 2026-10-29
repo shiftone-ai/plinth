@@ -38,6 +38,10 @@
       session?.resetExhibitionFromShortcut() == true
     }
 
+    public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+      session?.receiveSharedURL(values) ?? .unavailable
+    }
+
     public func applicationWillTerminate(_ application: UIApplication) { session?.stop() }
 
     func disconnect(_ scene: UIWindowScene) {

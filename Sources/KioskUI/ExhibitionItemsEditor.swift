@@ -122,18 +122,25 @@ private struct ExhibitionItemEditor: View {
           )
           .font(.caption).foregroundStyle(.primary)
         #endif
-        TextField(
-          L10n.string(
-            props.item.kind == .video ? "Maximum seconds" : "Display seconds", locale: locale),
-          text: Binding(
-            get: { props.durationText }, set: { send(.itemDurationText(props.id, $0)) })
-        )
-        .focused($focusedField, equals: .duration)
-        .submitLabel(.done)
-        .onSubmit { focusedField = nil }
-        .accessibilityIdentifier(identifierPrefix + "item-duration-\(props.id)")
         #if os(iOS)
-          .keyboardType(.numbersAndPunctuation)
+          MobileTextInput(
+            content: props.durationText,
+            label: L10n.string(
+              props.item.kind == .video ? "Maximum seconds" : "Display seconds", locale: locale),
+            identifier: identifierPrefix + "item-duration-\(props.id)",
+            keyboardType: .numbersAndPunctuation
+          ) { send(.itemDurationText(props.id, $0)) }
+        #else
+          TextField(
+            L10n.string(
+              props.item.kind == .video ? "Maximum seconds" : "Display seconds", locale: locale),
+            text: Binding(
+              get: { props.durationText }, set: { send(.itemDurationText(props.id, $0)) })
+          )
+          .focused($focusedField, equals: .duration)
+          .submitLabel(.done)
+          .onSubmit { focusedField = nil }
+          .accessibilityIdentifier(identifierPrefix + "item-duration-\(props.id)")
         #endif
       }
       ForEach(Array(props.validationKeys.enumerated()), id: \.offset) { _, key in
@@ -176,24 +183,30 @@ private struct ExhibitionItemEditor: View {
       )
       .font(.caption).foregroundStyle(.primary)
     } else {
-      TextField(
-        L10n.string("Content URL", locale: locale),
-        text: Binding(
-          get: { props.item.content }, set: { send(.itemContent(props.id, $0)) })
-      )
-      .focused($focusedField, equals: .content)
-      .submitLabel(.done)
-      .onSubmit { focusedField = nil }
-      .textContentType(.URL)
-      .accessibilityIdentifier(
-        identifierPrefix
-          + (props.index == 0 && props.item.kind == .web ? "start-url" : "item-content-\(props.id)")
-      )
       #if os(iOS)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .keyboardType(.URL)
+        MobileTextInput(
+          content: props.item.content, label: L10n.string("Content URL", locale: locale),
+          identifier: contentIdentifier, keyboardType: .URL
+        ) { send(.itemContent(props.id, $0)) }
+      #else
+        TextField(
+          L10n.string("Content URL", locale: locale),
+          text: Binding(
+            get: { props.item.content }, set: { send(.itemContent(props.id, $0)) })
+        )
+        .focused($focusedField, equals: .content)
+        .submitLabel(.done)
+        .onSubmit { focusedField = nil }
+        .textContentType(.URL)
+        .accessibilityIdentifier(
+          contentIdentifier
+        )
       #endif
     }
+  }
+
+  private var contentIdentifier: String {
+    identifierPrefix
+      + (props.index == 0 && props.item.kind == .web ? "start-url" : "item-content-\(props.id)")
   }
 }

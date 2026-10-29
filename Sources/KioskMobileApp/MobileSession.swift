@@ -4,6 +4,7 @@
   import KioskPresentation
   import KioskRuntime
   import KioskUI
+  import KioskURLIntake
   import SwiftUI
   import UIKit
 
@@ -18,6 +19,7 @@
       let previousOverscanCompensation: UIScreen.OverscanCompensation?
     }
     private let web = WebKitAdapter()
+    private let sharedURLInbox = try? SharedURLInbox.applicationGroup()
     private lazy var media = NativeMediaAdapter(host: web.host)
     private let webServer = WebAdministrationServer()
     private let language: LanguagePreference
@@ -109,7 +111,7 @@
         ) { [weak cloudBridge] event in cloudBridge?.send(event) },
         remoteDirectory: remoteDirectory,
         catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-        webServer: webServer, media: media)
+        webServer: webServer, media: media, sharedURLInbox: sharedURLInbox)
       #if DEBUG
         if let value = ProcessInfo.processInfo.environment["PLINTH_TEST_IDLE_SECONDS"],
           let timeout = Double(value), timeout.isFinite, timeout > 0
@@ -277,8 +279,13 @@
     func applicationActivated() {
       refreshGuidedAccessStatus()
       runtime.send(.applicationActivated, from: .platform)
+      if sharedURLInbox != nil { runtime.send(.sharedURLReadRequested, from: .platform) }
       runtime.send(.remoteRefreshRequested, from: .platform)
       runtime.send(.remoteStatusRequested(UUID()), from: .platform)
+    }
+
+    public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+      runtime.receiveSharedURL(values)
     }
 
     func resetExhibitionFromShortcut() -> Bool {
@@ -463,6 +470,7 @@
     private func makeRootView(exhibitionWindow: Bool, displayOnly: Bool) -> MobileRootView {
       MobileRootView(
         root: runtime.rootProps, settings: runtime.settingsProps, remote: runtime.remoteProps,
+        sharedURL: runtime.sharedURLProps,
         unlock: runtime.unlockProps,
         web: runtime.webProps, host: web.host,
         language: language, selectLanguage: { [weak self] in self?.language.select($0) },
@@ -472,6 +480,9 @@
         settingsIntent: { [weak self] in self?.settings($0) },
         unlockIntent: { [weak self] in self?.unlock($0) },
         rootIntent: { [weak self] _ in self?.runtime.send(.unlockRequested, from: .platform) },
+        sharedURLIntent: { [weak self] in
+          self?.runtime.send(SharedURLIntentEventMapper.event(for: $0), from: .settings)
+        },
         externalControl: { [weak self] control, generation in
           self?.runtime.send(
             .externalWebControlRequested(control, generation: generation), from: .platform)

@@ -8,6 +8,12 @@ public actor ProfileRepository {
   public let fileURL: URL
   public init(fileURL: URL) { self.fileURL = fileURL }
 
+  public func lastModifiedAt() throws -> Date? {
+    guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
+    return try fileURL.resourceValues(forKeys: [.contentModificationDateKey])
+      .contentModificationDate
+  }
+
   public func load() throws -> KioskProfile? {
     guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
     let profile: KioskProfile

@@ -53,7 +53,7 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
@@ -61,7 +61,7 @@ extension MobileWorkflowUITests {
     app.launchEnvironment["PLINTH_TEST_BIOMETRIC_RESULT"] = result
     app.launchEnvironment["PLINTH_TEST_BIOMETRIC_KIND"] =
       UIDevice.current.userInterfaceIdiom == .phone ? "faceID" : "touchID"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await configureExhibition(
       app, origin: server.origin, language: "biometric-unlock-\(result)",
@@ -96,7 +96,7 @@ extension MobileWorkflowUITests {
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let setup = app.secureTextFields["setup-passcode"]
     reach(setup, app: app)
@@ -124,7 +124,7 @@ extension MobileWorkflowUITests {
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let toggle = app.switches["biometric-unlock"]
     reach(toggle, app: app)
@@ -158,12 +158,12 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await configureExhibition(
       app, origin: server.origin, language: "faceid-setup",
@@ -210,12 +210,12 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let service = "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await configureExhibition(
       app, origin: server.origin, language: "biometric-setup",

@@ -10,7 +10,7 @@ final class MobileSettingsBoundaryUITests: XCTestCase {
       "ai.shiftone.plinth.tests.settings.rotation.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
     addTeardownBlock {
-      await MainActor.run {
+      MainActor.assumeIsolated {
         XCUIDevice.shared.orientation = .portrait
         app.terminate()
       }
@@ -40,7 +40,7 @@ final class MobileSettingsBoundaryUITests: XCTestCase {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.catalog.no-cloud.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let enable = app.buttons["catalog-sync-enable"]
     for _ in 0..<5 where !enable.exists || !enable.isHittable {

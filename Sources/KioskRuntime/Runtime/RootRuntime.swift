@@ -1,5 +1,7 @@
+import Foundation
 import KioskCore
 import KioskPresentation
+import KioskRuntimeSupport
 
 /// Owns the root tree, stores, clock, executor, and their explicit stop boundary.
 @MainActor
@@ -11,6 +13,7 @@ public final class RootRuntime {
   public let unlockProps: RenderPropsStore<UnlockProps>
   public let webAdministrationProps: RenderPropsStore<WebAdministrationProps>
   public let remoteProps: RenderPropsStore<RemoteManagementProps>
+  public let sharedURLProps: RenderPropsStore<SharedURLIntakeProps>
   public private(set) var reports: [DispatchReport] = []
   public var snapshot: TreeSnapshot { store.snapshot }
   private let store = ScopedStateStore()
@@ -50,6 +53,8 @@ public final class RootRuntime {
     webAdministrationProps = RenderPropsStore(
       Presenters.webAdministration(store.root, store.administration))
     remoteProps = RenderPropsStore(Presenters.remoteManagement(store.root))
+    sharedURLProps = RenderPropsStore(
+      Presenters.sharedURLIntake(store.root, store.administration, now: clock.now))
     executor.resultSink = { [weak self] event, source in self?.send(event, from: source) }
   }
 
@@ -93,6 +98,18 @@ public final class RootRuntime {
     unlockProps.apply(Presenters.unlock(store.root, store.administration, now: clock.now))
     webAdministrationProps.apply(Presenters.webAdministration(store.root, store.administration))
     remoteProps.apply(Presenters.remoteManagement(store.root))
+    sharedURLProps.apply(
+      Presenters.sharedURLIntake(store.root, store.administration, now: clock.now))
+  }
+
+  public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+    if send(.sharedURLInputRequested(values, receivedAt: Date()), from: .platform).reply
+      == .accepted
+    {
+      return .accepted
+    }
+    if case .input(let failure) = store.root.sharedURL.failure { return .rejected(failure) }
+    return .unavailable
   }
 
   public func stop() {
@@ -107,6 +124,12 @@ public final class RootRuntime {
 
   private func isCurrent(_ effect: Effect) -> Bool {
     switch effect.kind {
+    case .readSharedURL, .stageSharedURL:
+      store.root.sharedURL.operation == effect.token
+    case .removeSharedURL:
+      store.root.epoch == effect.token.ownerEpoch
+    case .scheduleSharedURLExpiry:
+      store.root.sharedURL.expiryOperation == effect.token
     case .observeCatalogCloudEvents, .observeRemoteCloudEvents: store.root.cloudEventsObserved
     case .openInformationPage:
       store.root.mode == .administration && store.root.informationPageOperation == effect.token

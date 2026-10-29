@@ -5,9 +5,10 @@ import Testing
 
 @MainActor
 struct RemoteStatusRuntimeTests {
-  @Test(arguments: [false, true])
-  func remoteStartURLSaveWaitsForTargetPersistenceAndKeepsActivePage(throughItemEditor: Bool) throws
-  {
+  enum URLEntry: CaseIterable, Sendable { case legacy, itemEditor, sharedURL }
+
+  @Test(arguments: URLEntry.allCases)
+  func remoteStartURLSaveWaitsForTargetPersistenceAndKeepsActivePage(entry: URLEntry) throws {
     let controller = RuntimeFixture()
     let target = RuntimeFixture()
     let controllerID = UUID()
@@ -53,8 +54,18 @@ struct RemoteStatusRuntimeTests {
       devices: [controllerDevice])
     controller.runtime.send(.remoteTabSelected(.otherDevices), from: .settings)
     controller.runtime.send(.remoteDeviceSelected(targetID), from: .settings)
+    if entry == .sharedURL {
+      _ = try controller.receiveSharedURL("https://example.com/next")
+      try #require(
+        controller.runtime.send(.sharedURLTargetSelected(.otherDevice(targetID)), from: .settings)
+          .reply == .accepted)
+    }
     let statusID = UUID()
     controller.runtime.send(.remoteStatusRequested(statusID), from: .settings)
+    if entry == .sharedURL {
+      #expect(controller.runtime.sharedURLProps.props.remoteStatusKey == "Sending request")
+      #expect(!controller.runtime.sharedURLProps.props.remoteSettingsReady)
+    }
     let statusHeader = RemoteMessageHeader(
       kind: .result,
       accountIdentifier: "account-a", senderID: targetID,
@@ -69,12 +80,22 @@ struct RemoteStatusRuntimeTests {
               reportedAt: 1_700_000_001,
               mode: .exhibiting, savedProfile: original, activeRevision: active?.revision))),
         receivedAt: 1_700_000_002), source: .cloudRemote)
-    #expect(controller.runtime.send(.remoteEditOpened, from: .settings).reply == .accepted)
-    let edit: Event =
-      throughItemEditor
-      ? .remoteEditDraftChanged(.itemContent(original.items[0].id, "https://example.com/next"))
-      : .remoteEditChanged("https://example.com/next")
-    try #require(controller.runtime.send(edit, from: .settings).reply == .accepted)
+    if entry == .sharedURL {
+      #expect(controller.runtime.sharedURLProps.props.remoteSettingsReady)
+      try #require(
+        controller.runtime.send(.sharedURLItemSelected(original.items[0].id), from: .settings).reply
+          == .accepted)
+      try #require(
+        controller.runtime.send(.sharedURLApplyRequested, from: .settings).reply == .accepted)
+      #expect(controller.runtime.snapshot.root.sharedURL.request == nil)
+    } else {
+      #expect(controller.runtime.send(.remoteEditOpened, from: .settings).reply == .accepted)
+      let edit: Event =
+        entry == .itemEditor
+        ? .remoteEditDraftChanged(.itemContent(original.items[0].id, "https://example.com/next"))
+        : .remoteEditChanged("https://example.com/next")
+      try #require(controller.runtime.send(edit, from: .settings).reply == .accepted)
+    }
     #expect(
       controller.runtime.send(
         .remoteEditReviewRequested,

@@ -1,6 +1,7 @@
 import KioskCore
 import KioskMacApp
 import KioskRuntime
+import KioskRuntimeSupport
 import Testing
 
 private func completedEvents(_ event: Event?) -> AsyncStream<Event> {
@@ -65,7 +66,7 @@ struct EffectTaskRegistryTests {
     #expect(executor.registry.pendingCount == 0)
   }
   @Test func cancellationBeforeStartPreventsPerformingOperation() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let token = OperationToken(owner: .root, operationID: 1)
     var performed = false
     registry.start(
@@ -83,7 +84,7 @@ struct EffectTaskRegistryTests {
   }
 
   @Test func cancellationRejectsResultEvenWhenOperationIgnoresCancellation() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let gate = OperationGate()
     let token = OperationToken(owner: .administration, operationID: 1)
     var results: [Event] = []
@@ -99,7 +100,7 @@ struct EffectTaskRegistryTests {
   }
 
   @Test func completionWaitIncludesDeliveryAndKeepsOtherOwnersIndependent() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let first = OperationGate()
     let second = OperationGate()
     let firstToken = OperationToken(owner: .exhibition, operationID: 1, webGeneration: 1)
@@ -123,7 +124,7 @@ struct EffectTaskRegistryTests {
   }
 
   @Test func cancellingOneTokenInvalidatesEveryTaskStartedWithThatToken() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let first = OperationGate()
     let second = OperationGate()
     let token = OperationToken(owner: .root, operationID: 1)

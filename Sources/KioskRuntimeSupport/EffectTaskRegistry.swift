@@ -2,7 +2,7 @@ import Foundation
 import KioskCore
 
 @MainActor
-public final class EffectTaskRegistry {
+public final class EffectTaskRegistry<Output: Sendable> {
   private struct Record {
     let token: OperationToken
     let task: Task<Void, Never>
@@ -13,8 +13,8 @@ public final class EffectTaskRegistry {
   public init() {}
 
   public func start(
-    _ token: OperationToken, operation: @escaping @MainActor () async -> AsyncStream<Event>,
-    completion: @escaping @MainActor (Event) -> Void
+    _ token: OperationToken, operation: @escaping @MainActor () async -> AsyncStream<Output>,
+    completion: @escaping @MainActor (Output) -> Void
   ) {
     let id = UUID()
     let task = Task { [weak self] in

@@ -1,9 +1,10 @@
 import KioskCore
+import KioskRuntimeSupport
 
 @MainActor
 public final class EffectExecutor: EffectExecuting {
   public var resultSink: (@MainActor (Event, NodeID) -> Void)?
-  public let registry = EffectTaskRegistry()
+  public let registry = EffectTaskRegistry<Event>()
   private let port: any EffectPort
   public init(port: any EffectPort) { self.port = port }
 
@@ -28,6 +29,8 @@ public final class EffectExecutor: EffectExecuting {
     }
     let source: NodeID
     switch effect.kind {
+    case .readSharedURL, .stageSharedURL, .removeSharedURL:
+      source = .sharedURLInbox
     case .applyPresentation, .releasePresentation, .prepareExternalScene, .captureExternalPointer,
       .openInformationPage:
       source = .platform
@@ -36,7 +39,7 @@ public final class EffectExecutor: EffectExecuting {
       source = .webSurface
     case .scheduleIdle, .scheduleRetry, .scheduleItem, .scheduleUnlockTimeout,
       .scheduleRemotePairingDeadline, .scheduleRemotePairingCodeExpiry,
-      .scheduleRemoteCommandDeadline:
+      .scheduleRemoteCommandDeadline, .scheduleSharedURLExpiry:
       source = .idleClock
     case .verifyPasscode, .configurePasscode, .readBiometricStatus, .changeBiometricUnlock,
       .performBiometricUnlock:

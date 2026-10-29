@@ -3,6 +3,10 @@ import Foundation
 public struct Effect: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     case bootstrap
+    case readSharedURL
+    case stageSharedURL(SharedURLRequest, replacing: UUID?)
+    case removeSharedURL(UUID)
+    case scheduleSharedURLExpiry(deadline: Double)
     case observeCatalogCloudEvents
     case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)

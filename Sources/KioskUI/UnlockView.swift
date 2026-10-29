@@ -22,15 +22,24 @@ public struct UnlockView: View {
     VStack(alignment: .leading, spacing: 20) {
       Text(L10n.string("Administrator unlock", locale: locale)).font(.title2)
       HStack(spacing: 8) {
-        SecureField(
-          L10n.string("Administrator password", locale: locale),
-          text: Binding(
-            get: { props.passcode }, set: { send(.editPasscode($0)) })
-        )
-        .focused($focused)
-        .accessibilityIdentifier("unlock-passcode")
-        .onSubmit { send(.submit) }
-        .disabled(props.verifying)
+        #if os(iOS)
+          MobileTextInput(
+            content: props.passcode, label: L10n.string("Administrator password", locale: locale),
+            identifier: "unlock-passcode", isSecure: true, autofocus: true,
+            submit: { send(.submit) }, send: { send(.editPasscode($0)) }
+          )
+          .disabled(props.verifying)
+        #else
+          SecureField(
+            L10n.string("Administrator password", locale: locale),
+            text: Binding(
+              get: { props.passcode }, set: { send(.editPasscode($0)) })
+          )
+          .focused($focused)
+          .accessibilityIdentifier("unlock-passcode")
+          .onSubmit { send(.submit) }
+          .disabled(props.verifying)
+        #endif
         #if os(macOS)
           if props.biometricVerifying {
             if let biometricHost { biometricHost }
@@ -112,6 +121,8 @@ public struct UnlockView: View {
     .frame(maxWidth: 420)
     .padding(20)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    .defaultFocus($focused, true)
+    #if os(macOS)
+      .defaultFocus($focused, true)
+    #endif
   }
 }

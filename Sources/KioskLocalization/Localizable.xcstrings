@@ -3365,10 +3365,30 @@
       "comment": "Button that prepares an encrypted settings file and opens the system save panel.",
       "extractionState": "manual",
       "localizations": {
-        "ja": { "stringUnit": { "state": "translated", "value": "暗号化したファイルを保存" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Save encrypted file" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "암호화된 파일 저장" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保存加密文件" } }
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化したファイルを保存"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save encrypted file"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화된 파일 저장"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存加密文件"
+          }
+        }
       }
     },
     "Import file": {
@@ -3405,20 +3425,60 @@
       "comment": "Title for the passphrase sheet after selecting a settings file.",
       "extractionState": "manual",
       "localizations": {
-        "ja": { "stringUnit": { "state": "translated", "value": "暗号化ファイルを開く" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Open encrypted file" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "암호화된 파일 열기" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开加密文件" } }
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化ファイルを開く"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open encrypted file"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화된 파일 열기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开加密文件"
+          }
+        }
       }
     },
     "Review settings": {
       "comment": "Button that decrypts an imported settings file for review before adding it.",
       "extractionState": "manual",
       "localizations": {
-        "ja": { "stringUnit": { "state": "translated", "value": "設定を確認" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Review settings" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "설정 검토" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "检查设置" } }
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を確認"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review settings"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 검토"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查设置"
+          }
+        }
       }
     },
     "Could not export settings": {
@@ -8285,20 +8345,60 @@
       "comment": "Reason the external exhibition stopped on iPhone and iPad.",
       "extractionState": "manual",
       "localizations": {
-        "ja": { "stringUnit": { "state": "translated", "value": "アクセスガイドが終了しました" } },
-        "en": { "stringUnit": { "state": "translated", "value": "Guided Access ended" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "사용법 유도가 종료되었습니다" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "引导式访问已结束" } }
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスガイドが終了しました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guided Access ended"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용법 유도가 종료되었습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引导式访问已结束"
+          }
+        }
       }
     },
     "External input failed": {
       "comment": "Reason the external exhibition stopped on iPhone and iPad.",
       "extractionState": "manual",
       "localizations": {
-        "ja": { "stringUnit": { "state": "translated", "value": "外部展示への入力に失敗しました" } },
-        "en": { "stringUnit": { "state": "translated", "value": "External input failed" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "외부 전시 입력에 실패했습니다" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "外接展示的输入失败" } }
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部展示への入力に失敗しました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External input failed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외부 전시 입력에 실패했습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外接展示的输入失败"
+          }
+        }
       }
     },
     "Check the exhibition items and durations": {
@@ -9227,6 +9327,661 @@
           "stringUnit": {
             "state": "translated",
             "value": "播放结束时切换"
+          }
+        }
+      }
+    },
+    "Another URL is waiting in Plinth. Replace it?": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another URL is waiting in Plinth. Replace it?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plinthに受け取り待ちのURLがあります。置き換えますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plinth에 대기 중인 URL이 있습니다. 바꾸시겠습니까?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plinth 中已有待接收的 URL。要替换吗？"
+          }
+        }
+      }
+    },
+    "Continue to settings": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue to settings"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定の確認へ進む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 확인으로 계속"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续检查设置"
+          }
+        }
+      }
+    },
+    "No URL was provided.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No URL was provided."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URLが渡されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전달된 URL이 없습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未提供 URL。"
+          }
+        }
+      }
+    },
+    "Read device settings": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read device settings"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末の設定を読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 설정 불러오기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取设备设置"
+          }
+        }
+      }
+    },
+    "Replace pending URL": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace pending URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受け取り待ちのURLを置き換える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대기 중인 URL 바꾸기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换待接收的 URL"
+          }
+        }
+      }
+    },
+    "Review shared URL": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review shared URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLを確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL 확인"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查共享的 URL"
+          }
+        }
+      }
+    },
+    "Review the unsaved changes before using the shared URL.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the unsaved changes before using the shared URL."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLを反映する前に、未保存の変更を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL을 적용하기 전에 저장하지 않은 변경 사항을 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用共享的 URL 前，请先检查尚未保存的更改。"
+          }
+        }
+      }
+    },
+    "Review unsaved changes": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review unsaved changes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存の変更を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장하지 않은 변경 사항 확인"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查未保存的更改"
+          }
+        }
+      }
+    },
+    "Set This URL in Plinth": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set This URL in Plinth"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このURLをPlinthに設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 URL을 Plinth에 설정"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Plinth 中设置此 URL"
+          }
+        }
+      }
+    },
+    "Share one URL at a time.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share one URL at a time."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URLは1件ずつ共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL은 한 번에 하나씩 공유하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请每次共享一个 URL。"
+          }
+        }
+      }
+    },
+    "Shared URL": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有されたURL"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유된 URL"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享的 URL"
+          }
+        }
+      }
+    },
+    "The shared URL could not be transferred. Share it again.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shared URL could not be transferred. Share it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLを受け渡せませんでした。もう一度共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL을 전달하지 못했습니다. 다시 공유하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法传递共享的 URL。请重新共享。"
+          }
+        }
+      }
+    },
+    "The shared URL expired. Share it again.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shared URL expired. Share it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLの有効期限が切れました。もう一度共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL이 만료되었습니다. 다시 공유하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享的 URL 已过期。请重新共享。"
+          }
+        }
+      }
+    },
+    "The shared URL is too long.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shared URL is too long."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLが長すぎます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL이 너무 깁니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享的 URL 过长。"
+          }
+        }
+      }
+    },
+    "This configuration has no Web page to replace.": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This configuration has no Web page to replace."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この設定には、置き換えられるWebページがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 설정에는 바꿀 수 있는 웹 페이지가 없습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此配置中没有可替换的网页。"
+          }
+        }
+      }
+    },
+    "Show full URL": {
+      "comment": "URL sharing: confirm the candidate, choose a device and Web item, then use the normal settings save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show full URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL全体を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 URL 표시"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示完整 URL"
+          }
+        }
+      }
+    },
+    "Open Plinth within five minutes and choose a device.": {
+      "extractionState": "manual",
+      "comment": "The extension does not open the containing app automatically. The pending URL expires after five minutes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Plinth within five minutes and choose a device."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5分以内にPlinthを開き、設定先の端末を選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5분 안에 Plinth를 열고 기기를 선택하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在五分钟内打开 Plinth 并选择设备。"
+          }
+        }
+      }
+    },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "Discard shared URL": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard shared URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有URLを破棄"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 URL 버리기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃共享的 URL"
+          }
+        }
+      }
+    },
+    "To change the device, discard this URL and share it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the device, discard this URL and share it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定先を変えるには、このURLを破棄して、もう一度共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기를 바꾸려면 이 URL을 버린 후 다시 공유하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要更换设备，请丢弃此 URL 并重新共享。"
+          }
+        }
+      }
+    },
+    "New Web page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Web page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいWebページ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 웹 페이지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新网页"
+          }
+        }
+      }
+    },
+    "Change the destination device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the destination device"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定先の端末を変更"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상 기기 변경"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换目标设备"
           }
         }
       }

@@ -45,6 +45,21 @@ public enum AdministrationMediator {
     var next = state
     let token = envelope.token(owner: .administration, epoch: state.epoch)
     switch envelope.event {
+    case .applySharedURLToDraft(let request, let itemID):
+      guard envelope.source == .root, mode == .administration, !state.saving,
+        !state.hasUnsavedDraft
+      else { return .reject(state, .invalidState) }
+      var draft =
+        state.draft
+        ?? ProfileDraft(profile: KioskProfile(startURL: "", navigation: .init(rules: [])))
+      guard draft.profile.replaceWebURL(request.url, itemID: itemID) else {
+        return .reject(state, .invalidProfile)
+      }
+      next.draft = draft
+      next.saveFailed = false
+      return .handled(
+        .init(next, reply: .accepted, parentEvents: [.sharedURLDraftApplied(request.id)]))
+
     case .passcodeEdited(let value):
       guard
         (envelope.source == .unlock && mode == .unlocking)

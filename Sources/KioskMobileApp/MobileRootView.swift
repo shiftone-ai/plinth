@@ -4,6 +4,7 @@ import KioskLocalization
   import KioskCore
   import KioskPresentation
   import KioskRuntime
+  import KioskRuntimeSupport
   import KioskUI
   import SwiftUI
   import UIKit
@@ -12,6 +13,7 @@ import KioskLocalization
     let root: RenderPropsStore<RootProps>
     let settings: RenderPropsStore<SettingsProps>
     let remote: RenderPropsStore<RemoteManagementProps>
+    let sharedURL: RenderPropsStore<SharedURLIntakeProps>
     let unlock: RenderPropsStore<UnlockProps>
     let web: RenderPropsStore<WebSurfaceProps>
     let host: UIView
@@ -23,6 +25,7 @@ import KioskLocalization
     let settingsIntent: (SettingsIntent) -> Void
     let unlockIntent: (UnlockIntent) -> Void
     let rootIntent: (RootIntent) -> Void
+    let sharedURLIntent: (SharedURLIntent) -> Void
     let externalControl: (ExternalWebControl, UInt64) -> Void
     let externalTrackpadInput: (MobileTrackpadGesture, UInt64) -> Void
     private var locale: Locale { language.locale }
@@ -88,6 +91,11 @@ import KioskLocalization
         }
       }
       .environment(\.locale, language.locale)
+      .modifier(
+        SharedURLIntakePresentation(
+          store: sharedURL, enabled: !exhibitionWindow && !displayOnly,
+          send: sharedURLIntent, unlock: { rootIntent(.unlock) })
+      )
       .overlay(alignment: .topTrailing) {
         if !exhibitionWindow && root.props.administrationAvailable
           && !root.props.showsAdministration && !root.props.showsUnlock

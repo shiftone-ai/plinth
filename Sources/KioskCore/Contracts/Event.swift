@@ -14,6 +14,29 @@ public enum Event: Equatable, Sendable {
   case systemDidWake
   case startExhibitionRequested
   case shortcutResetRequested
+  case sharedURLInputRequested([String], receivedAt: Date)
+  case sharedURLInputRejected(SharedURLInputFailure)
+  case sharedURLReadRequested
+  case sharedURLInboxLoaded(
+    OperationToken, SharedURLRequest?, receivedAt: Date, deviceName: String,
+    profileModifiedAt: Date?)
+  case sharedURLInboxStaged(
+    OperationToken, SharedURLStageResult, receivedAt: Date, metadata: SharedURLDeviceMetadata?)
+  case sharedURLInboxFailed(OperationToken)
+  case sharedURLRemovalCompleted(UUID, succeeded: Bool)
+  case sharedURLDeadlineReached(OperationToken)
+  case sharedURLReplacementConfirmed
+  case sharedURLCancelled
+  case sharedURLTargetSelected(SharedURLTarget)
+  case sharedURLTargetChangeConfirmed
+  case sharedURLTargetChangeCancelled
+  case sharedURLRemoteStatusRequested(UUID)
+  case sharedURLItemSelected(UUID)
+  case sharedURLExistingDraftReviewRequested
+  case sharedURLReviewResumed
+  case sharedURLApplyRequested
+  case applySharedURLToDraft(SharedURLRequest, itemID: UUID)
+  case sharedURLDraftApplied(UUID)
   case webRestartExhibitionRequested
   case webStopExhibitionRequested
   case webResumeExhibitionRequested
@@ -240,6 +263,13 @@ public enum Event: Equatable, Sendable {
 
   public var requiresReply: Bool {
     switch self {
+    case .sharedURLInputRequested, .sharedURLReadRequested, .sharedURLReplacementConfirmed,
+      .sharedURLCancelled, .sharedURLTargetSelected, .sharedURLTargetChangeConfirmed,
+      .sharedURLTargetChangeCancelled, .sharedURLRemoteStatusRequested,
+      .sharedURLItemSelected,
+      .sharedURLExistingDraftReviewRequested, .sharedURLReviewResumed, .sharedURLApplyRequested,
+      .applySharedURLToDraft:
+      true
     case .startExhibitionRequested, .shortcutResetRequested, .webRestartExhibitionRequested,
       .webStopExhibitionRequested, .webResumeExhibitionRequested,
       .unlockRequested, .unlockCancelled, .terminateRequested,

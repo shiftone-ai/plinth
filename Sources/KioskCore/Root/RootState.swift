@@ -31,6 +31,7 @@ public struct RootState: Equatable, Sendable {
   public var epoch: UInt64 = 1
   public var mode: AppMode = .bootstrapping
   public var savedProfile: KioskProfile?
+  public var sharedURL = SharedURLIntakeState()
   public var remote = RemoteManagementState()
   public var profileCorrupt = false
   public var webSession: WebAdministrationSession?

@@ -14,7 +14,7 @@ extension MobileWorkflowUITests {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let url = app.textFields["start-url"]
     sequenceReach(url, app: app)
@@ -48,7 +48,7 @@ extension MobileWorkflowUITests {
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let start = app.buttons["start-exhibition"]
     try await exists(app.webViews.staticTexts["Sequence Web"], timeout: 20)
@@ -127,7 +127,7 @@ extension MobileWorkflowUITests {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let kind = app.buttons.matching(
       NSPredicate(format: "identifier BEGINSWITH %@", "item-kind-")
@@ -167,7 +167,7 @@ extension MobileWorkflowUITests {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let url = app.textFields["start-url"]
     try await exists(url)

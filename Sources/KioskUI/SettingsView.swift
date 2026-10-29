@@ -54,22 +54,24 @@ public struct SettingsView: View {
           }
           ForEach(props.draft.rules) { rule in
             HStack {
-              TextField(
-                L10n.string("Domain", locale: locale),
-                text: Binding(
-                  get: { rule.address }, set: { send(.edit(.originAddress(rule.id, $0))) }),
-                prompt: Text("*.example.com")
-              )
-              .labelsHidden()
-              .accessibilityLabel(L10n.string("Domain", locale: locale))
-              .accessibilityIdentifier("origin-\(rule.id)")
-              .focused($focusedField, equals: .domain(rule.id))
-              .submitLabel(.done)
-              .onSubmit { focusedField = nil }
               #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
+                MobileTextInput(
+                  content: rule.address, label: L10n.string("Domain", locale: locale),
+                  identifier: "origin-\(rule.id)", prompt: "*.example.com", keyboardType: .URL
+                ) { send(.edit(.originAddress(rule.id, $0))) }
+              #else
+                TextField(
+                  L10n.string("Domain", locale: locale),
+                  text: Binding(
+                    get: { rule.address }, set: { send(.edit(.originAddress(rule.id, $0))) }),
+                  prompt: Text("*.example.com")
+                )
+                .labelsHidden()
+                .accessibilityLabel(L10n.string("Domain", locale: locale))
+                .accessibilityIdentifier("origin-\(rule.id)")
+                .focused($focusedField, equals: .domain(rule.id))
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
               #endif
               Button(L10n.string("Remove rule", locale: locale), systemImage: "minus.circle") {
                 send(.removeOriginRule(rule.id))
@@ -110,14 +112,22 @@ public struct SettingsView: View {
               .foregroundStyle(
                 .secondary)
           #endif
-          TextField(
-            L10n.string("Seconds until idle return", locale: locale),
-            text: value(\.idleTimeoutText, edit: ProfileDraftEdit.idleTimeoutText)
-          )
-          .accessibilityIdentifier("idle-seconds")
-          .focused($focusedField, equals: .idle)
-          .submitLabel(.done)
-          .onSubmit { focusedField = nil }
+          #if os(iOS)
+            MobileTextInput(
+              content: props.draft.idleTimeoutText,
+              label: L10n.string("Seconds until idle return", locale: locale),
+              identifier: "idle-seconds", keyboardType: .numbersAndPunctuation
+            ) { send(.edit(.idleTimeoutText($0))) }
+          #else
+            TextField(
+              L10n.string("Seconds until idle return", locale: locale),
+              text: value(\.idleTimeoutText, edit: ProfileDraftEdit.idleTimeoutText)
+            )
+            .accessibilityIdentifier("idle-seconds")
+            .focused($focusedField, equals: .idle)
+            .submitLabel(.done)
+            .onSubmit { focusedField = nil }
+          #endif
           Picker(
             L10n.string("Site data on return", locale: locale),
             selection: value(\.profile.resetMode, edit: ProfileDraftEdit.resetMode)

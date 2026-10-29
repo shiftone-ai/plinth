@@ -23,6 +23,9 @@ iPad版の本体・外部への展示，展示Viewと管理Viewの切替，マ�
 | [KioskCore](Sources/KioskCore) | イベント，値モデル，Policy，状態機械，Reply・Effect・Controlの契約 |
 | [KioskLocalization](Sources/KioskLocalization) | 管理画面の翻訳，OSの言語と画面内の言語選択，選択の保存 |
 | [KioskPresentation](Sources/KioskPresentation) | 不変Propsと純粋なPresenter |
+| [KioskRuntimeSupport](Sources/KioskRuntimeSupport) | Root配下のTask台帳と描画用Propsの通知 |
+| [KioskURLIntake](Sources/KioskURLIntake) | App Groupの共有URLを1件だけ保留し，置換・期限・削除を直列化するAdapter |
+| [KioskShareApp](Sources/KioskShareApp) | SafariからURLだけを受け取る拡張のRootとPassive View |
 | [KioskRuntime](Sources/KioskRuntime) | Root所有ツリー，同期CoR配送，Effect・Task・reply管理，共通WebKit・Keychain・保存Adapter |
 | [KioskUI](Sources/KioskUI) | Mac・iOS共通のPassive SwiftUI View |
 | [KioskMacApp](Sources/KioskMacApp) | AppKitの起動・入力・Presentationと共通Runtimeの組み立て |

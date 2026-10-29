@@ -194,7 +194,7 @@ extension MobileWorkflowUITests {
     return app
   }
 
-  @MainActor private func waitForStatus(_ element: XCUIElement, containing text: String) {
+  @MainActor func waitForStatus(_ element: XCUIElement, containing text: String) {
     let expectation = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "label CONTAINS %@", text),
       object: element)
