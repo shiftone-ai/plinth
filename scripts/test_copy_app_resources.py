@@ -1,6 +1,8 @@
 """Run the app resource copier against a package with app and test bundles."""
 
 import json
+import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,54 @@ SCRIPT = Path(__file__).resolve().parent / "copy-app-resources.py"
 
 
 class CopyAppResourcesTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("xcrun"), "Requires the Apple catalog compiler")
+    def test_uncompiled_catalog_becomes_localized_app_strings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            products, resources = root / "products", root / "app-resources"
+            bundle = products / "Plinth_TextAssets.bundle"
+            bundle.mkdir(parents=True)
+            (bundle / "Localizable.xcstrings").write_text(
+                json.dumps(
+                    {
+                        "sourceLanguage": "en",
+                        "version": "1.0",
+                        "strings": {
+                            "Reset Exhibition": {
+                                "localizations": {
+                                    "ja": {
+                                        "stringUnit": {
+                                            "state": "translated",
+                                            "value": "展示をリセット",
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                    }
+                )
+            )
+            manifest = {
+                "name": "Plinth",
+                "targets": [
+                    {"name": "Plinth", "dependencies": [{"byName": ["TextAssets", None]}]},
+                    {"name": "TextAssets", "resources": [{"path": "Localizable.xcstrings"}]},
+                ],
+            }
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), str(products), str(resources)],
+                input=json.dumps(manifest),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            copied = resources / bundle.name
+            with (copied / "ja.lproj/Localizable.strings").open("rb") as stream:
+                self.assertEqual(plistlib.load(stream)["Reset Exhibition"], "展示をリセット")
+            self.assertFalse((copied / "Localizable.xcstrings").exists())
+            self.assertTrue((bundle / "Localizable.xcstrings").exists())
+
     def test_app_receives_all_dependency_bundles_and_no_test_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

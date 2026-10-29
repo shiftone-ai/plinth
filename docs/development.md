@@ -80,6 +80,18 @@ PRレビューでは，編集中に接続が戻ってもエラー表示が残る
 
 iPadの本体・外部への展示とマウス入力は [対応方針](design-docs/ipad-support.md) を参照する．iPad・iPhone targetは実装済みで，iOS／iPadOS 18.4以降を対象とする．iOS 27のiPad・iPhone Simulatorで設定から解除までの通し試験が成功した．iOS 27.0.1のiPhone実機への直接インストール・起動と同じ通しUI試験も成功した．外部のマウス入力は接続とロック成立・カーソル描画を実機で確認した．物理入力によるWeb操作・画面の端での制限・端末制限との併用は確認が残る．18.4系のruntimeは現在のXcodeでダウンロードできず，古いOSでの実行は未確認．[実機への配布](distribution.md) に署名とTestFlightの状態をまとめる．
 
+## ショートカットからの展示リセット
+
+Mac・iPad・iPhoneの「展示をリセット」は，展示中の設定に従ってWebViewを作り直し，開始URLへ戻す．設定の保存や管理者解除は行わない．「開始しました」は要求の受理を表し，ページの読み込み完了を表さない．展示前・展示停止中・同じ復帰中の重複要求は実行できなかったことを返す．
+
+1. ショートカットアプリで「Plinth 展示リセット」を作り，Plinthの「展示をリセット」を追加する．
+2. Plinthで展示を開始し，ショートカットを手動実行して開始URLへ戻ることを確認する．
+3. 時刻を指定する場合は，ショートカットのオートメーションに時刻トリガーを設定する．Macの設定方法は [Appleの手順](https://support.apple.com/guide/shortcuts-mac/apdfbdbd7123/mac) を参照する．Macの個人用オートメーションは [macOS 26で追加された](https://developer.apple.com/videos/play/wwdc2025/260/)．
+
+macOS 14・15では，作成済みの同じショートカットを `/usr/bin/shortcuts run 'Plinth 展示リセット'` で実行できる．定時実行には，ログインユーザーのLaunchAgentでこの3引数を `ProgramArguments` に指定し，`StartCalendarInterval` に時刻を設定する．詳細はOS付属の `man launchd.plist` を参照する．OSの発火と展示の復帰は別々に確認する．スリープ中や展示セッションがない場合に，指定時刻どおりに復帰する保証はない．
+
+MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．RootRuntimeの拒否条件と実WebKitの作り直し，両方のアプリ内のmetadata・文言は検査した．ショートカットアプリからの検索・手動実行と，OSによる時刻起動は未検証である．
+
 ## 実行する検査
 
 プロジェクトのルートで，devenvの開発シェルから実行する．direnvを使う場合は初回に `direnv allow` を実行する．シェルに入らずに実行するときは `devenv shell -- just check` とする．

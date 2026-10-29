@@ -6,7 +6,7 @@ public enum AppMode: String, Codable, Equatable, Sendable {
 }
 
 public enum ForegroundResumeState: Equatable, Sendable {
-  case none, awaitingActivation, awaitingDisplay, awaitingStop
+  case none, awaitingActivation, awaitingDisplay, awaitingStop, awaitingShortcut
 }
 
 public enum WebExitDestination: Equatable, Sendable {

@@ -129,6 +129,13 @@ main = obj(
     path="Sources/Plinth/main.swift",
     sourceTree="SOURCE_ROOT",
 )
+mac_shortcut = obj(
+    "MacShortcut",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/Plinth/ResetExhibitionIntent.swift",
+    sourceTree="SOURCE_ROOT",
+)
 test = obj(
     "UISource",
     "PBXFileReference",
@@ -214,6 +221,7 @@ group = obj(
     sourceTree="<group>",
     children=[
         main,
+        mac_shortcut,
         test,
         localization_test,
         information_test,
@@ -231,6 +239,7 @@ library = obj(
 )
 library_build = obj("MacLibraryBuild", "PBXBuildFile", productRef=library)
 main_build = obj("MainBuild", "PBXBuildFile", fileRef=main)
+mac_shortcut_build = obj("MacShortcutBuild", "PBXBuildFile", fileRef=mac_shortcut)
 test_build = obj("TestBuild", "PBXBuildFile", fileRef=test)
 localization_test_build = obj("MacLocalizationTestBuild", "PBXBuildFile", fileRef=localization_test)
 information_test_build = obj("MacInformationTestBuild", "PBXBuildFile", fileRef=information_test)
@@ -298,6 +307,9 @@ privacy = obj(
 )
 objects[group]["children"].append(privacy)
 mac_privacy_build = obj("MacPrivacyBuild", "PBXBuildFile", fileRef=privacy)
+mac_shortcut_strings_build = obj(
+    "MacShortcutStringsBuild", "PBXBuildFile", fileRef=identifier("MobileShortcutStrings")
+)
 # Keep the wrapper's target name distinct from the package's Plinth executable.
 if options.mac_test_bundle_id:
     app_settings["PRODUCT_BUNDLE_IDENTIFIER"] = options.mac_test_bundle_id
@@ -316,9 +328,13 @@ app_target = obj(
     dependencies=[],
     packageProductDependencies=[library],
     buildPhases=[
-        phase("AppSources", "PBXSourcesBuildPhase", [main_build]),
+        phase("AppSources", "PBXSourcesBuildPhase", [main_build, mac_shortcut_build]),
         phase("AppFrameworks", "PBXFrameworksBuildPhase", [library_build]),
-        phase("AppResources", "PBXResourcesBuildPhase", [mac_assets_build, mac_privacy_build]),
+        phase(
+            "AppResources",
+            "PBXResourcesBuildPhase",
+            [mac_assets_build, mac_privacy_build, mac_shortcut_strings_build],
+        ),
     ],
 )
 proxy = obj(

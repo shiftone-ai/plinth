@@ -13,6 +13,7 @@ public final class PresentationAdapter: PresentationPort {
   private var previousFrame: NSRect?
   private var previousStyle: NSWindow.StyleMask?
   private var previousMovable: Bool?
+  private var appliedPresentation: (request: PresentationRequest, frame: NSRect)?
   private var shields: [DisplayShieldWindow] = []
   private let pointer = MacPointerAdapter()
   public var pointerEvents: ((Event) -> Void)? {
@@ -29,9 +30,13 @@ public final class PresentationAdapter: PresentationPort {
   }
 
   public func apply(_ request: PresentationRequest) -> Bool {
-    guard previousFrame == nil, displays.count > 0,
+    guard displays.count > 0,
       let frame = displays.frame(for: request.displayID)
     else { return false }
+    // Foreground recovery can retain the same kiosk presentation.
+    if let appliedPresentation {
+      return appliedPresentation.request == request && appliedPresentation.frame == frame
+    }
     previousFrame = window.frame
     previousStyle = window.styleMask
     previousMovable = window.isMovable
@@ -56,6 +61,7 @@ public final class PresentationAdapter: PresentationPort {
       }
     }
     window.acceptsMouseMovedEvents = true
+    appliedPresentation = (request, frame)
     return true
   }
 
@@ -79,5 +85,6 @@ public final class PresentationAdapter: PresentationPort {
     previousFrame = nil
     previousStyle = nil
     previousMovable = nil
+    appliedPresentation = nil
   }
 }

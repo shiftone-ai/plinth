@@ -42,6 +42,10 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     self.language = LanguagePreference(storageNamespace: storageNamespace)
   }
 
+  public func resetExhibitionFromShortcut() -> Bool {
+    runtime?.send(.shortcutResetRequested, from: .platform).reply == .accepted
+  }
+
   public func applicationDidFinishLaunching(_ notification: Notification) {
     let window = makeWindow()
     let clock = MonotonicClock()

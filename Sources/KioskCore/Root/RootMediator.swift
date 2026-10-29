@@ -142,11 +142,14 @@ public enum RootMediator {
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
       var next = state
       if state.mobileDisplays != nil { next.mobileForeground = false }
-      let resumes =
-        state.mobileDisplays != nil && !state.administratorSession
+      let interruptedExhibition =
+        !state.administratorSession
         && (state.mode == .exhibiting || state.mode == .enteringKiosk
           || state.foregroundResume != .none)
-      return hold(next, token: token, resumeOnActivation: resumes)
+      return hold(
+        next, token: token,
+        resumeOnActivation: state.mobileDisplays != nil && interruptedExhibition,
+        resumeFromShortcut: interruptedExhibition)
 
     case .systemWillSleep:
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
@@ -419,10 +422,12 @@ public enum RootMediator {
   }
 
   static func hold(
-    _ state: RootState, token: OperationToken, resumeOnActivation: Bool = false
+    _ state: RootState, token: OperationToken, resumeOnActivation: Bool = false,
+    resumeFromShortcut: Bool = false
   ) -> Mediation<RootState> {
     var next = state
-    next.foregroundResume = resumeOnActivation ? .awaitingActivation : .none
+    next.foregroundResume =
+      resumeOnActivation ? .awaitingActivation : resumeFromShortcut ? .awaitingShortcut : .none
     next.mobileExhibitionResumePending = resumeOnActivation
     if !resumeOnActivation { next.shortcutResetAcceptedDuringResume = false }
     guard [.enteringKiosk, .exhibiting, .unlocking].contains(state.mode) else {
