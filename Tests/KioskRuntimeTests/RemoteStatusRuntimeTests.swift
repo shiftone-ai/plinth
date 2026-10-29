@@ -5,7 +5,9 @@ import Testing
 
 @MainActor
 struct RemoteStatusRuntimeTests {
-  @Test func remoteStartURLSaveWaitsForTargetPersistenceAndKeepsActivePage() throws {
+  @Test(arguments: [false, true])
+  func remoteStartURLSaveWaitsForTargetPersistenceAndKeepsActivePage(throughItemEditor: Bool) throws
+  {
     let controller = RuntimeFixture()
     let target = RuntimeFixture()
     let controllerID = UUID()
@@ -68,7 +70,11 @@ struct RemoteStatusRuntimeTests {
               mode: .exhibiting, savedProfile: original, activeRevision: active?.revision))),
         receivedAt: 1_700_000_002), source: .cloudRemote)
     #expect(controller.runtime.send(.remoteEditOpened, from: .settings).reply == .accepted)
-    controller.runtime.send(.remoteEditChanged("https://example.com/next"), from: .settings)
+    let edit: Event =
+      throughItemEditor
+      ? .remoteEditDraftChanged(.itemContent(original.items[0].id, "https://example.com/next"))
+      : .remoteEditChanged("https://example.com/next")
+    try #require(controller.runtime.send(edit, from: .settings).reply == .accepted)
     #expect(
       controller.runtime.send(
         .remoteEditReviewRequested,

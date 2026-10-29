@@ -178,6 +178,7 @@ extension MobileWorkflowUITests {
     XCTAssertEqual(app.textFields["remote-start-url"].value as? String, "https://example.com/home")
     reach(scroll, app: app)
     XCTAssertEqual(scroll.value as? String, "1")
+    reach(timeout, app: app)
     XCTAssertEqual(Double(timeout.value as? String ?? ""), 121)
     attach(app, "remote-interaction-saved")
   }

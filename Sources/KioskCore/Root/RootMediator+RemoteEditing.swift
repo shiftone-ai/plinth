@@ -42,6 +42,9 @@ extension RootMediator {
         state.remote.editing?.targetID == state.remote.selectedDeviceID
       else { return .reject(state, .invalidState) }
       switch edit {
+      case .itemContent, .itemKind, .itemAdvance, .itemDurationText,
+        .addItem, .removeItem, .moveItem:
+        break
       case .navigationMode, .allowsHTTP, .allowsScroll, .allowsDrag, .resetMode:
         break
       case .idleTimeoutText(let value):
