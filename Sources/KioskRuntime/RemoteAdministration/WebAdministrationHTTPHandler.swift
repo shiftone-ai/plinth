@@ -279,6 +279,8 @@ private struct WebDraftEditInput: Decodable {
     case "exhibitionDestination":
       let destination = try values.decode(ExhibitionDestination.self, forKey: .value)
       edit = .exhibitionDestination(destination == .device ? nil : destination)
+    case "externalInputMode":
+      edit = .externalInputMode(try values.decode(ExternalInputMode.self, forKey: .value))
     case "externalDisplayMode":
       edit = .externalDisplayMode(
         try values.decodeIfPresent(ExternalDisplayMode.self, forKey: .value))

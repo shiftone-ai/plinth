@@ -29,13 +29,14 @@ public enum RemoteProfileEdit: Codable, Equatable, Sendable {
   case idleTimeout(Double)
   case resetMode(ResetMode)
   case exhibitionDestination(ExhibitionDestination?)
+  case externalInputMode(ExternalInputMode)
   case macOutput(MacOutputSettings?)
   case externalDisplayMode(ExternalDisplayMode?)
   case externalDisplayRotation(ExternalDisplayRotation?)
 
   public var changesOutput: Bool {
     switch self {
-    case .exhibitionDestination, .macOutput, .externalDisplayMode,
+    case .exhibitionDestination, .externalInputMode, .macOutput, .externalDisplayMode,
       .externalDisplayRotation:
       true
     default: false
@@ -69,6 +70,7 @@ public struct RemoteProfilePatch: Codable, Equatable, Sendable {
       case .idleTimeout(let value): result.idleTimeout = value
       case .resetMode(let value): result.resetMode = value
       case .exhibitionDestination(let value): result.exhibitionDestination = value
+      case .externalInputMode(let value): result.externalInputMode = value
       case .macOutput(let value): result.macOutput = value
       case .externalDisplayMode(let value): result.externalDisplayMode = value
       case .externalDisplayRotation(let value): result.externalDisplayRotation = value
@@ -102,6 +104,7 @@ public struct RemoteEditingState: Equatable, Sendable {
       || draft.idleTimeoutText != String(baseProfile.idleTimeout)
       || draft.profile.resetMode != baseProfile.resetMode
       || draft.profile.exhibitionDestination != baseProfile.exhibitionDestination
+      || draft.profile.externalInputMode != baseProfile.externalInputMode
       || draft.profile.macOutput != baseProfile.macOutput
       || draft.profile.externalDisplayMode != baseProfile.externalDisplayMode
       || draft.profile.externalDisplayRotation != baseProfile.externalDisplayRotation
@@ -137,6 +140,9 @@ public struct RemoteEditingState: Equatable, Sendable {
     }
     if validated.exhibitionDestination != baseProfile.exhibitionDestination {
       edits.append(.exhibitionDestination(validated.exhibitionDestination))
+    }
+    if validated.externalInputMode != baseProfile.externalInputMode {
+      edits.append(.externalInputMode(validated.externalInputMode))
     }
     if validated.macOutput != baseProfile.macOutput {
       edits.append(.macOutput(validated.macOutput))

@@ -24,6 +24,7 @@ import KioskLocalization
     let unlockIntent: (UnlockIntent) -> Void
     let rootIntent: (RootIntent) -> Void
     let externalControl: (ExternalWebControl, UInt64) -> Void
+    let externalTrackpadInput: (MobileTrackpadGesture, UInt64) -> Void
     private var locale: Locale { language.locale }
 
     var body: some View {
@@ -65,7 +66,10 @@ import KioskLocalization
           if root.props.externalDisplayOnly {
             PassiveExternalControl(
               enabled: web.props.acceptsInput, allowsDrag: root.props.externalAllowsDrag,
-              pointerCaptured: root.props.externalPointerLocked
+              pointerCaptured: root.props.externalPointerLocked,
+              inputMode: root.props.externalInputMode,
+              generation: web.props.generation,
+              sendTrackpad: externalTrackpadInput
             ) {
               externalControl($0, web.props.generation)
             }.ignoresSafeArea()

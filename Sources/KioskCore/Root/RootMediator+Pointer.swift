@@ -135,6 +135,7 @@ extension RootMediator {
   static func needsPointerCapture(_ state: RootState) -> Bool {
     state.externalMouseConnected && state.mobileDisplays?.externalDisplayOnly == true
       && state.activeProfile?.exhibitionDestination == .externalDisplay
+      && state.activeProfile?.externalInputMode != .deviceTrackpad
   }
 
   static func capturePointer(_ state: RootState, token: OperationToken) -> Mediation<

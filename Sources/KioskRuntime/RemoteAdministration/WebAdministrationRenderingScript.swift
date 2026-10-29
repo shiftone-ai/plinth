@@ -63,6 +63,7 @@ let webAdministrationRenderingScript = #"""
       setText('idle', profile.idleTimeout);
       setText('reset', localValue(profile.resetMode));
       setText('destination', localValue(profile.exhibitionDestination ?? 'device'));
+      setText('input', localValue(profile.externalInputMode ?? 'legacy'));
       const resolution = profile.externalDisplayMode;
       setText('resolution', resolution ? resolutionLabel(resolution) : null);
       setText('rotation', profile.externalDisplayRotation);
@@ -76,6 +77,8 @@ let webAdministrationRenderingScript = #"""
     const mobileOutput = state.mobileOutputAvailable;
     document.querySelector('#saved-destination').hidden = !mobileOutput;
     document.querySelector('#saved-resolution').hidden =
+      !mobileOutput || profile?.exhibitionDestination !== 'externalDisplay';
+    document.querySelector('#saved-input').hidden =
       !mobileOutput || profile?.exhibitionDestination !== 'externalDisplay';
     document.querySelector('#saved-rotation').hidden =
       !mobileOutput || profile?.exhibitionDestination !== 'externalDisplay';
@@ -183,6 +186,8 @@ let webAdministrationRenderingScript = #"""
     if (!mobile.hidden) {
       const destination = draft.profile.exhibitionDestination ?? 'device';
       setValue('#edit-destination', 'exhibitionDestination', destination);
+      setValue('#edit-external-input', 'externalInputMode',
+        draft.profile.externalInputMode ?? 'legacy');
       document.querySelector('#edit-destination option[value="externalDisplay"]').disabled =
         !state.supportsExternalDisplay;
       document.querySelector('#external-options').hidden =

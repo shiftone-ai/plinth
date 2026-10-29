@@ -73,6 +73,9 @@ extension RootMediator {
       next.webRestartFailed = false
       next.externalButtonDown = false
       next.externalPressGeneration = nil
+      if state.activeProfile?.externalInputMode == .deviceTrackpad {
+        next.externalPointer = next.externalPointer ?? .init(x: 0.5, y: 0.5)
+      }
       if needsPointerCapture(next), !next.externalPointerLocked {
         guard state.pointerCaptureOperation == nil else { return .handled(.init(state)) }
         return capturePointer(next, token: token)
@@ -110,7 +113,7 @@ extension RootMediator {
     if state.mode == .safeHold && state.foregroundResume == .awaitingStop {
       next.foregroundResume = .none
       guard !state.administratorSession,
-        let profile = state.activeProfile, state.canPresent(profile)
+        let profile = state.activeProfile, state.canRun(profile)
       else { return .handled(.init(next)) }
       return enter(next, profile: profile, token: token)
     }

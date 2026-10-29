@@ -58,7 +58,7 @@ extension RootMediator {
         next.foregroundResume = .none
       }
       if state.mode == .safeHold, next.foregroundResume == .awaitingDisplay,
-        !state.administratorSession, let profile = state.activeProfile, next.canPresent(profile)
+        !state.administratorSession, let profile = state.activeProfile, next.canRun(profile)
       {
         next.foregroundResume = .awaitingStop
         return .handled(.init(next, childControls: [.init(.exhibition, .stopExhibition)]))
@@ -77,7 +77,7 @@ extension RootMediator {
       {
         return hold(next, token: token)
       }
-      if let profile = state.activeProfile, !next.canPresent(profile) {
+      if let profile = state.activeProfile, !next.canRun(profile) {
         return hold(next, token: token)
       }
       return .handled(.init(next))

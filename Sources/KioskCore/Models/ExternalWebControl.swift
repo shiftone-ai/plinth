@@ -16,6 +16,16 @@ public enum ExternalMouseInput: Equatable, Sendable {
   case unlock
 }
 
+/// Movement is normalized against the external viewport; scrolling uses CSS pixels.
+public enum ExternalTrackpadInput: Equatable, Sendable {
+  case move(dx: Double, dy: Double)
+  case tap
+  case press
+  case release
+  case cancelPress
+  case scroll(dx: Double, dy: Double)
+}
+
 /// Positions are relative to the external viewport; scroll deltas are CSS pixels.
 public enum ExternalWebControl: Equatable, Sendable {
   case move(SurfacePoint)

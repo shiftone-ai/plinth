@@ -147,6 +147,8 @@ public enum Presenters {
       mode: state.mode, showsAdministration: state.mode == .administration,
       showsUnlock: state.mode == .unlocking,
       exhibitionDestination: state.activeProfile?.exhibitionDestination ?? .device,
+      externalInputMode: state.activeProfile?.externalInputMode ?? .legacy,
+      externalControlStopReason: state.externalControlStopReason,
       administrationAvailable: state.mobileDisplays?.deviceAvailable ?? true,
       externalDisplayOnly: state.mobileDisplays?.externalDisplayOnly == true,
       externalDisplayRotation: state.activeProfile?.exhibitionDestination == .externalDisplay
@@ -194,11 +196,15 @@ public enum Presenters {
       catalogOutputUnavailable: administration.catalogRequiresAvailableOutput
         && administration.draft?.validatedProfile.map { !root.canPresent($0) } == true,
       canStart: root.mode == .administration && root.credentialsConfigured
-        && root.savedProfile.map(root.canPresent) == true
+        && root.savedProfile.map(root.canRun) == true
         && !administration.hasUnsavedDraft && root.saveOperation == nil
         && root.credentialOperation == nil && root.biometricOperation == nil
         && root.externalSceneOperation == nil
         && root.savedProfile?.validationIssues.isEmpty == true,
+      externalDisplayConnected: root.mobileDisplays?.externalConnected == true,
+      externalDisplayReady: root.mobileDisplays?.externalDisplayOnly == true
+        && root.mobileDisplays?.externalAvailable == true,
+      guidedAccessEnabled: root.guidedAccessEnabled == true,
       saving: administration.saving,
       canPrepareExternalScene: root.mode == .administration
         && root.mobileDisplays?.canPrepareExhibitionWindow == true

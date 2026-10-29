@@ -84,6 +84,18 @@ struct RemoteDeviceEditorView: View {
             if editing.draft.profile.exhibitionDestination == .externalDisplay,
               mobile.externalAvailable
             {
+              if mobile.externalDisplayOnly {
+                Picker(
+                  L10n.string("Input", locale: locale),
+                  selection: Binding(
+                    get: { editing.draft.profile.externalInputMode },
+                    set: { send(.remoteEditDraft(.externalInputMode($0))) })
+                ) {
+                  Text(L10n.string("Standard input", locale: locale)).tag(ExternalInputMode.legacy)
+                  Text(L10n.string("Use device as trackpad", locale: locale))
+                    .tag(ExternalInputMode.deviceTrackpad)
+                }
+              }
               Picker(
                 L10n.string("Rotation", locale: locale),
                 selection: Binding(

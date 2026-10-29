@@ -55,6 +55,10 @@ enum CatalogComparison {
     ) { .localized($0 == .device ? "Device" : "External display") }
     append(
       &values,
+      "Input", current.map(\.externalInputMode), selected.externalInputMode ?? .legacy
+    ) { .localized($0 == .deviceTrackpad ? "Use device as trackpad" : "Standard input") }
+    append(
+      &values,
       "Mode", current.map { $0.macOutput?.mode ?? .fixedFullscreen },
       selected.macOutput?.mode ?? .fixedFullscreen
     ) {

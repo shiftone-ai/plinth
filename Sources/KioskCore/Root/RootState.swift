@@ -83,6 +83,8 @@ public struct RootState: Equatable, Sendable {
   public var displayCount = 1
   public var mobileDisplays: MobileDisplayAvailability?
   public var mobileForeground = true
+  public var guidedAccessEnabled: Bool?
+  public var externalControlStopReason: ExternalControlStopReason?
   public var macDisplays: [DisplayDescriptor]?
   public var externalSceneOperation: OperationToken?
   public var externalScenePreparationFailed = false
@@ -112,6 +114,14 @@ public struct RootState: Equatable, Sendable {
       return true
     }
     return displayCount > 0 && profile.exhibitionDestination != .externalDisplay
+  }
+
+  public func canRun(_ profile: KioskProfile) -> Bool {
+    guard canPresent(profile) else { return false }
+    guard mobileDisplays != nil, profile.exhibitionDestination == .externalDisplay,
+      profile.externalInputMode == .deviceTrackpad
+    else { return true }
+    return mobileDisplays?.externalDisplayOnly == true && guidedAccessEnabled == true
   }
 
   public func remoteOutputAvailable(_ profile: KioskProfile) -> Bool {
@@ -174,6 +184,11 @@ public struct RootState: Equatable, Sendable {
   public var pendingProfile: KioskProfile?
   public var input = InputState()
   public init() {}
+}
+
+public enum ExternalControlStopReason: Equatable, Sendable {
+  case guidedAccessEnded
+  case inputDeliveryFailed
 }
 
 public enum WebServerFailure: Error, Equatable, Sendable {

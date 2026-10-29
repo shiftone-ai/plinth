@@ -21,6 +21,8 @@ public struct WebOutputOptions: Equatable, Sendable {
     case .exhibitionDestination(let destination):
       guard let mobileDisplays else { return false }
       return destination != .externalDisplay || mobileDisplays.supportsExternalDisplay
+    case .externalInputMode:
+      return mobileDisplays != nil && draft?.profile.exhibitionDestination == .externalDisplay
     case .externalDisplayMode(let mode):
       guard let mobileDisplays, draft?.profile.exhibitionDestination == .externalDisplay else {
         return false

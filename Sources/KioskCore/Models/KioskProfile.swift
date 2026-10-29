@@ -10,6 +10,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
   public var resetMode: ResetMode
   public var recovery: RecoveryPolicy
   public var exhibitionDestination: ExhibitionDestination?
+  public var externalInputMode: ExternalInputMode
   public var macOutput: MacOutputSettings?
   public var externalDisplayMode: ExternalDisplayMode?
   public var externalDisplayRotation: ExternalDisplayRotation?
@@ -20,6 +21,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     navigation: NavigationPolicy, interaction: InteractionPolicy = .init(),
     idleTimeout: Double = 120, resetMode: ResetMode = .newVisitorSession,
     recovery: RecoveryPolicy = .init(), exhibitionDestination: ExhibitionDestination? = nil,
+    externalInputMode: ExternalInputMode = .legacy,
     macOutput: MacOutputSettings? = nil, externalDisplayMode: ExternalDisplayMode? = nil,
     externalDisplayRotation: ExternalDisplayRotation? = nil,
     webAdministrationEnabled: Bool = false
@@ -33,6 +35,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     self.resetMode = resetMode
     self.recovery = recovery
     self.exhibitionDestination = exhibitionDestination
+    self.externalInputMode = externalInputMode
     self.macOutput = macOutput
     self.externalDisplayMode = externalDisplayMode
     self.externalDisplayRotation = externalDisplayRotation
@@ -41,7 +44,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
 
   private enum CodingKeys: String, CodingKey {
     case schemaVersion, revision, startURL, navigation, interaction, idleTimeout, resetMode
-    case recovery, exhibitionDestination, macOutput, externalDisplayMode, externalDisplayRotation
+    case recovery, exhibitionDestination, externalInputMode, macOutput, externalDisplayMode,
+      externalDisplayRotation
     case webAdministrationEnabled
   }
 
@@ -58,6 +62,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
       recovery: try values.decode(RecoveryPolicy.self, forKey: .recovery),
       exhibitionDestination: try values.decodeIfPresent(
         ExhibitionDestination.self, forKey: .exhibitionDestination),
+      externalInputMode: try values.decodeIfPresent(
+        ExternalInputMode.self, forKey: .externalInputMode) ?? .legacy,
       macOutput: try values.decodeIfPresent(MacOutputSettings.self, forKey: .macOutput),
       externalDisplayMode: try values.decodeIfPresent(
         ExternalDisplayMode.self, forKey: .externalDisplayMode),
@@ -141,6 +147,7 @@ public struct ProfileDraft: Equatable, Encodable, Sendable {
     case .idleTimeoutText(let value): idleTimeoutText = value
     case .resetMode(let value): profile.resetMode = value
     case .exhibitionDestination(let value): profile.exhibitionDestination = value
+    case .externalInputMode(let value): profile.externalInputMode = value
     case .externalDisplayMode(let value): profile.externalDisplayMode = value
     case .externalDisplayRotation(let value): profile.externalDisplayRotation = value
     case .macOutputMode(let value):
@@ -191,6 +198,7 @@ public enum ProfileDraftEdit: Equatable, Sendable {
   case idleTimeoutText(String)
   case resetMode(ResetMode)
   case exhibitionDestination(ExhibitionDestination?)
+  case externalInputMode(ExternalInputMode)
   case externalDisplayMode(ExternalDisplayMode?)
   case externalDisplayRotation(ExternalDisplayRotation?)
   case macOutputMode(MacOutputSettings.Mode)
@@ -223,3 +231,4 @@ public struct OriginRuleDraft: Equatable, Encodable, Sendable, Identifiable {
 }
 
 public enum ExhibitionDestination: String, Codable, Sendable { case device, externalDisplay }
+public enum ExternalInputMode: String, Codable, Sendable { case legacy, deviceTrackpad }

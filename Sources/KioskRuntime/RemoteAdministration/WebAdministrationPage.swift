@@ -41,6 +41,8 @@ enum WebAdministrationPage {
             data-retain-website-data="\(label("Keep cookies and site data"))"
             data-device="\(label("Device"))"
             data-external-display="\(label("External display"))"
+            data-legacy="\(label("Standard input"))"
+            data-device-trackpad="\(label("Use device as trackpad"))"
             data-fixed-fullscreen="\(label("Fixed full screen"))"
             data-projection-window="\(label("Window"))"
             data-edit-mode="\(label("Editing is unavailable in the current device state"))"
@@ -88,6 +90,7 @@ enum WebAdministrationPage {
               <div><dt>\(label("Seconds until idle return"))</dt><dd id="idle"></dd></div>
               <div><dt>\(label("Site data on return"))</dt><dd id="reset"></dd></div>
               <div id="saved-destination"><dt>\(label("Exhibition destination"))</dt><dd id="destination"></dd></div>
+              <div id="saved-input"><dt>\(label("Input"))</dt><dd id="input"></dd></div>
               <div id="saved-resolution"><dt>\(label("Resolution"))</dt><dd id="resolution"></dd></div>
               <div id="saved-rotation"><dt>\(label("Rotation"))</dt><dd id="rotation"></dd></div>
               <div id="saved-mac-output"><dt>\(label("Mac output"))</dt><dd id="mac-output"></dd></div>
@@ -149,6 +152,11 @@ enum WebAdministrationPage {
                     <option value="externalDisplay">\(label("External display"))</option>
                   </select>
                   <div id="external-options" hidden>
+                    <label for="edit-external-input">\(label("Input"))</label>
+                    <select id="edit-external-input" data-field="externalInputMode">
+                      <option value="legacy">\(label("Standard input"))</option>
+                      <option value="deviceTrackpad">\(label("Use device as trackpad"))</option>
+                    </select>
                     <label for="edit-rotation">\(label("Rotation"))</label>
                     <select id="edit-rotation" data-field="externalDisplayRotation">
                       <option value="0">\(label("Standard (0°)"))</option>

@@ -9,6 +9,7 @@ public struct CatalogSnapshot: Equatable, Codable, Sendable {
   public let resetMode: ResetMode
   public let recovery: RecoveryPolicy
   public let exhibitionDestination: ExhibitionDestination?
+  public let externalInputMode: ExternalInputMode?
   public let macOutput: MacOutputSettings?
   public let externalDisplayMode: ExternalDisplayMode?
   public let externalDisplayRotation: ExternalDisplayRotation?
@@ -22,6 +23,7 @@ public struct CatalogSnapshot: Equatable, Codable, Sendable {
     resetMode = profile.resetMode
     recovery = profile.recovery
     exhibitionDestination = profile.exhibitionDestination
+    externalInputMode = profile.externalInputMode
     macOutput = profile.macOutput
     externalDisplayMode = profile.externalDisplayMode
     externalDisplayRotation = profile.externalDisplayRotation
@@ -31,7 +33,8 @@ public struct CatalogSnapshot: Equatable, Codable, Sendable {
     KioskProfile(
       revision: revision, startURL: startURL, navigation: navigation,
       interaction: interaction, idleTimeout: idleTimeout, resetMode: resetMode,
-      recovery: recovery, exhibitionDestination: exhibitionDestination, macOutput: macOutput,
+      recovery: recovery, exhibitionDestination: exhibitionDestination,
+      externalInputMode: externalInputMode ?? .legacy, macOutput: macOutput,
       externalDisplayMode: externalDisplayMode,
       externalDisplayRotation: externalDisplayRotation)
   }

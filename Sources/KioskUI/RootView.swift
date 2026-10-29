@@ -86,7 +86,7 @@ public struct KioskRootView<WebHost: View>: View {
                   ?? "Switch Plinth to full screen.")
             } else {
               Label(
-                L10n.string("Exhibition stopped", locale: locale),
+                L10n.string(exhibitionStopTitle, locale: locale),
                 systemImage: "exclamationmark.triangle"
               )
               .font(.title2).foregroundStyle(.white)
@@ -110,5 +110,13 @@ public struct KioskRootView<WebHost: View>: View {
       }
     }
     .environment(\.locale, language.locale)
+  }
+
+  private var exhibitionStopTitle: String {
+    switch root.props.externalControlStopReason {
+    case .guidedAccessEnded: "Guided Access ended"
+    case .inputDeliveryFailed: "External input failed"
+    case nil: "Exhibition stopped"
+    }
   }
 }

@@ -62,6 +62,37 @@ struct SettingsOutputSection: View {
           .accessibilityIdentifier("exhibition-destination")
           if props.draft.profile.exhibitionDestination == .externalDisplay {
             Picker(
+              L10n.string("Input", locale: locale),
+              selection: value(
+                \.profile.externalInputMode, edit: ProfileDraftEdit.externalInputMode)
+            ) {
+              Text(L10n.string("Standard input", locale: locale)).tag(ExternalInputMode.legacy)
+                .accessibilityIdentifier("external-input-standard")
+              Text(L10n.string("Use device as trackpad", locale: locale))
+                .tag(ExternalInputMode.deviceTrackpad)
+                .accessibilityIdentifier("external-input-trackpad")
+            }
+            .accessibilityIdentifier("external-input-mode")
+            if props.draft.profile.externalInputMode == .deviceTrackpad {
+              Label(
+                props.externalDisplayReady
+                  ? L10n.string("External display connected", locale: locale)
+                  : props.externalDisplayConnected
+                    ? L10n.string("Device controls unavailable on this display", locale: locale)
+                    : L10n.string("Connect external display", locale: locale),
+                systemImage: props.externalDisplayReady
+                  ? "display" : "display.trianglebadge.exclamationmark"
+              )
+              .accessibilityIdentifier("external-display-status")
+              Label(
+                props.guidedAccessEnabled
+                  ? L10n.string("Guided Access active", locale: locale)
+                  : L10n.string("Start Guided Access with Touch enabled", locale: locale),
+                systemImage: props.guidedAccessEnabled ? "lock.fill" : "lock.open"
+              )
+              .accessibilityIdentifier("guided-access-status")
+            }
+            Picker(
               L10n.string("Rotation", locale: locale),
               selection: value(
                 \.externalDisplayRotation, edit: { .externalDisplayRotation($0) })

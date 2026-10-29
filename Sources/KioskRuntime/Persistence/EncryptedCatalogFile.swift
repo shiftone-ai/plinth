@@ -158,7 +158,8 @@ nonisolated public enum EncryptedCatalogFile {
             "startURL", "navigation", "interaction", "idleTimeout", "resetMode", "recovery",
           ],
           optional: [
-            "exhibitionDestination", "macOutput", "externalDisplayMode", "externalDisplayRotation",
+            "exhibitionDestination", "externalInputMode", "macOutput", "externalDisplayMode",
+            "externalDisplayRotation",
           ]),
         let navigation = snapshot["navigation"] as? [String: Any],
         hasKeys(navigation, required: ["mode", "rules", "allowsHTTP"]),

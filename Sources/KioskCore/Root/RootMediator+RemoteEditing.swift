@@ -61,6 +61,10 @@ extension RootMediator {
           destination != .externalDisplay
             || (mobile.supportsExternalDisplay && mobile.externalAvailable)
         else { return .reject(state, .invalidState) }
+      case .externalInputMode:
+        guard state.remote.selectedSnapshot?.mobileDisplays?.externalDisplayOnly == true,
+          state.remote.editing?.draft.profile.exhibitionDestination == .externalDisplay
+        else { return .reject(state, .invalidState) }
       case .externalDisplayMode(let mode):
         guard let mobile = state.remote.selectedSnapshot?.mobileDisplays,
           state.remote.editing?.draft.profile.exhibitionDestination == .externalDisplay,

@@ -31,6 +31,7 @@
     private var presentation: MobilePresentationAdapter!
     private let cloudBridge = CatalogCloudEventBridge()
     private let remoteBridge = RemoteCloudEventBridge()
+    private var guidedAccessObserver: NSObjectProtocol?
 
     private struct CredentialConfiguration {
       let storageNamespace: String
@@ -123,6 +124,16 @@
       remoteBridge.runtime = runtime
       attachWebServer()
       wireAdapters()
+      guidedAccessObserver = NotificationCenter.default.addObserver(
+        forName: UIAccessibility.guidedAccessStatusDidChangeNotification,
+        object: nil, queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated { self?.refreshGuidedAccessStatus() }
+      }
+      refreshGuidedAccessStatus()
+      if Bundle.main.object(forInfoDictionaryKey: "PlinthCloudKitEntitled") as? String != "YES" {
+        runtime.send(.catalogCloudCapabilityUnavailable, from: .platform)
+      }
       runtime.send(.catalogLoadRequested, from: .root)
       runtime.send(.remoteLoadRequested, from: .root)
     }
@@ -263,6 +274,7 @@
     }
 
     func applicationActivated() {
+      refreshGuidedAccessStatus()
       runtime.send(.applicationActivated, from: .platform)
       runtime.send(.remoteRefreshRequested, from: .platform)
       runtime.send(.remoteStatusRequested(UUID()), from: .platform)
@@ -273,11 +285,26 @@
     }
 
     func displaysChanged() {
+      refreshGuidedAccessStatus()
       let availability = displayModes.availability(
         in: scenes.values.map { (scene: $0.scene, exhibition: $0.exhibition) },
         deviceScreen: deviceScreen)
       runtime.send(.mobileDisplaysChanged(availability), from: .platform)
       displayModes.refresh()
+    }
+
+    private func refreshGuidedAccessStatus() {
+      #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["PLINTH_TEST_GUIDED_ACCESS_ENABLED"] == "1",
+          ProcessInfo.processInfo.environment["PLINTH_TEST_CREDENTIAL_SERVICE"]?
+            .hasPrefix("ai.shiftone.plinth.tests.") == true
+        {
+          runtime.send(.guidedAccessStatusChanged(true), from: .platform)
+          return
+        }
+      #endif
+      runtime.send(
+        .guidedAccessStatusChanged(UIAccessibility.isGuidedAccessEnabled), from: .platform)
     }
 
     private func selectedOwner() -> SceneOwner? {
@@ -289,6 +316,26 @@
               == runtime.rootProps.props.externalDisplayOnly
           : !$0.exhibition && $0.scene.screen === deviceScreen
       }
+    }
+
+    private func sendTrackpad(_ gesture: MobileTrackpadGesture, generation: UInt64) {
+      let input: ExternalTrackpadInput
+      switch gesture {
+      case .move(let delta):
+        guard let size = presentation.exhibitionFrame?.size,
+          size.width > 0, size.height > 0
+        else { return }
+        let rotation = runtime.snapshot.root.activeProfile?.externalDisplayRotation ?? .standard
+        let content = rotation.contentDelta(dx: Double(delta.x), dy: Double(delta.y))
+        input = .move(dx: content.dx / size.width, dy: content.dy / size.height)
+      case .tap: input = .tap
+      case .press: input = .press
+      case .release: input = .release
+      case .cancelPress: input = .cancelPress
+      case .scroll(let delta):
+        input = .scroll(dx: Double(delta.x), dy: Double(delta.y))
+      }
+      runtime.send(.externalTrackpadInput(input, generation: generation), from: .platform)
     }
 
     private func setPresentation(_ active: Bool) {
@@ -356,6 +403,10 @@
       displayModes.stop()
       runtime.stop()
       pointer.stop()
+      if let guidedAccessObserver {
+        NotificationCenter.default.removeObserver(guidedAccessObserver)
+        self.guidedAccessObserver = nil
+      }
       web.send = nil
       presentation.selectedScene = nil
       presentation.exhibitionChanged = nil
@@ -421,6 +472,9 @@
         externalControl: { [weak self] control, generation in
           self?.runtime.send(
             .externalWebControlRequested(control, generation: generation), from: .platform)
+        },
+        externalTrackpadInput: { [weak self] gesture, generation in
+          self?.sendTrackpad(gesture, generation: generation)
         })
     }
   }

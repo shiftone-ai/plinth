@@ -22,12 +22,14 @@ public enum Event: Equatable, Sendable {
   case terminateRequested
   case displayCountChanged(Int)
   case mobileDisplaysChanged(MobileDisplayAvailability)
+  case guidedAccessStatusChanged(Bool)
   case macDisplaysChanged([DisplayDescriptor])
   case prepareExternalSceneRequested
   case externalScenePrepared(OperationToken)
   case externalScenePreparationFailed(OperationToken)
   case nativeInput(NativeInput, InputScope)
   case externalWebControlRequested(ExternalWebControl, generation: UInt64)
+  case externalTrackpadInput(ExternalTrackpadInput, generation: UInt64)
   case externalWebControlExecutionRequested(OperationToken)
   case externalWebControlDeliveryFailed(OperationToken)
   case externalMouseAvailabilityChanged(Bool)
@@ -236,7 +238,8 @@ public enum Event: Equatable, Sendable {
     case .startExhibitionRequested, .shortcutResetRequested, .webRestartExhibitionRequested,
       .webStopExhibitionRequested, .webResumeExhibitionRequested,
       .unlockRequested, .unlockCancelled, .terminateRequested,
-      .nativeInput, .externalWebControlRequested, .externalWebControlExecutionRequested,
+      .nativeInput, .externalWebControlRequested, .externalTrackpadInput,
+      .externalWebControlExecutionRequested,
       .externalMouseInput,
       .navigationRequested, .profileCommitRequested, .draftChanged, .draftEdited,
       .saveDraftRequested, .openInformationPageRequested, .openLicensesRequested,

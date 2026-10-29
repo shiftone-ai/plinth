@@ -8040,6 +8040,266 @@
           }
         }
       }
+    },
+    "Input": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入"
+          }
+        }
+      }
+    },
+    "Standard input": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "従来の入力"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard input"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 입력"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原有输入"
+          }
+        }
+      }
+    },
+    "Use device as trackpad": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本体を操作面にする"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use device as trackpad"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기를 트랙패드로 사용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将设备用作触控板"
+          }
+        }
+      }
+    },
+    "External display connected": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部ディスプレイに接続済み"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External display connected"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외부 디스플레이 연결됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接外接显示器"
+          }
+        }
+      }
+    },
+    "Device controls unavailable on this display": {
+      "comment": "Shown when a connected iPhone or iPad external display does not have a display-only exhibition scene.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この外部画面では本体操作を使えません"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device controls unavailable on this display"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 외부 화면에서는 기기 조작을 사용할 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此外接屏幕无法使用设备控制"
+          }
+        }
+      }
+    },
+    "Connect external display": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部ディスプレイを接続"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect external display"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외부 디스플레이 연결"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接外接显示器"
+          }
+        }
+      }
+    },
+    "Guided Access active": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスガイドは有効"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guided Access active"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용법 유도 활성화됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引导式访问已开启"
+          }
+        }
+      }
+    },
+    "Start Guided Access with Touch enabled": {
+      "comment": "External display input setup and status on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチを有効にしてアクセスガイドを開始"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Guided Access with Touch enabled"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터치를 켜고 사용법 유도 시작"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用触控后开启引导式访问"
+          }
+        }
+      }
+    },
+    "Guided Access ended": {
+      "comment": "Reason the external exhibition stopped on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": { "stringUnit": { "state": "translated", "value": "アクセスガイドが終了しました" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Guided Access ended" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "사용법 유도가 종료되었습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "引导式访问已结束" } }
+      }
+    },
+    "External input failed": {
+      "comment": "Reason the external exhibition stopped on iPhone and iPad.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": { "stringUnit": { "state": "translated", "value": "外部展示への入力に失敗しました" } },
+        "en": { "stringUnit": { "state": "translated", "value": "External input failed" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "외부 전시 입력에 실패했습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "外接展示的输入失败" } }
+      }
     }
   },
   "version": "1.0"

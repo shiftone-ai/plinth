@@ -544,6 +544,201 @@ final class MobileWorkflowUITests: XCTestCase {
     try await exists(app.webViews.staticTexts["Drop idle"])
   }
 
+  @MainActor func testDeviceTrackpadMovesClicksAndDragsExternalWeb() async throws {
+    #if !targetEnvironment(simulator)
+      throw XCTSkip("The Simulator fixture supplies Guided Access status for input testing")
+    #else
+      let app = try await configuredExternalExhibition(
+        path: "/rotation", allowsDrag: true, trackpad: true,
+        simulatedGuidedAccess: true)
+      app.buttons["start-exhibition"].tap()
+      let web = app.webViews.firstMatch
+      let controls = app.otherElements["external-control"]
+      try await exists(web)
+      try await exists(controls)
+      func move(_ dx: CGFloat, _ dy: CGFloat) {
+        let start = controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = controls.coordinate(
+          withNormalizedOffset: CGVector(
+            dx: 0.5 + dx * web.frame.width / controls.frame.width,
+            dy: 0.5 + dy * web.frame.height / controls.frame.height))
+        start.press(forDuration: 0.01, thenDragTo: end)
+      }
+      move(-0.3, -0.3)
+      attach(app, "trackpad-after-move")
+      if let externalScreen = XCUIScreen.screens.dropFirst().first {
+        let image = XCTAttachment(screenshot: externalScreen.screenshot())
+        image.name = "trackpad-external-after-move"
+        image.lifetime = .keepAlways
+        add(image)
+      }
+      controls.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      try await exists(app.webViews.staticTexts["Corner activated"])
+      move(0, 0.45)
+      let start = controls.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+      let end = controls.coordinate(
+        withNormalizedOffset: CGVector(
+          dx: 0.25 + 0.5 * web.frame.width / controls.frame.width, dy: 0.5))
+      start.press(forDuration: 0.4, thenDragTo: end)
+      try await exists(app.webViews.staticTexts["Drop accepted"])
+      attach(app, "external-device-trackpad")
+      app.buttons["request-unlock"].tap()
+      try await exists(app.secureTextFields["unlock-passcode"])
+      XCTAssertFalse(app.webViews.firstMatch.exists)
+    #endif
+  }
+
+  @MainActor func testDeviceTrackpadFollowsClockwiseExternalRotation() async throws {
+    #if !targetEnvironment(simulator)
+      throw XCTSkip("The Simulator fixture supplies Guided Access status for input testing")
+    #else
+      let app = try await configuredExternalExhibition(
+        path: "/rotation", allowsDrag: true,
+        rotation: "external-display-rotation-clockwise",
+        trackpad: true, simulatedGuidedAccess: true)
+      app.buttons["start-exhibition"].tap()
+      try await exists(app.webViews.staticTexts["Viewport 480 × 720"])
+      let controls = app.otherElements["external-control"]
+      try await exists(controls)
+      // The button is northwest of the Web center; after clockwise rotation it is northeast.
+      let start = controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let end = controls.coordinate(
+        withNormalizedOffset: CGVector(
+          dx: 0.5 + 216 / controls.frame.width,
+          dy: 0.5 - 144 / controls.frame.height))
+      start.press(forDuration: 0.01, thenDragTo: end)
+      if let externalScreen = XCUIScreen.screens.dropFirst().first {
+        let image = XCTAttachment(screenshot: externalScreen.screenshot())
+        image.name = "rotated-trackpad-after-move"
+        image.lifetime = .keepAlways
+        add(image)
+      }
+      controls.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      try await exists(app.webViews.staticTexts["Corner activated"])
+      attach(app, "rotated-device-trackpad")
+    #endif
+  }
+
+  @MainActor func testDeviceTrackpadMovesWhenDraggingIsDisabled() async throws {
+    #if !targetEnvironment(simulator)
+      throw XCTSkip("The Simulator fixture supplies Guided Access status for input testing")
+    #else
+      let app = try await configuredExternalExhibition(
+        path: "/rotation", trackpad: true, simulatedGuidedAccess: true)
+      app.buttons["start-exhibition"].tap()
+      try await exists(app.webViews.staticTexts["Viewport 720 × 480"])
+      let controls = app.otherElements["external-control"]
+      try await exists(controls)
+      try await enabled(controls)
+      func moveToCorner() {
+        let start = controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = controls.coordinate(
+          withNormalizedOffset: CGVector(
+            dx: 0.5 - 216 / controls.frame.width,
+            dy: 0.5 - 144 / controls.frame.height))
+        start.press(forDuration: 0.01, thenDragTo: end)
+      }
+      moveToCorner()
+      if let externalScreen = XCUIScreen.screens.dropFirst().first {
+        let image = XCTAttachment(screenshot: externalScreen.screenshot())
+        image.name = "no-drag-trackpad-after-move"
+        image.lifetime = .keepAlways
+        add(image)
+      }
+      controls.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      try await exists(app.webViews.staticTexts["Corner activated"])
+      app.terminate()
+      app.launch()
+      try await exists(app.webViews.staticTexts["Viewport 720 × 480"], timeout: 20)
+      try await exists(app.webViews.staticTexts["Waiting"])
+      try await enabled(controls)
+      moveToCorner()
+      controls.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      try await exists(app.webViews.staticTexts["Corner activated"])
+    #endif
+  }
+
+  @MainActor func testDeviceTrackpadRequiresGuidedAccessToStart() async throws {
+    #if !targetEnvironment(simulator)
+      throw XCTSkip("The Simulator starts without Guided Access")
+    #else
+      let app = try await configuredExternalExhibition(
+        path: "/", trackpad: true, simulatedGuidedAccess: false, language: "ja")
+      XCTAssertFalse(app.buttons["start-exhibition"].isEnabled)
+      let status = app.descendants(matching: .any)["guided-access-status"]
+      for _ in 0..<5 where !status.exists || !status.isHittable {
+        app.collectionViews.firstMatch.swipeDown()
+      }
+      try await exists(status)
+      attach(app, "guided-access-setup")
+    #endif
+  }
+
+  @MainActor func testDeviceTrackpadOneFingerMovesWithoutScrolling() async throws {
+    #if !targetEnvironment(simulator)
+      throw XCTSkip("The Simulator fixture supplies Guided Access status for input testing")
+    #else
+      let app = try await configuredExternalExhibition(
+        path: "/scroll", allowsScroll: true, trackpad: true,
+        simulatedGuidedAccess: true)
+      app.buttons["start-exhibition"].tap()
+      try await exists(app.webViews.staticTexts["At top"])
+      let controls = app.otherElements["external-control"]
+      try await exists(controls)
+      controls.swipeUp()
+      XCTAssertTrue(app.webViews.staticTexts["At top"].exists)
+      XCTAssertFalse(app.webViews.staticTexts["At bottom"].exists)
+    #endif
+  }
+
+  @MainActor func testPhysicalDeviceTrackpadWithGuidedAccess() async throws {
+    #if targetEnvironment(simulator)
+      throw XCTSkip("Requires a physical device with an external display and Guided Access")
+    #else
+      try requireExternalTestDevice()
+      let app = try await configuredExternalExhibition(
+        path: "/rotation", trackpad: true, terminateOnTeardown: false)
+      let start = app.buttons["start-exhibition"]
+      let thisDevice = app.segmentedControls["management-device-tab"].buttons.element(boundBy: 0)
+      attach(app, "physical-trackpad-guided-access-setup")
+      print("PHYSICAL_TRACKPAD_GUIDED_ACCESS_READY")
+      for _ in 0..<60 {
+        if !start.exists, thisDevice.exists { thisDevice.tap() }
+        if start.isEnabled { break }
+        try await Task.sleep(for: .seconds(5))
+      }
+      if !start.isEnabled { attach(app, "physical-trackpad-start-unavailable") }
+      let guidedAccessStatus = app.descendants(matching: .any)["guided-access-status"]
+      let displayStatus = app.descendants(matching: .any)["external-display-status"]
+      XCTAssertTrue(
+        start.isEnabled,
+        "Guided Access: \(guidedAccessStatus.exists ? guidedAccessStatus.label : "missing"); "
+          + "display: \(displayStatus.exists ? displayStatus.label : "missing")")
+      try await Task.sleep(for: .seconds(10))
+      try await hittable(start)
+      attach(app, "physical-trackpad-before-start")
+      start.tap()
+      attach(app, "physical-trackpad-after-start")
+      let viewport = app.webViews.staticTexts.matching(
+        NSPredicate(format: "label BEGINSWITH %@", "Viewport ")
+      )
+      .firstMatch
+      try await exists(viewport, timeout: 30)
+      let controls = app.otherElements["external-control"]
+      try await enabled(controls)
+      moveTrackpadCursor(
+        controls, over: app.webViews.firstMatch, by: CGVector(dx: -0.3, dy: -0.3))
+      attach(app, "physical-trackpad-after-move")
+      controls.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      try await exists(app.webViews.staticTexts["Corner activated"])
+      attach(app, "physical-trackpad-after-click")
+      app.buttons["request-unlock"].tap()
+      try await exists(app.secureTextFields["unlock-passcode"])
+      XCTAssertFalse(app.webViews.firstMatch.exists)
+      attach(app, "physical-trackpad-unlock")
+    #endif
+  }
+
   @MainActor func testExternalVideoPlayback() async throws {
     try requireExternalTestDevice()
     let app = try await configuredExternalExhibition(path: "/video")
@@ -607,7 +802,8 @@ final class MobileWorkflowUITests: XCTestCase {
   @MainActor
   private func configuredExternalExhibition(
     path: String, allowsScroll: Bool = false, allowsDrag: Bool = false, displayMode: String? = nil,
-    rotation: String? = nil
+    rotation: String? = nil, trackpad: Bool = false, simulatedGuidedAccess: Bool = false,
+    language: String? = nil, terminateOnTeardown: Bool = true
   ) async throws
     -> XCUIApplication
   {
@@ -615,12 +811,17 @@ final class MobileWorkflowUITests: XCTestCase {
     let server = try FixtureServer()
     try await server.start()
     let app = XCUIApplication()
+    if let language { app.launchArguments = ["-AppleLanguages", "(\(language))"] }
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
+    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
     app.launchEnvironment["PLINTH_TEST_SCROLL_DIAGNOSTICS"] = "1"
+    if simulatedGuidedAccess {
+      app.launchEnvironment["PLINTH_TEST_GUIDED_ACCESS_ENABLED"] = "1"
+    }
     addTeardownBlock {
       await MainActor.run {
-        app.terminate()
+        if terminateOnTeardown { app.terminate() }
         server.stop()
       }
     }
@@ -629,6 +830,12 @@ final class MobileWorkflowUITests: XCTestCase {
     try await exists(start)
     app.buttons["exhibition-destination"].tap()
     app.buttons["exhibition-destination-external"].tap()
+    if trackpad {
+      let inputMode = app.buttons["external-input-mode"]
+      reach(inputMode, app: app)
+      inputMode.tap()
+      app.buttons["external-input-trackpad"].tap()
+    }
     try await exists(app.buttons["external-display-rotation"])
     XCTAssertTrue(app.buttons["exhibition-destination"].isHittable)
     if app.buttons["prepare-external-scene"].exists {
@@ -678,7 +885,7 @@ final class MobileWorkflowUITests: XCTestCase {
     attach(app, "external-before-save")
     try await enabled(save)
     save.tap()
-    try await enabled(start)
+    if !trackpad || simulatedGuidedAccess { try await enabled(start) }
     return app
   }
 
@@ -837,6 +1044,28 @@ final class MobileWorkflowUITests: XCTestCase {
     start.tap()
     try await exists(allowed)
     attach(app, "restarted-after-background")
+  }
+
+  @MainActor
+  private func moveTrackpadCursor(
+    _ controls: XCUIElement, over web: XCUIElement, by fraction: CGVector
+  ) {
+    let webFrame = web.frame
+    XCTAssertGreaterThan(webFrame.width, 0)
+    XCTAssertGreaterThan(webFrame.height, 0)
+    XCTAssertGreaterThan(controls.frame.width, 0)
+    XCTAssertGreaterThan(controls.frame.height, 0)
+    let horizontal = fraction.dx * webFrame.width / controls.frame.width
+    let vertical = fraction.dy * webFrame.height / controls.frame.height
+    let moveCount = max(1, Int(ceil(max(abs(horizontal), abs(vertical)) / 0.4)))
+    for _ in 0..<moveCount {
+      let from = controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let destination = controls.coordinate(
+        withNormalizedOffset: CGVector(
+          dx: 0.5 + horizontal / Double(moveCount),
+          dy: 0.5 + vertical / Double(moveCount)))
+      from.press(forDuration: 0.01, thenDragTo: destination)
+    }
   }
 
   @MainActor

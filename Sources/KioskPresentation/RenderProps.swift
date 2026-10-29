@@ -6,6 +6,8 @@ public struct RootProps: Equatable, Sendable {
   public let showsAdministration: Bool
   public let showsUnlock: Bool
   public let exhibitionDestination: ExhibitionDestination
+  public let externalInputMode: ExternalInputMode
+  public let externalControlStopReason: ExternalControlStopReason?
   public let administrationAvailable: Bool
   public let externalDisplayOnly: Bool
   public let externalDisplayRotation: ExternalDisplayRotation
@@ -76,6 +78,9 @@ public struct SettingsProps: Equatable, Sendable {
   public let canSave: Bool
   public let catalogOutputUnavailable: Bool
   public let canStart: Bool
+  public let externalDisplayConnected: Bool
+  public let externalDisplayReady: Bool
+  public let guidedAccessEnabled: Bool
   public let saving: Bool
   public let canPrepareExternalScene: Bool
   public let externalScenePreparationFailed: Bool

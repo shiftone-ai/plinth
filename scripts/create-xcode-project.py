@@ -440,6 +440,13 @@ mobile_catalog_test = obj(
     path="Tests/KioskMobileUITests/SettingsCatalogUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mobile_settings_boundary_test = obj(
+    "MobileSettingsBoundaryTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/MobileSettingsBoundaryUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 mobile_information_test = obj(
     "MobileInformationTest",
     "PBXFileReference",
@@ -504,6 +511,7 @@ objects[group]["children"] += [
     mobile_test,
     mobile_shortcut_test,
     mobile_catalog_test,
+    mobile_settings_boundary_test,
     mobile_information_test,
     mobile_localization_test,
     mobile_biometric_test,
@@ -527,6 +535,9 @@ mobile_shortcut_test_build = obj(
 )
 mobile_catalog_test_build = obj(
     "MobileCatalogTestBuild", "PBXBuildFile", fileRef=mobile_catalog_test
+)
+mobile_settings_boundary_test_build = obj(
+    "MobileSettingsBoundaryTestBuild", "PBXBuildFile", fileRef=mobile_settings_boundary_test
 )
 mobile_information_test_build = obj(
     "MobileInformationTestBuild", "PBXBuildFile", fileRef=mobile_information_test
@@ -686,6 +697,7 @@ mobile_test_target = obj(
                 mobile_test_build,
                 mobile_shortcut_test_build,
                 mobile_catalog_test_build,
+                mobile_settings_boundary_test_build,
                 mobile_information_test_build,
                 mobile_localization_test_build,
                 mobile_biometric_test_build,
