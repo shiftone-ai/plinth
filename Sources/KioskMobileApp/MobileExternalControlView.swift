@@ -21,6 +21,11 @@ import KioskLocalization
     private var tracking: Set<UITouch> = []
     private(set) var multiTouchSequence = false
 
+    override func reset() {
+      tracking.removeAll()
+      super.reset()
+    }
+
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
     override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool {
       false
@@ -35,14 +40,18 @@ import KioskLocalization
       if tracking.count > 1 {
         multiTouchSequence = true
         onMultipleTouches?()
+        // Let UIKit reset the observer before the next touch sequence.
+        state = .failed
       }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
       tracking.subtract(touches)
+      if tracking.isEmpty { state = .failed }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
       tracking.subtract(touches)
       onMultipleTouches?()
+      state = .failed
     }
   }
 
@@ -67,8 +76,6 @@ import KioskLocalization
       view.accessibilityLabel = L10n.string("External display controls", locale: locale)
       view.accessibilityTraits =
         inputMode == .deviceTrackpad ? .allowsDirectInteraction : .none
-      view.accessibilityDirectTouchOptions =
-        inputMode == .deviceTrackpad ? .requiresActivation : []
     }
     static func dismantleUIView(_ view: MobileExternalControlView, coordinator: ()) {
       view.isUserInteractionEnabled = false
@@ -161,6 +168,9 @@ import KioskLocalization
           self.send?(.scroll(dx: Double(delta.x), dy: Double(delta.y)))
         }
       }
+      scrolling.isAccessibilityElement = false
+      scrolling.accessibilityElementsHidden = true
+      scrolling.accessibilityIdentifier = "external-scroll-input"
       addSubview(scrolling)
     }
     required init?(coder: NSCoder) { nil }

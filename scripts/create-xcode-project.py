@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -73,20 +74,20 @@ if PROJECT.exists() and (
 ):
     raise SystemExit("Existing Plinth.xcodeproj is not owned by this generator.")
 
-objects = {}
+objects: dict[str, dict[str, Any]] = {}
 
 
-def identifier(name):
+def identifier(name: str) -> str:
     return hashlib.sha256(name.encode()).hexdigest()[:24].upper()
 
 
-def obj(identity, isa, **values):
+def obj(identity: str, isa: str, **values: Any) -> str:
     key = identifier(identity)
     objects[key] = {"isa": isa, **values}
     return key
 
 
-def configurations(name, settings):
+def configurations(name: str, settings: dict[str, Any]) -> str:
     configs = []
     for configuration in ["Debug", "Release"]:
         values = dict(settings)
@@ -242,7 +243,7 @@ fixture_build = obj("FixtureBuild", "PBXBuildFile", fileRef=fixture)
 fixture_video_build = obj("FixtureVideoBuild", "PBXBuildFile", fileRef=fixture_video)
 
 
-def phase(name, isa, files):
+def phase(name: str, isa: str, files: list[str]) -> str:
     return obj(
         name, isa, buildActionMask="2147483647", files=files, runOnlyForDeploymentPostprocessing="0"
     )
@@ -433,6 +434,13 @@ mobile_shortcut_test = obj(
     path="Tests/KioskMobileUITests/ShortcutResetUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mobile_trackpad_test = obj(
+    "MobileTrackpadTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/DeviceTrackpadUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 mobile_catalog_test = obj(
     "MobileCatalogTest",
     "PBXFileReference",
@@ -510,6 +518,7 @@ objects[group]["children"] += [
     mobile_shortcut,
     mobile_test,
     mobile_shortcut_test,
+    mobile_trackpad_test,
     mobile_catalog_test,
     mobile_settings_boundary_test,
     mobile_information_test,
@@ -532,6 +541,9 @@ mobile_shortcut_build = obj("MobileShortcutBuild", "PBXBuildFile", fileRef=mobil
 mobile_test_build = obj("MobileTestBuild", "PBXBuildFile", fileRef=mobile_test)
 mobile_shortcut_test_build = obj(
     "MobileShortcutTestBuild", "PBXBuildFile", fileRef=mobile_shortcut_test
+)
+mobile_trackpad_test_build = obj(
+    "MobileTrackpadTestBuild", "PBXBuildFile", fileRef=mobile_trackpad_test
 )
 mobile_catalog_test_build = obj(
     "MobileCatalogTestBuild", "PBXBuildFile", fileRef=mobile_catalog_test
@@ -696,6 +708,7 @@ mobile_test_target = obj(
             [
                 mobile_test_build,
                 mobile_shortcut_test_build,
+                mobile_trackpad_test_build,
                 mobile_catalog_test_build,
                 mobile_settings_boundary_test_build,
                 mobile_information_test_build,
@@ -747,7 +760,7 @@ build = ET.SubElement(
 entries = ET.SubElement(build, "BuildActionEntries")
 
 
-def reference(parent, target, product, name):
+def reference(parent: ET.Element, target: str, product: str, name: str) -> None:
     ET.SubElement(
         parent,
         "BuildableReference",

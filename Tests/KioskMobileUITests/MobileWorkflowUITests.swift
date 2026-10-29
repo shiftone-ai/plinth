@@ -800,7 +800,7 @@ final class MobileWorkflowUITests: XCTestCase {
   }
 
   @MainActor
-  private func configuredExternalExhibition(
+  func configuredExternalExhibition(
     path: String, allowsScroll: Bool = false, allowsDrag: Bool = false, displayMode: String? = nil,
     rotation: String? = nil, trackpad: Bool = false, simulatedGuidedAccess: Bool = false,
     language: String? = nil, terminateOnTeardown: Bool = true
@@ -1047,7 +1047,7 @@ final class MobileWorkflowUITests: XCTestCase {
   }
 
   @MainActor
-  private func moveTrackpadCursor(
+  func moveTrackpadCursor(
     _ controls: XCUIElement, over web: XCUIElement, by fraction: CGVector
   ) {
     let webFrame = web.frame
@@ -1073,7 +1073,7 @@ final class MobileWorkflowUITests: XCTestCase {
     for _ in 0..<5 where !element.exists || !element.isHittable {
       app.collectionViews.firstMatch.swipeUp()
     }
-    XCTAssertTrue(element.isHittable)
+    XCTAssertTrue(element.isHittable, app.debugDescription)
   }
 
   @MainActor
