@@ -3,6 +3,34 @@ import KioskCore
 import Testing
 
 struct ExhibitionProfileTests {
+  @Test(arguments: [ExhibitionItem.Kind.web, .image, .video, .hls, .html])
+  func addingASecondItemEnablesAdvanceWithoutOverwritingChosenDurations(_ kind: ExhibitionItem.Kind)
+    throws
+  {
+    let first = ExhibitionItem(kind: .web, content: "https://first.example")
+    let added = ExhibitionItem(
+      kind: kind, content: kind == .html ? "<p>Next</p>" : "https://next.example")
+    var draft = ProfileDraft(profile: KioskProfile(items: [first], navigation: .init(rules: [])))
+    #expect(draft.apply(.addItem(added)) == true)
+    let saved = try #require(draft.validatedProfile)
+    #expect(saved.items[0].advance == .after(seconds: 5))
+    #expect(
+      saved.items[1].advance
+        == (kind == .video ? .videoEnd(maximumDuration: nil) : .after(seconds: 5)))
+    #expect(draft.apply(.itemAdvance(first.id, .stay)) == false)
+    #expect(draft.apply(.itemDurationText(first.id, "12")) == true)
+    #expect(
+      draft.apply(.addItem(ExhibitionItem(kind: .image, content: "https://third.example/photo")))
+        == true)
+    #expect(draft.validatedProfile?.items[0].advance == .after(seconds: 12))
+    if kind == .video {
+      #expect(draft.apply(.itemKind(added.id, .image)) == true)
+      #expect(draft.validatedProfile?.items[1].advance == .after(seconds: 5))
+    }
+    #expect(draft.apply(.removeItem(added.id)) == true)
+    #expect(draft.validatedProfile?.items[0].advance == .after(seconds: 12))
+  }
+
   @Test func profileAndCatalogKeepEveryItemInOrder() throws {
     let original = profile()
     let encoder = JSONEncoder()

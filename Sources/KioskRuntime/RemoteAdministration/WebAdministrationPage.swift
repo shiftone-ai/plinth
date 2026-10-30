@@ -122,6 +122,10 @@ enum WebAdministrationPage {
                   <option value="allowlist">\(label("Allowlist"))</option>
                   <option value="denylist">\(label("Blocklist"))</option>
                 </select>
+                <div id="automatic-origins" hidden>
+                  <label>\(label("Automatically added"))</label>
+                  <ul id="automatic-origin-addresses"></ul>
+                </div>
                 <label>\(label("Domain"))</label>
                 <div id="edit-rules"></div>
                 <button id="add-rule" type="button" class="secondary">\(label("Add domain"))</button>
@@ -209,6 +213,8 @@ enum WebAdministrationPage {
   private static let itemLabelKeys = [
     "Web page", "Image", "Video", "HLS stream", "HTML document", "Content type", "Content URL",
     "Advance", "Keep displaying", "After a duration", "At playback end", "Limit playback time",
+    "Switch after a duration", "Set a display time for every item in a sequence",
+    "Allowed while displaying items %@",
     "Display seconds", "Maximum seconds", "Move item up", "Move item down", "Remove item",
     "Enter HTML", "Enter a URL", "Use HTTPS or allow HTTP",
     "The URL is blocked by the navigation rules",
@@ -263,7 +269,7 @@ enum WebAdministrationPage {
     dl { margin: 0; border-top: 1px solid var(--divider); }
     dl div { display: grid; grid-template-columns: minmax(150px, 35%) 1fr; gap: 16px;
       padding: 12px 0; border-bottom: 1px solid var(--divider); }
-    dl div[hidden] { display: none; }
+    [hidden] { display: none !important; }
     dt { color: var(--text-secondary); } dd { margin: 0; overflow-wrap: anywhere; }
     #settings-form { max-width: 520px; }
     #settings-form > label:not(.check) { margin-top: 20px; }

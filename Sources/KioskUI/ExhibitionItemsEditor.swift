@@ -102,16 +102,13 @@ private struct ExhibitionItemEditor: View {
             set: { send(.itemAdvance(props.id, .videoEnd(maximumDuration: $0 ? 5 : nil))) })
         )
         .accessibilityIdentifier(identifierPrefix + "item-limit-\(props.id)")
-      } else {
-        Picker(
-          L10n.string("Advance", locale: locale),
-          selection: Binding(
+      } else if props.count == 1 {
+        Toggle(
+          L10n.string("Switch after a duration", locale: locale),
+          isOn: Binding(
             get: { props.item.advance != .stay },
             set: { send(.itemAdvance(props.id, $0 ? .after(seconds: 5) : .stay)) })
-        ) {
-          Text(L10n.string("Keep displaying", locale: locale)).tag(false).disabled(props.count > 1)
-          Text(L10n.string("After a duration", locale: locale)).tag(true)
-        }
+        )
         .accessibilityIdentifier(identifierPrefix + "item-advance-\(props.id)")
       }
       if props.item.advance.duration != nil {

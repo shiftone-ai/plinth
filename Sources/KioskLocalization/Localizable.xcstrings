@@ -10405,6 +10405,154 @@
           }
         }
       }
+    },
+    "Automatically added": {
+      "comment": "A read-only allowlist entry derived from a configured exhibition URL.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically added"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 추가"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动添加"
+          }
+        }
+      }
+    },
+    "Automatically allowed exhibition destination": {
+      "comment": "Accessibility label for the origin automatically permitted for its exhibition item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically allowed exhibition destination"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示URLの許可先（自動追加）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동으로 허용된 전시 URL"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动允许的展示网址"
+          }
+        }
+      }
+    },
+    "Switch after a duration": {
+      "comment": "Toggle. Off keeps this item displayed; on advances after its display duration.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch after a duration"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間で表示を切り替える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간이 지나면 전환"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按时间切换展示"
+          }
+        }
+      }
+    },
+    "Set a display time for every item in a sequence": {
+      "comment": "Validation when a non-video item in a multi-item sequence has automatic advance turned off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a display time for every item in a sequence"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数の項目には表示時間を設定してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여러 항목을 전시할 때는 각 항목의 표시 시간을 설정하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示多个项目时，请为每个项目设置展示时长"
+          }
+        }
+      }
+    },
+    "Allowed while displaying items %@": {
+      "comment": "The automatically allowed origin applies only to the listed exhibition item numbers. %@ is a comma-separated list of numbers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed while displaying items %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目%@の表示中に許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목 %@ 표시 중 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示项目%@时允许"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

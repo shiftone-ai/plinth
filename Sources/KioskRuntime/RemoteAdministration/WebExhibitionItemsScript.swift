@@ -53,6 +53,13 @@ let webExhibitionItemsScript = #"""
         : mode === 'limitedVideo' ? { kind: 'videoEnd', seconds: 5 } : { kind: mode };
       itemEdit('itemAdvance', id, value);
     });
+    row.timedLabel = itemElement('label', 'check');
+    row.timedAdvance = document.createElement('input'); row.timedAdvance.type = 'checkbox';
+    row.timedAdvance.id = `item-timed-advance-${id}`;
+    row.timedAdvance.addEventListener('change', () => itemEdit('itemAdvance', id,
+      row.timedAdvance.checked ? { kind: 'after', seconds: 5 } : { kind: 'stay' }));
+    row.timedLabel.append(row.timedAdvance, document.createTextNode(itemText('Switch after a duration')));
+    row.advanceLabel = advanceLabel;
     row.durationBox = document.createElement('div');
     row.durationLabel = document.createElement('label'); row.durationLabel.htmlFor = `item-duration-${id}`;
     row.durationInput = document.createElement('input'); row.durationInput.type = 'text';
@@ -60,7 +67,8 @@ let webExhibitionItemsScript = #"""
     row.durationInput.addEventListener('change', () => itemEdit('itemDurationText', id, row.durationInput.value));
     row.durationBox.append(row.durationLabel, row.durationInput);
     row.errors = itemElement('ul', 'item-errors'); row.errors.setAttribute('aria-live', 'polite');
-    row.append(kindLabel, row.kindInput, row.contentBox, advanceLabel, row.advanceInput, row.durationBox, row.errors);
+    row.append(kindLabel, row.kindInput, row.contentBox, advanceLabel, row.advanceInput,
+      row.timedLabel, row.durationBox, row.errors);
     return row;
   }
   function setItemValue(input, field, id, value) {
@@ -96,8 +104,11 @@ let webExhibitionItemsScript = #"""
     const hasDuration = item.advance.seconds !== undefined && item.advance.seconds !== null;
     const mode = item.advance.kind === 'videoEnd' && hasDuration ? 'limitedVideo' : item.advance.kind;
     setItemValue(row.advanceInput, 'itemAdvance', id, mode);
-    const stay = row.advanceInput.querySelector('option[value="stay"]');
-    if (stay) stay.disabled = props.count > 1;
+    row.advanceLabel.hidden = row.advanceInput.hidden = item.kind !== 'video';
+    row.timedLabel.hidden = item.kind === 'video' || props.count > 1;
+    if (!editing(itemFieldKey('itemAdvance', id), row.timedAdvance)) {
+      row.timedAdvance.checked = item.advance.kind === 'after';
+    }
     row.durationBox.hidden = !hasDuration;
     row.durationLabel.textContent = itemText(item.kind === 'video' ? 'Maximum seconds' : 'Display seconds');
     setItemValue(row.durationInput, 'itemDurationText', id, props.durationText);

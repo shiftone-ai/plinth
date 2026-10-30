@@ -133,6 +133,9 @@ struct RemoteDeviceEditorView: View {
             Text(L10n.string("Blocklist", locale: locale))
               .tag(NavigationPolicy.Mode.denylist)
           }
+          ForEach(props.editingAutomaticOrigins) { origin in
+            AutomaticOriginView(origin: origin)
+          }
           ForEach(editing.draft.rules) { rule in
             HStack {
               remoteTextField(

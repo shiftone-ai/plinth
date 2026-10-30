@@ -47,6 +47,18 @@ let webAdministrationRenderingScript = #"""
     const scheme = origin.scheme === 'https' ? '' : `${origin.scheme}://`;
     return `${scheme}${wildcard}${host}${port}`;
   }
+  function automaticOriginText(origin) {
+    return `${origin.address} (${itemText('Allowed while displaying items %@').replace('%@', origin.itemNumbers.join(', '))})`;
+  }
+  function renderAutomaticOrigins(origins) {
+    document.querySelector('#automatic-origins').hidden = origins.length === 0;
+    const list = document.querySelector('#automatic-origin-addresses');
+    list.replaceChildren(...origins.map(origin => {
+      const entry = document.createElement('li');
+      entry.textContent = automaticOriginText(origin);
+      return entry;
+    }));
+  }
   function render(state) {
     currentState = state;
     const profile = state.savedProfile;
@@ -56,7 +68,8 @@ let webAdministrationRenderingScript = #"""
     if (profile) {
       renderSavedExhibitionItems(profile.items);
       setText('navigation', localValue(profile.navigation.mode));
-      setText('domains', (profile.navigation.rules || []).map(ruleAddress).join(', '));
+      setText('domains', [...(state.savedAutomaticOrigins || []).map(automaticOriginText),
+        ...(profile.navigation.rules || []).map(ruleAddress)].join(', '));
       setText('http', yesNo(profile.navigation.allowsHTTP));
       setText('scroll', yesNo(profile.interaction.allowsScroll));
       setText('drag', yesNo(profile.interaction.allowsDrag));
@@ -98,6 +111,7 @@ let webAdministrationRenderingScript = #"""
     if (!editor.hidden) {
       const draft = state.draft;
       renderExhibitionItems(state.exhibitionItems);
+      renderAutomaticOrigins(state.automaticOrigins || []);
       setValue('#edit-navigation', 'navigationMode', draft.profile.navigation.mode);
       setChecked('#edit-http', 'allowsHTTP', draft.profile.navigation.allowsHTTP);
       setChecked('#edit-scroll', 'allowsScroll', draft.profile.interaction.allowsScroll);

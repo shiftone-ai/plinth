@@ -45,7 +45,8 @@ extension Presenters {
       default: "Enter an HTTP or HTTPS URL"
       }
     case .htmlTooLarge: "HTML must be 64 KiB or less in UTF-8"
-    case .durationRequired, .invalidDuration: "Enter a display time greater than zero"
+    case .durationRequired: "Set a display time for every item in a sequence"
+    case .invalidDuration: "Enter a display time greater than zero"
     case .videoEndRequired: "Advance videos when playback ends"
     case .unexpectedVideoEnd: "Choose a display duration"
     }

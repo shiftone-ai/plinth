@@ -167,9 +167,14 @@ extension MobileWorkflowUITests {
     field.typeText(
       String(
         repeating: XCUIKeyboardKey.delete.rawValue,
-        count: "https://example.com/home".count + 2) + "https://example.com/next")
-    try await value(field, equals: "https://example.com/next")
+        count: "https://example.com/home".count + 2) + "https://remote-edited.example/next")
+    try await value(field, equals: "https://remote-edited.example/next")
     field.typeText("\n")
+    let automatic = app.descendants(matching: .any).matching(identifier: "automatic-origin")
+      .firstMatch
+    reach(automatic, app: app)
+    try await value(automatic, equals: "https://remote-edited.example")
+    attach(app, "remote-automatic-origin-edited")
     let review = app.buttons["Review change"]
     reach(review, app: app)
     XCTAssertTrue(review.isEnabled)
@@ -183,7 +188,7 @@ extension MobileWorkflowUITests {
     waitForStatus(result, containing: "Accepted by device")
     waitForStatus(result, containing: "Saved on device")
     let savedURL = app.descendants(matching: .any).matching(
-      NSPredicate(format: "label CONTAINS %@", "https://example.com/next")
+      NSPredicate(format: "label CONTAINS %@", "https://remote-edited.example/next")
     ).firstMatch
     XCTAssertTrue(savedURL.exists, app.debugDescription)
     attach(app, "remote-start-url-saved-on-target")

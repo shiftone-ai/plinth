@@ -90,6 +90,8 @@ public enum Presenters {
       editing: root.remote.editing?.targetID == selected?.id ? root.remote.editing : nil,
       editingItems: root.remote.editing?.targetID == selected?.id
         ? root.remote.editing.map { exhibitionItems($0.draft) } ?? [] : [],
+      editingAutomaticOrigins: root.remote.editing?.targetID == selected?.id
+        ? automaticOrigins(root.remote.editing?.draft.profile) : [],
       canReviewEdit: root.remote.editing?.targetID == selected?.id
         && root.remote.editing?.patch.edits.isEmpty == false
         && root.remote.outgoingCommand?.phase == .processed,
@@ -138,6 +140,8 @@ public enum Presenters {
       mode: root.mode, savedProfile: root.savedProfile,
       draft: administration.draft,
       exhibitionItems: administration.draft.map { exhibitionItems($0) } ?? [],
+      automaticOrigins: automaticOrigins(administration.draft?.profile),
+      savedAutomaticOrigins: automaticOrigins(root.savedProfile),
       saving: administration.saving,
       saveFailed: administration.saveFailed,
       canSave: [.administration, .exhibiting, .paused, .safeHold].contains(root.mode)
@@ -198,11 +202,7 @@ public enum Presenters {
       saveFailed: administration.saveFailed,
       validationMessages: settingsValidation(root, administration),
       startURL: administration.draft?.profile.startURL ?? "",
-      automaticallyAllowedAddress: administration.draft?.profile.automaticallyAllowedOrigin.map {
-        let defaultPort = $0.scheme == "https" ? 443 : 80
-        return $0.port == defaultPort
-          ? String($0.urlString.dropLast(":\($0.port)".count)) : $0.urlString
-      },
+      automaticOrigins: automaticOrigins(administration.draft?.profile),
       idleTimeout: administration.draft?.idleTimeoutText ?? "",
       canSave: root.mode == .administration && !administration.saving
         && ProfileRevision.next(after: root.savedProfile?.revision) != nil

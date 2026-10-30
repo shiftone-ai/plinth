@@ -4,18 +4,74 @@ import XCTest
 import XCUIAutomation
 
 extension MobileWorkflowUITests {
+  @MainActor func testAutomaticAllowlistTracksSequenceURLs() async throws {
+    continueAfterFailure = false
+    let app = sequenceApplication()
+    let url = app.textFields["start-url"]
+    try await exists(url)
+    try await sequenceReplace(url, text: "https://first.example/home", app: app)
+    let initialKind = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "item-kind-")
+    ).firstMatch
+    let firstID = String(initialKind.identifier.dropFirst("item-kind-".count))
+    let add = app.buttons["add-exhibition-item"]
+    sequenceReach(add, app: app)
+    add.tap()
+    app.buttons["Web page"].tap()
+    let secondID = try sequenceNewItemID(excluding: [firstID], app: app)
+    let secondURL = app.textFields["item-content-\(secondID)"]
+    try await sequenceReplace(secondURL, text: "https://second.example/show", app: app)
+    let secondDuration = app.textFields["item-duration-\(secondID)"]
+    try await value(secondDuration, equals: "5")
+    XCTAssertFalse(app.switches["item-advance-\(secondID)"].exists)
+    let firstDuration = app.textFields["item-duration-\(firstID)"]
+    sequenceReach(firstDuration, app: app, towardsTop: true)
+    try await value(firstDuration, equals: "5")
+    XCTAssertFalse(app.switches["item-advance-\(firstID)"].exists)
+    let secondOrigin = sequenceAutomaticOrigin("https://second.example", app: app)
+    sequenceReach(secondOrigin, app: app)
+    try await exists(secondOrigin)
+    let automatic = app.descendants(matching: .any).matching(identifier: "automatic-origin")
+    XCTAssertEqual(automatic.count, 2)
+    attach(app, "automatic-origin-sequence")
+    try await sequenceReplace(
+      secondURL, text: "https://updated.example/show", app: app, towardsTop: true)
+    let updatedOrigin = sequenceAutomaticOrigin("https://updated.example", app: app)
+    sequenceReach(updatedOrigin, app: app)
+    try await exists(updatedOrigin)
+    XCTAssertFalse(secondOrigin.exists)
+    XCTAssertEqual(automatic.count, 2)
+    attach(app, "automatic-origin-sequence-updated")
+  }
+
+  @MainActor func testAdvanceSelectionMatchesDurationEditor() async throws {
+    continueAfterFailure = false
+    let app = sequenceApplication(language: "ja")
+    let advance = app.switches.matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "item-advance-")
+    ).firstMatch
+    sequenceReach(advance, app: app)
+    let id = String(advance.identifier.dropFirst("item-advance-".count))
+    let duration = app.textFields["item-duration-\(id)"]
+    XCTAssertFalse(duration.exists)
+    attach(app, "advance-before-selection")
+    try await value(advance, equals: "0")
+    advance.switches.firstMatch.tap()
+    try await exists(duration)
+    attach(app, "advance-duration-selected")
+    try await value(advance, equals: "1")
+    advance.switches.firstMatch.tap()
+    try await value(advance, equals: "0")
+    XCTAssertFalse(duration.exists)
+    attach(app, "advance-stay-selected")
+  }
+
   @MainActor func testIconDiscardWaitsForConfirmation() async throws {
     guard UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory else {
       throw XCTSkip("Run at an accessibility text size")
     }
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
-    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-      "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
-    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { app.terminate() }
-    app.launch()
+    let app = sequenceApplication()
     let url = app.textFields["start-url"]
     sequenceReach(url, app: app)
     try await sequenceReplace(url, text: "https://example.com/unsaved", app: app)
@@ -122,13 +178,7 @@ extension MobileWorkflowUITests {
 
   @MainActor func testHTMLInputRetainsRapidTyping() async throws {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
-    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-      "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
-    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { app.terminate() }
-    app.launch()
+    let app = sequenceApplication()
     let kind = app.buttons.matching(
       NSPredicate(format: "identifier BEGINSWITH %@", "item-kind-")
     ).firstMatch
@@ -162,13 +212,7 @@ extension MobileWorkflowUITests {
 
   @MainActor func testSequenceEditorValidatesReordersAndPersistsHTML() async throws {
     continueAfterFailure = false
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)"]
-    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
-      "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
-    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { app.terminate() }
-    app.launch()
+    let app = sequenceApplication()
     let url = app.textFields["start-url"]
     try await exists(url)
     url.tap()
@@ -264,21 +308,41 @@ extension MobileWorkflowUITests {
   }
 
   @MainActor
+  private func sequenceAutomaticOrigin(_ address: String, app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier == %@ AND value == %@", "automatic-origin", address)
+    ).firstMatch
+  }
+
+  @MainActor
+  private func sequenceApplication(language: String = "en") -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(\(language))"]
+    app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
+      "ai.shiftone.plinth.tests.sequence.\(UUID().uuidString)"
+    app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
+    addTeardownBlock { app.terminate() }
+    app.launch()
+    return app
+  }
+
+  @MainActor
   private func sequenceChooseDuration(_ id: String, app: XCUIApplication) async throws {
-    let advance = app.descendants(matching: .any)["item-advance-\(id)"]
-    sequenceReach(advance, app: app)
-    advance.tap()
-    let choice = app.buttons["After a duration"]
-    try await exists(choice)
-    choice.tap()
+    let advance = app.switches["item-advance-\(id)"]
+    if advance.exists {
+      sequenceReach(advance, app: app)
+      if advance.value as? String == "0" { advance.switches.firstMatch.tap() }
+    }
     try await exists(app.textFields["item-duration-\(id)"])
   }
 
   @MainActor
-  private func sequenceReplace(_ field: XCUIElement, text: String, app: XCUIApplication)
+  private func sequenceReplace(
+    _ field: XCUIElement, text: String, app: XCUIApplication, towardsTop: Bool = false
+  )
     async throws
   {
-    sequenceReach(field, app: app)
+    sequenceReach(field, app: app, towardsTop: towardsTop)
     let old = field.value as? String ?? ""
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))

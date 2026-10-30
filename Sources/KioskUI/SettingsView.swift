@@ -47,9 +47,10 @@ public struct SettingsView: View {
             Text(L10n.string("Allowlist", locale: locale)).tag(NavigationPolicy.Mode.allowlist)
             Text(L10n.string("Blocklist", locale: locale)).tag(NavigationPolicy.Mode.denylist)
           }
-          if let address = props.automaticallyAllowedAddress {
-            AutomaticOriginView(address: address)
-          } else if !props.draft.rules.isEmpty {
+          ForEach(props.automaticOrigins) { origin in
+            AutomaticOriginView(origin: origin)
+          }
+          if !props.draft.rules.isEmpty {
             Text(L10n.string("Domain", locale: locale)).font(.caption).foregroundStyle(.secondary)
           }
           ForEach(props.draft.rules) { rule in

@@ -50,6 +50,7 @@ public struct RemoteManagementProps: Equatable, Sendable {
   public let canEditStartURL: Bool
   public let editing: RemoteEditingState?
   public let editingItems: [ExhibitionItemEditorProps]
+  public let editingAutomaticOrigins: [AutomaticOriginProps]
   public let canReviewEdit: Bool
   public let savingStartURL: Bool
   public let lastCommandWasSave: Bool
@@ -77,7 +78,7 @@ public struct SettingsProps: Equatable, Sendable {
   public let saveFailed: Bool
   public let validationMessages: [SettingsValidationMessage]
   public let startURL: String
-  public let automaticallyAllowedAddress: String?
+  public let automaticOrigins: [AutomaticOriginProps]
   public let idleTimeout: String
   public let canSave: Bool
   public let catalogOutputUnavailable: Bool
@@ -199,6 +200,8 @@ public struct WebAdministrationProps: Encodable, Equatable, Sendable {
   public let savedProfile: KioskProfile?
   public let draft: ProfileDraft?
   public let exhibitionItems: [ExhibitionItemEditorProps]
+  public let automaticOrigins: [AutomaticOriginProps]
+  public let savedAutomaticOrigins: [AutomaticOriginProps]
   public let saving: Bool
   public let saveFailed: Bool
   public let canSave: Bool

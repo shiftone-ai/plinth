@@ -39,8 +39,10 @@ public struct ProfileDraft: Equatable, Encodable, Sendable {
       } else if case .videoEnd(let maximum) = previous {
         profile.items[index].advance = maximum.map { .after(seconds: $0) } ?? .stay
       }
+      enableSequenceAdvance()
     case .itemAdvance(let id, let advance):
       guard let index = profile.items.firstIndex(where: { $0.id == id }) else { return false }
+      guard profile.items.count == 1 || advance != .stay else { return false }
       profile.items[index].advance = advance
       itemDurationTexts[id.uuidString] = advance.duration.map { String($0) } ?? ""
     case .itemDurationText(let id, let value):
@@ -50,6 +52,7 @@ public struct ProfileDraft: Equatable, Encodable, Sendable {
       guard !profile.items.contains(where: { $0.id == item.id }) else { return false }
       profile.items.append(item)
       itemDurationTexts[item.id.uuidString] = item.advance.duration.map { String($0) } ?? ""
+      enableSequenceAdvance()
     case .removeItem(let id):
       guard let index = profile.items.firstIndex(where: { $0.id == id }) else { return false }
       profile.items.remove(at: index)
@@ -85,6 +88,15 @@ public struct ProfileDraft: Equatable, Encodable, Sendable {
       rules[index].includeSubdomains = false
     }
     return true
+  }
+
+  private mutating func enableSequenceAdvance() {
+    guard profile.items.count > 1 else { return }
+    for index in profile.items.indices
+    where profile.items[index].kind != .video && profile.items[index].advance == .stay {
+      profile.items[index].advance = .after(seconds: 5)
+      itemDurationTexts[profile.items[index].id.uuidString] = "5"
+    }
   }
 
   public var validatedProfile: KioskProfile? {
