@@ -104,6 +104,8 @@ macOS 14・15では，作成済みの同じショートカットを `/usr/bin/sh
 
 MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．RootRuntimeの拒否条件と実WebKitの作り直し，両方のアプリ内のmetadata・文言は検査した．ショートカットアプリからの検索・手動実行と，OSによる時刻起動は未検証である．
 
+iOS 26.4 Simulatorでは，OSのショートカットアプリから「展示をリセット」を検索して手動実行し，実WebKitが開始ページへ戻ることを確認した．時刻オートメーションは「すぐに実行」で登録できたが，指定時刻後の復帰は確認できず，試験は失敗した．検証中にホストの高負荷とSimulatorの起動タイムアウトも発生したため，発火しなかった原因は確定していない．作成した試験用オートメーションは削除し，一覧が空に戻ったことを確認した．時刻発火の試験は，隔離したSimulatorで `PLINTH_TIME_AUTOMATION_TEST=1` を指定して実行する．
+
 ## SafariやショートカットからURLを設定する
 
 Safariの共有画面で「このURLをPlinthに設定」を選び，転送後にPlinthを開く．iPhone・iPadでは共有画面の「その他」にこの操作がある．Macでは共有拡張を使う．拡張から本体が自動的に開くことは前提にしない．
@@ -117,6 +119,8 @@ Safariの共有画面で「このURLをPlinthに設定」を選び，転送後�
 本体と拡張には同じApp Groupの権限が必要である．iOSは `group.<bundle ID>.sharedURL`，Macは `<team ID>.<bundle ID>.sharedURL` を使う．生成projectの `PLINTH_APPLICATION_BUNDLE_IDENTIFIER` から本体と拡張のBundle IDをそろえ，`PLINTH_SHARED_URL_APP_GROUP` を両方のInfoと署名へ展開する．配布用のcapabilityとprovisioning profileは，対象チームで設定する．
 
 `build-app.sh` もXcodeの拡張targetを使ってappexを同梱する．ローカルのad hoc署名の検証成功だけでは，MacでのApp GroupへのアクセスやSafariからの操作を確認したことにはならない．
+
+iOS 26.4 SimulatorのOSショートカットでは，標準の「URL」アクションからPlinthのURL入力操作へ渡し，クエリとフラグメントを含むURL全文が確認画面へ届くことを確かめた．取消後は設定へ保存されなかった．この試験は `PLINTH_SHORTCUTS_TEST=1` を指定して実行する．
 
 ## Apple Watchから展示を操作する
 
