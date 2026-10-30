@@ -48,7 +48,8 @@ extension RootMediator {
   }
 
   static func sharedURLRemoteAuthorized(_ state: RootState, id: UUID) -> Bool {
-    guard let target = state.remote.devices.first(where: { $0.id == id }),
+    guard state.remote.installation?.hiddenTargetIDs.contains(id) != true,
+      let target = state.remote.devices.first(where: { $0.id == id }),
       let grant = state.remote.installation?.approvedTargets[id]
     else { return false }
     return grant.accountIdentifier == state.remote.accountIdentifier

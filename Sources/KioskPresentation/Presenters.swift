@@ -26,7 +26,16 @@ public enum Presenters {
       accountStatus: root.remote.status,
       selectedTab: root.remote.selectedTab,
       selectedDeviceID: root.remote.selectedDeviceID,
-      devices: root.remote.devices,
+      devices: root.remote.devices.filter {
+        root.remote.installation?.hiddenTargetIDs.contains($0.id) != true
+      },
+      hiddenDevices: root.remote.devices.filter {
+        root.remote.installation?.hiddenTargetIDs.contains($0.id) == true
+      },
+      canChangeDeviceVisibility: root.mode == .administration
+        && root.remote.preferenceOperation == nil && root.remote.editing?.hasChanges != true
+        && ![.sending, .waiting, .accepted, .applying].contains(
+          root.remote.outgoingCommand?.phase ?? .idle),
       canRefresh: root.remote.sessionOperation != nil
         || (root.remote.installation != nil && root.remote.accountOperation == nil),
       thisDeviceEnabled: root.remote.enabled,

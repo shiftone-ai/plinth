@@ -16,6 +16,7 @@ public final class NativeEffectPort: EffectPort {
   private let presentation: any PresentationPort
   private let repository: ProfileRepository
   private let sharedURLInbox: SharedURLInbox?
+  private let watchPhone: (any WatchPhonePort)?
   private let catalogRepository: CatalogRepository?
   private let catalogCloudSync: CatalogCloudSync?
   private let remoteDirectory: (any RemoteDirectoryPort)?
@@ -39,9 +40,10 @@ public final class NativeEffectPort: EffectPort {
     catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
     displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil,
-    sharedURLInbox: SharedURLInbox? = nil
+    sharedURLInbox: SharedURLInbox? = nil, watchPhone: (any WatchPhonePort)? = nil
   ) {
     self.web = web
+    self.watchPhone = watchPhone
     self.media = media
     self.presentation = presentation
     self.repository = repository
@@ -62,6 +64,8 @@ public final class NativeEffectPort: EffectPort {
   public func events(for effect: Effect) async -> AsyncStream<Event> {
     let source: EffectEventSource?
     switch effect.kind {
+    case .observeWatchConnectivity:
+      return watchPhone?.start(operation: effect.token) ?? AsyncStream { $0.finish() }
     case .loadItem(let item, _) where item.kind != .html:
       guard let media else { return await singleResultEvents(for: effect) }
       web.releaseSurface()
@@ -78,6 +82,30 @@ public final class NativeEffectPort: EffectPort {
   public func perform(_ effect: Effect) async -> Event? {
     if Task.isCancelled { return nil }
     switch effect.kind {
+    case .observeWatchConnectivity: return nil
+    case .setRemoteDeviceHidden(let id, let hidden, let account):
+      guard let remoteDirectory else { return .remotePreferenceUpdateFailed(effect.token) }
+      do {
+        return try await .remoteConfigurationUpdated(
+          effect.token,
+          remoteDirectory.setDeviceHidden(id, hidden: hidden, accountIdentifier: account))
+      } catch { return .remotePreferenceUpdateFailed(effect.token) }
+    case .publishWatchSnapshot(let snapshot):
+      watchPhone?.publish(snapshot)
+      return nil
+    case .replyToWatch(let receipt, let reply):
+      watchPhone?.reply(receiptID: receipt, reply)
+      return nil
+    case .sendWatchRemoteCommand(let target, let request):
+      guard let remoteDirectory else { return .remoteCommandCloudFailed(effect.token, request.id) }
+      do {
+        try await remoteDirectory.sendImmediateCommand(
+          target: target,
+          command: request.kind.exhibitionAction.map { .exhibition($0) } ?? .readStatus,
+          requestID: request.id, expiresAt: request.expiresAt,
+          operation: effect.token)
+        return nil
+      } catch { return .remoteCommandCloudFailed(effect.token, request.id) }
     case .observeCatalogCloudEvents, .observeRemoteCloudEvents: return nil
     case .readSharedURL:
       guard let sharedURLInbox else { return .sharedURLInboxFailed(effect.token) }
@@ -449,6 +477,7 @@ public final class NativeEffectPort: EffectPort {
   }
 
   public func stop() {
+    watchPhone?.stop()
     catalogEvents?.stop()
     remoteEvents?.stop()
     observations.removeAll()

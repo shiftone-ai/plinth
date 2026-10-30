@@ -42,7 +42,7 @@ extension Presenters {
   ) -> SharedURLIntakeProps {
     let state = root.sharedURL
     let remote = remoteManagement(root)
-    let targets = root.remote.devices.filter { remote.pairedDeviceIDs.contains($0.id) }
+    let targets = remote.devices.filter { remote.pairedDeviceIDs.contains($0.id) }
     let profile = RootMediator.sharedURLTargetProfile(root)
     let isRemote: Bool
     let targetID: UUID?

@@ -42,7 +42,7 @@ def referenced_keys(root: Path) -> set[str]:
     exhibition = root / "Sources/KioskPresentation/ExhibitionItemProps.swift"
     if exhibition.exists():
         keys.update(re.findall(r'"([^"\n]+)"', exhibition.read_text()))
-    for name in ("SharedURLFailureKey", "RemoteCommandStatusKey"):
+    for name in ("SharedURLFailureKey", "RemoteCommandStatusKey", "WatchProps"):
         projection = root / f"Sources/KioskPresentation/{name}.swift"
         if projection.exists():
             keys.update(re.findall(r'"([^"\n]+)"', projection.read_text()))

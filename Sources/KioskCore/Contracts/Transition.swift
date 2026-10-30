@@ -62,11 +62,12 @@ public struct ReadonlyContext: Sendable {
   public var catalogSelectionID: UUID?
   public var catalogRequiresAvailableOutput: Bool
   public var exhibitionReady: Bool
+  public var exhibitionPhase: ExhibitionPhase
 
   public init(
     webAvailable: Bool = false, webGeneration: UInt64 = 0, hasUnsavedDraft: Bool = false,
     catalogSelectionID: UUID? = nil, catalogRequiresAvailableOutput: Bool = false,
-    exhibitionReady: Bool = false
+    exhibitionReady: Bool = false, exhibitionPhase: ExhibitionPhase = .inactive
   ) {
     self.webAvailable = webAvailable
     self.webGeneration = webGeneration
@@ -74,5 +75,6 @@ public struct ReadonlyContext: Sendable {
     self.catalogSelectionID = catalogSelectionID
     self.catalogRequiresAvailableOutput = catalogRequiresAvailableOutput
     self.exhibitionReady = exhibitionReady
+    self.exhibitionPhase = exhibitionPhase
   }
 }

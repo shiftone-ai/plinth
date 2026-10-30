@@ -23,6 +23,8 @@ public struct RemoteManagementProps: Equatable, Sendable {
   public let selectedTab: RemoteManagementTab
   public let selectedDeviceID: UUID?
   public let devices: [RemoteDevice]
+  public let hiddenDevices: [RemoteDevice]
+  public let canChangeDeviceVisibility: Bool
   public let canRefresh: Bool
   public let thisDeviceEnabled: Bool
   public let canChangeThisDevice: Bool

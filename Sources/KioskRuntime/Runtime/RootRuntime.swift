@@ -124,6 +124,12 @@ public final class RootRuntime {
 
   private func isCurrent(_ effect: Effect) -> Bool {
     switch effect.kind {
+    case .observeWatchConnectivity:
+      store.root.watchPhone.operation == effect.token
+    case .publishWatchSnapshot, .replyToWatch:
+      store.root.epoch == effect.token.ownerEpoch && store.root.watchPhone.operation != nil
+    case .sendWatchRemoteCommand:
+      store.root.watchPhone.commandOperation == effect.token
     case .readSharedURL, .stageSharedURL:
       store.root.sharedURL.operation == effect.token
     case .removeSharedURL:
@@ -146,7 +152,7 @@ public final class RootRuntime {
     case .checkRemoteAccount: store.root.remote.accountOperation == effect.token
     case .startRemoteDirectory: store.root.remote.sessionOperation == effect.token
     case .refreshRemoteDirectory: store.root.remote.sessionOperation == effect.token
-    case .setRemoteEnabled:
+    case .setRemoteEnabled, .setRemoteDeviceHidden:
       store.root.remote.preferenceOperation == effect.token
     case .generateRemotePairingCode:
       store.root.remote.pairing.codeOperation == effect.token
@@ -178,8 +184,10 @@ public final class RootRuntime {
       store.root.remote.incomingCommand?.header.requestID == request.header.requestID
         && store.root.epoch == effect.token.ownerEpoch
     case .scheduleRemoteCommandDeadline(_, let requestID):
-      store.root.remote.outgoingCommand?.requestID == requestID
-        && store.root.remote.outgoingCommandDeadlineOperation == effect.token
+      (store.root.remote.outgoingCommand?.requestID == requestID
+        && store.root.remote.outgoingCommandDeadlineOperation == effect.token)
+        || (store.root.watchPhone.outgoing?.id == requestID
+          && store.root.watchPhone.commandDeadlineOperation == effect.token)
     case .stopRemoteDirectory: true
     case .loadCatalog, .recoverCatalog: store.root.catalogLoadOperation == effect.token
     case .saveCatalog: store.root.catalogSaveOperation == effect.token

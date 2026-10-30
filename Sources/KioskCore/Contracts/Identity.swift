@@ -2,7 +2,7 @@ public enum NodeID: String, CaseIterable, Codable, Sendable {
   case root, platform, exhibition, webSurface, statusOverlay, idleClock
   case administration, unlock, settings, credentials, webAdministration, persistence,
     profileRepository, catalogRepository, cloudCatalog, cloudRemote, diagnostics, sharedURLInbox
-  case navigationRules, interactionPolicy, resetPolicy
+  case navigationRules, interactionPolicy, resetPolicy, watchConnectivity
 
   public var parent: NodeID? {
     switch self {
@@ -14,6 +14,7 @@ public enum NodeID: String, CaseIterable, Codable, Sendable {
       .sharedURLInbox:
       .persistence
     case .navigationRules, .interactionPolicy, .resetPolicy: .settings
+    case .watchConnectivity: .platform
     }
   }
 }

@@ -1,4 +1,4 @@
-public enum ExhibitionPhase: String, Sendable {
+public enum ExhibitionPhase: String, Codable, Sendable {
   case inactive, preparing, ready, quiescing, recreatingSurface, loadingHome, recovering,
     unavailable
 }

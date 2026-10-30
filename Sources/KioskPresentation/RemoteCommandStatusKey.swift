@@ -24,7 +24,7 @@ extension Presenters {
     }
   }
 
-  private static func remoteRejectionKey(_ reason: RemoteCommandRejection?) -> String {
+  static func remoteRejectionKey(_ reason: RemoteCommandRejection?) -> String {
     switch reason {
     case .notAuthorized: "Access denied"
     case .expired: "Result unknown"

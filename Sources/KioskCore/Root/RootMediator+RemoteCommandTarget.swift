@@ -83,7 +83,8 @@ extension RootMediator {
           reportedAt: processedAt, mode: state.mode,
           savedProfile: state.savedProfile,
           activeRevision: state.activeProfile?.revision,
-          macDisplays: state.macDisplays, mobileDisplays: state.mobileDisplays)
+          macDisplays: state.macDisplays, mobileDisplays: state.mobileDisplays,
+          exhibitionPhase: context.exhibitionPhase)
         next.remote.commandResultOperation = token
         return .handled(
           .init(
@@ -241,7 +242,8 @@ extension RootMediator {
           savedProfile: transition.state.savedProfile,
           activeRevision: transition.state.activeProfile?.revision,
           macDisplays: transition.state.macDisplays,
-          mobileDisplays: transition.state.mobileDisplays))
+          mobileDisplays: transition.state.mobileDisplays,
+          exhibitionPhase: action == .stop ? .inactive : .ready))
     } else {
       if case .exhibitionUnavailable = envelope.event {
         outcome = .rejected(.webLoadFailed)

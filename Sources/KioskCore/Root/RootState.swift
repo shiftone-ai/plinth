@@ -33,6 +33,7 @@ public struct RootState: Equatable, Sendable {
   public var savedProfile: KioskProfile?
   public var sharedURL = SharedURLIntakeState()
   public var remote = RemoteManagementState()
+  public var watchPhone = WatchPhoneState()
   public var profileCorrupt = false
   public var webSession: WebAdministrationSession?
   public var webServerOperation: OperationToken?

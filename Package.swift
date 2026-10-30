@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
   name: "Plinth",
   defaultLocalization: "en",
-  platforms: [.macOS(.v14), .iOS("18.4")],
+  platforms: [.macOS(.v14), .iOS("18.4"), .watchOS(.v11)],
   products: [
     .library(name: "KioskCore", targets: ["KioskCore"]),
     .library(name: "KioskURLIntake", targets: ["KioskURLIntake"]),
@@ -15,6 +15,7 @@ let package = Package(
     .library(name: "KioskUI", targets: ["KioskUI"]),
     .library(name: "KioskMobileApp", targets: ["KioskMobileApp"]),
     .library(name: "KioskMacApp", targets: ["KioskMacApp"]),
+    .library(name: "KioskWatchApp", targets: ["KioskWatchApp"]),
     .executable(name: "Plinth", targets: ["Plinth"]),
   ],
   targets: [
@@ -30,6 +31,11 @@ let package = Package(
       swiftSettings: [.defaultIsolation(MainActor.self)]),
     .target(name: "KioskLocalization", resources: [.process("Localizable.xcstrings")]),
     .target(name: "KioskPresentation", dependencies: ["KioskCore"]),
+    .target(
+      name: "KioskWatchApp",
+      dependencies: [
+        "KioskCore", "KioskPresentation", "KioskLocalization", "KioskRuntimeSupport",
+      ], swiftSettings: [.defaultIsolation(MainActor.self)]),
     .target(
       name: "KioskRuntime",
       dependencies: [

@@ -7,6 +7,24 @@ extension RootMediator {
     var next = state
     let token = envelope.token(owner: .cloudRemote, epoch: state.epoch)
     switch envelope.event {
+    case .remoteDeviceVisibilityRequested(let id, let hidden):
+      guard envelope.source == .settings, state.mode == .administration,
+        state.remote.preferenceOperation == nil,
+        state.remote.editing?.hasChanges != true,
+        ![.sending, .waiting, .accepted, .applying].contains(
+          state.remote.outgoingCommand?.phase ?? .idle),
+        let account = state.remote.accountIdentifier,
+        state.remote.devices.contains(where: { $0.id == id })
+          || state.remote.installation?.hiddenTargetIDs.contains(id) == true
+      else { return .reject(state, .invalidState) }
+      next.remote.preferenceOperation = token
+      next.remote.preferenceFailed = false
+      return .handled(
+        .init(
+          next, reply: .accepted,
+          effects: [
+            Effect(token, .setRemoteDeviceHidden(id, hidden: hidden, accountIdentifier: account))
+          ]))
     case .remoteLoadRequested:
       guard envelope.source == .root, state.remote.loadOperation == nil,
         state.remote.installation == nil
@@ -222,6 +240,14 @@ extension RootMediator {
       next.remote.preferenceOperation = nil
       next.remote.acceptInstallation(installation)
       next.remote.preferenceFailed = false
+      if let selected = next.remote.selectedDeviceID,
+        installation.hiddenTargetIDs.contains(selected)
+      {
+        next.remote.selectedDeviceID = nil
+        next.remote.selectedSnapshot = nil
+        next.remote.editing = nil
+        next.remote.exhibitionReviewAction = nil
+      }
       if !next.remote.enabled {
         next.remote.pairing.code = nil
         next.remote.pairing.codeExpiryOperation = nil
@@ -265,7 +291,9 @@ extension RootMediator {
         state.remote.selectedTab == .otherDevices
       else { return .reject(state, .invalidState) }
       if let id {
-        guard state.remote.devices.contains(where: { $0.id == id }) else {
+        guard state.remote.devices.contains(where: { $0.id == id }),
+          state.remote.installation?.hiddenTargetIDs.contains(id) != true
+        else {
           return .reject(state, .invalidState)
         }
       }

@@ -1,6 +1,10 @@
 import Foundation
 
 public enum Event: Equatable, Sendable {
+  case watchPhoneStartRequested
+  case remoteDeviceVisibilityRequested(UUID, hidden: Bool)
+  case watchPhoneConnectionChanged(OperationToken, active: Bool, reachable: Bool)
+  case watchPhoneRequestReceived(OperationToken, receiptID: UUID, WatchRequest, receivedAt: Date)
   // Root requests and facts.
   case bootstrapped(profile: KioskProfile?, credentialsConfigured: Bool, displayCount: Int)
   case bootstrapRequested

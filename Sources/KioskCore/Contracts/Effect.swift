@@ -3,6 +3,11 @@ import Foundation
 public struct Effect: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     case bootstrap
+    case observeWatchConnectivity
+    case publishWatchSnapshot(WatchPhoneSnapshot)
+    case replyToWatch(receiptID: UUID, WatchPhoneReply)
+    case sendWatchRemoteCommand(target: RemotePeerGrant, WatchRequest)
+    case setRemoteDeviceHidden(UUID, hidden: Bool, accountIdentifier: String)
     case readSharedURL
     case stageSharedURL(SharedURLRequest, replacing: UUID?)
     case removeSharedURL(UUID)

@@ -69,7 +69,11 @@
         if fixtureService != nil,
           ProcessInfo.processInfo.environment["PLINTH_TEST_REMOTE_FIXTURE"] == "1"
         {
-          remoteDirectory = RemoteDirectoryUITestFixture { [weak remoteBridge] event in
+          remoteDirectory = RemoteDirectoryUITestFixture(
+            includesOther: ProcessInfo.processInfo.environment["PLINTH_TEST_WATCH_FIXTURE"] == "1",
+            includesApproval: ProcessInfo.processInfo.environment[
+              "PLINTH_TEST_REMOTE_APPROVAL_FIXTURE"] == "1"
+          ) { [weak remoteBridge] event in
             remoteBridge?.send(event)
           }
         } else {
@@ -111,7 +115,8 @@
         ) { [weak cloudBridge] event in cloudBridge?.send(event) },
         remoteDirectory: remoteDirectory,
         catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-        webServer: webServer, media: media, sharedURLInbox: sharedURLInbox)
+        webServer: webServer, media: media, sharedURLInbox: sharedURLInbox,
+        watchPhone: UIDevice.current.userInterfaceIdiom == .phone ? PhoneWatchConnectivity() : nil)
       #if DEBUG
         if let value = ProcessInfo.processInfo.environment["PLINTH_TEST_IDLE_SECONDS"],
           let timeout = Double(value), timeout.isFinite, timeout > 0
@@ -125,6 +130,9 @@
       #endif
       runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
       runtime.send(.cloudEventObservationRequested, from: .root)
+      if UIDevice.current.userInterfaceIdiom == .phone {
+        runtime.send(.watchPhoneStartRequested, from: .platform)
+      }
       attachWebServer()
       wireAdapters()
       guidedAccessObserver = NotificationCenter.default.addObserver(

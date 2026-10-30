@@ -45,6 +45,13 @@ struct SettingsRemoteManagementSection: View {
           LabeledContent(L10n.string("Access request", locale: locale)) {
             Text(name)
           }
+          Label(
+            L10n.string(
+              "An approved iPhone’s paired Apple Watch can check exhibition status and restart, stop, or resume exhibitions",
+              locale: locale),
+            systemImage: "applewatch"
+          )
+          .font(.footnote).foregroundStyle(.primary)
           HStack {
             Button(L10n.string("Deny access", locale: locale)) {
               send(.remotePairingApproval(false))
@@ -103,6 +110,11 @@ struct RemoteDeviceListView: View {
               send(.remoteSelectDevice(nil))
             }
             Text(selected.name).font(.title3.bold())
+            Button(L10n.string("Hide device", locale: locale), systemImage: "eye.slash") {
+              send(.remoteDeviceHidden(selected.id, true))
+            }
+            .disabled(!props.canChangeDeviceVisibility)
+            .accessibilityIdentifier("remote-hide-device")
             LabeledContent(L10n.string("Last updated", locale: locale)) {
               Text(selected.updatedAt, format: .dateTime.year().month().day().hour().minute())
             }
@@ -218,7 +230,7 @@ struct RemoteDeviceListView: View {
               L10n.string("Could not load devices", locale: locale),
               systemImage: "exclamationmark.triangle")
           case .ready:
-            if props.devices.isEmpty {
+            if props.devices.isEmpty && props.hiddenDevices.isEmpty {
               Text(L10n.string("No other devices", locale: locale))
                 .foregroundStyle(.secondary)
             }
@@ -232,6 +244,24 @@ struct RemoteDeviceListView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("remote-device-\(device.id.uuidString)")
+          }
+          if !props.hiddenDevices.isEmpty {
+            DisclosureGroup(L10n.string("Hidden devices", locale: locale)) {
+              ForEach(props.hiddenDevices) { device in
+                HStack {
+                  Text(device.name)
+                  Spacer()
+                  Button(L10n.string("Show device", locale: locale), systemImage: "eye") {
+                    send(.remoteDeviceHidden(device.id, false))
+                  }
+                  .labelStyle(.iconOnly)
+                  .accessibilityLabel(
+                    L10n.string("Show device", locale: locale) + ": " + device.name
+                  )
+                  .disabled(!props.canChangeDeviceVisibility)
+                }
+              }
+            }
           }
         }
         .accessibilityIdentifier("remote-devices")

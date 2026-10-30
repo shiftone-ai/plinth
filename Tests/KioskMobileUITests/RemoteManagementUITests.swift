@@ -4,6 +4,77 @@ import XCTest
 import XCUIAutomation
 
 extension MobileWorkflowUITests {
+  @MainActor func testApprovalExplainsThePairedWatchPermission() async throws {
+    continueAfterFailure = false
+    let app = remoteApplication(approval: true)
+    defer { app.terminate() }
+    try await configureStoreReviewDemo(app)
+    let enabled = app.switches["remote-management-enabled"]
+    reach(enabled, app: app)
+    enabled.switches.firstMatch.tap()
+    try await value(enabled, equals: "1")
+    let create = app.buttons["remote-create-code"]
+    reach(create, app: app)
+    try await self.enabled(create)
+    create.tap()
+    let code = app.staticTexts["remote-registration-code"]
+    reach(code, app: app)
+    try await exists(code)
+    let value = code.label.filter(\.isNumber)
+    XCTAssertEqual(value.count, 8)
+    let tabs = app.segmentedControls["management-device-tab"]
+    tabs.buttons["Other devices"].tap()
+    let target = app.buttons["remote-device-00000000-0000-0000-0000-000000000060"]
+    try await exists(target)
+    target.tap()
+    app.buttons["Pair again"].tap()
+    let input = app.textFields["remote-pairing-input"]
+    try await exists(input)
+    input.tap()
+    input.typeText(value)
+    app.buttons["remote-request-access"].tap()
+    tabs.buttons["This device"].tap()
+    let approve = app.buttons["Approve access"]
+    reach(approve, app: app)
+    try await exists(approve)
+    let description = app.staticTexts[
+      "An approved iPhone’s paired Apple Watch can check exhibition status and restart, stop, or resume exhibitions"
+    ]
+    XCTAssertTrue(description.exists)
+    attach(app, "remote-watch-permission-before-approval")
+    approve.tap()
+    let controller = app.staticTexts["Control iPhone"]
+    try await exists(controller)
+    attach(app, "remote-watch-permission-approved")
+  }
+
+  @MainActor func testDeviceCanBeHiddenAndShownWithoutLocalExhibitionSetup() async throws {
+    continueAfterFailure = false
+    let app = remoteApplication()
+    defer { app.terminate() }
+    let tabs = app.segmentedControls["management-device-tab"]
+    XCTAssertTrue(tabs.waitForExistence(timeout: 10))
+    tabs.buttons["Other devices"].tap()
+    let device = app.buttons["remote-device-00000000-0000-0000-0000-000000000060"]
+    XCTAssertTrue(device.waitForExistence(timeout: 10))
+    device.tap()
+    let hide = app.buttons["remote-hide-device"]
+    XCTAssertTrue(hide.waitForExistence(timeout: 10))
+    XCTAssertTrue(hide.isEnabled)
+    attach(app, "remote-before-hide")
+    hide.tap()
+    let hidden = app.buttons["Hidden devices"]
+    XCTAssertTrue(hidden.waitForExistence(timeout: 10))
+    XCTAssertFalse(device.exists)
+    hidden.tap()
+    attach(app, "remote-hidden-device")
+    let show = app.buttons["Show device: Gallery iPad"]
+    XCTAssertTrue(show.waitForExistence(timeout: 10))
+    show.tap()
+    XCTAssertTrue(device.waitForExistence(timeout: 10))
+    attach(app, "remote-shown-device")
+  }
+
   @MainActor func testRemoteManagementLanguagesAndVoiceOver() async throws {
     guard #available(iOS 27.0, *) else {
       throw XCTSkip("VoiceOver UI testing requires iOS 27")
@@ -183,13 +254,16 @@ extension MobileWorkflowUITests {
     attach(app, "remote-interaction-saved")
   }
 
-  @MainActor private func remoteApplication(language: String = "en") -> XCUIApplication {
+  @MainActor private func remoteApplication(language: String = "en", approval: Bool = false)
+    -> XCUIApplication
+  {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(\(language))"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
     app.launchEnvironment["PLINTH_TEST_REMOTE_FIXTURE"] = "1"
+    if approval { app.launchEnvironment["PLINTH_TEST_REMOTE_APPROVAL_FIXTURE"] = "1" }
     app.launch()
     return app
   }

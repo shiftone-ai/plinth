@@ -85,6 +85,7 @@ PRレビューでは，編集中に接続が戻ってもエラー表示が残る
 | KioskUI | MainActorの共通Passive SwiftUI View |
 | KioskMacApp | AppKitの入力・通知・PresentationとRuntimeの組み立て |
 | KioskMobileApp | UIKitのScene・入力・PresentationとRuntimeの組み立て |
+| KioskWatchApp | WatchのRoot・不変Props表示・即時通信と結果待ち |
 | Plinth | MainActorでのNSApplicationの起動，CLIオプション |
 
 `zsh scripts/build-app.sh` はReleaseビルドから `.build/Plinth.app` を生成し，ローカル用の署名を付ける．App Storeを通さずに渡す版は `scripts/build-notarized-app.sh` でDeveloper ID署名と公証を行う．配る前の成果物は `just check-artifact <path>` で調べる．手順は [Developer ID配布](distribution.md#macのdeveloper-id配布) を参照する．配布用installerは作っていない．
@@ -116,6 +117,16 @@ Safariの共有画面で「このURLをPlinthに設定」を選び，転送後�
 本体と拡張には同じApp Groupの権限が必要である．iOSは `group.<bundle ID>.sharedURL`，Macは `<team ID>.<bundle ID>.sharedURL` を使う．生成projectの `PLINTH_APPLICATION_BUNDLE_IDENTIFIER` から本体と拡張のBundle IDをそろえ，`PLINTH_SHARED_URL_APP_GROUP` を両方のInfoと署名へ展開する．配布用のcapabilityとprovisioning profileは，対象チームで設定する．
 
 `build-app.sh` もXcodeの拡張targetを使ってappexを同梱する．ローカルのad hoc署名の検証成功だけでは，MacでのApp GroupへのアクセスやSafariからの操作を確認したことにはならない．
+
+## Apple Watchから展示を操作する
+
+watchOS 11以降の付属アプリは，ペアのiPhoneで承認済みの端末から一台を選び，展示状態と最終更新時刻を表示する．iPhoneで隠した端末はWatchからも隠れる．やり直しと停止では対象名を確認し，停止中の展示だけ再開できる．新規の展示開始，設定編集，管理者解除，Webページ内の操作は扱わない．
+
+iPhoneへ到達できるときだけ要求を送り，iPhoneへの依頼，展示端末への送信，端末での処理結果を分けて表示する．要求は最大30秒で失効する．結果不明では操作を自動再送せず，状態を更新して確かめる．iPhoneと通信できない状態と，展示端末の状態が古い場合を区別し，古い状態では展示操作を無効にする．通信と権限の責務は [別端末の管理のADR](adr/0004-remote-cloudkit-management.md) を参照する．
+
+ペアのiPhone・Watch Simulatorで一覧，2台の対象切替，停止・再開・やり直し，4言語とVoiceOverを確認した．CloudKit境界には制御したAdapterを使い，実CloudKitの通信とは区別している．別の試験では2つの展示Rootと実WebKitを使い，選択した展示だけが変わることを確認した．実機の通信と，異なるネットワークでのCloudKit往復は未確認である．
+
+Watchの最大文字設定でも状態と停止確認を操作し，試験後に文字サイズを元へ戻した．iPhoneとの通信断で警告と操作の無効化を確認したが，その後の再接続は未確認である．警告を操作欄の後へ移した最終版では通常の3操作が成功し，別セッションのUI監査でP0・P1の指摘はなかった．最終配置での通信断画面は，検証環境のタイムアウトにより取得できていない．
 
 ## 実行する検査
 

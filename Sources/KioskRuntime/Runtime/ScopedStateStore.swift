@@ -16,6 +16,6 @@ final class ScopedStateStore {
       hasUnsavedDraft: administration.hasUnsavedDraft,
       catalogSelectionID: administration.catalogSelection?.id,
       catalogRequiresAvailableOutput: administration.catalogRequiresAvailableOutput,
-      exhibitionReady: exhibition.phase == .ready)
+      exhibitionReady: exhibition.phase == .ready, exhibitionPhase: exhibition.phase)
   }
 }

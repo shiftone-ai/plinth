@@ -188,11 +188,12 @@ public struct RemoteStatusSnapshot: Codable, Equatable, Sendable {
   public let activeRevision: UInt64?
   public let macDisplays: [DisplayDescriptor]?
   public let mobileDisplays: MobileDisplayAvailability?
+  public let exhibitionPhase: ExhibitionPhase?
 
   public init(
     reportedAt: Int64, mode: AppMode, savedProfile: KioskProfile?,
     activeRevision: UInt64?, macDisplays: [DisplayDescriptor]? = nil,
-    mobileDisplays: MobileDisplayAvailability? = nil
+    mobileDisplays: MobileDisplayAvailability? = nil, exhibitionPhase: ExhibitionPhase? = nil
   ) {
     self.reportedAt = reportedAt
     self.mode = mode
@@ -200,13 +201,14 @@ public struct RemoteStatusSnapshot: Codable, Equatable, Sendable {
     self.activeRevision = activeRevision
     self.macDisplays = macDisplays
     self.mobileDisplays = mobileDisplays
+    self.exhibitionPhase = exhibitionPhase
   }
 
   public func reported(at timestamp: Int64) -> RemoteStatusSnapshot {
     RemoteStatusSnapshot(
       reportedAt: timestamp, mode: mode,
       savedProfile: savedProfile, activeRevision: activeRevision,
-      macDisplays: macDisplays, mobileDisplays: mobileDisplays)
+      macDisplays: macDisplays, mobileDisplays: mobileDisplays, exhibitionPhase: exhibitionPhase)
   }
 }
 

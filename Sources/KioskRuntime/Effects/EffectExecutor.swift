@@ -29,6 +29,8 @@ public final class EffectExecutor: EffectExecuting {
     }
     let source: NodeID
     switch effect.kind {
+    case .observeWatchConnectivity, .publishWatchSnapshot, .replyToWatch:
+      source = .watchConnectivity
     case .readSharedURL, .stageSharedURL, .removeSharedURL:
       source = .sharedURLInbox
     case .applyPresentation, .releasePresentation, .prepareExternalScene, .captureExternalPointer,
@@ -54,10 +56,10 @@ public final class EffectExecutor: EffectExecuting {
       source = .cloudCatalog
     case .observeRemoteCloudEvents, .loadRemoteConfiguration, .checkRemoteAccount,
       .startRemoteDirectory,
-      .stopRemoteDirectory, .refreshRemoteDirectory, .setRemoteEnabled,
+      .stopRemoteDirectory, .refreshRemoteDirectory, .setRemoteEnabled, .setRemoteDeviceHidden,
       .generateRemotePairingCode, .sendRemotePairingRequest,
       .respondToRemotePairing, .saveRemoteTargetGrant, .revokeRemoteController,
-      .sendRemoteCommand, .claimRemoteCommand, .sendRemoteCommandResult,
+      .sendRemoteCommand, .sendWatchRemoteCommand, .claimRemoteCommand, .sendRemoteCommandResult,
       .rejectRemoteCommand, .reportRemoteCommandProgress:
       source = .cloudRemote
     case .startWebServer: source = .webAdministration

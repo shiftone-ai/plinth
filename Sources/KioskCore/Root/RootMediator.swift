@@ -3,12 +3,17 @@ public enum RootMediator {
     _ state: RootState, _ envelope: EventEnvelope,
     context: ReadonlyContext = .init()
   ) -> Mediation<RootState> {
-    withSharedURLLifecycle(reduceEvent(state, envelope, context: context), before: state, envelope)
+    withWatchPhoneLifecycle(
+      withSharedURLLifecycle(
+        reduceEvent(state, envelope, context: context), before: state, envelope),
+      before: state, envelope)
   }
 
   private static func reduceEvent(
     _ state: RootState, _ envelope: EventEnvelope, context: ReadonlyContext
   ) -> Mediation<RootState> {
+    let watch = reduceWatchPhone(state, envelope)
+    if case .handled = watch { return watch }
     let intake = reduceSharedURL(state, envelope, context: context)
     if case .handled = intake { return intake }
     switch envelope.event {
@@ -19,7 +24,8 @@ public enum RootMediator {
       .remoteAccountAvailabilityChanged, .remoteDirectoryChanged,
       .remoteDirectoryStatusChanged, .remoteRefreshRequested, .remoteEnabledRequested,
       .remoteConfigurationUpdated,
-      .remotePreferenceUpdateFailed, .remoteTabSelected, .remoteDeviceSelected:
+      .remotePreferenceUpdateFailed, .remoteTabSelected, .remoteDeviceSelected,
+      .remoteDeviceVisibilityRequested:
       return reduceRemoteManagement(state, envelope)
     case .remotePairingCodeRequested, .remotePairingCodeGenerated,
       .remotePairingCodeExpired,

@@ -12,6 +12,7 @@ final class NativeWebHarness: EffectExecuting {
   private let continuation: AsyncStream<Event>.Continuation
   private(set) var runtime: RootRuntime!
   let controls = EffectTaskRegistry<Event>()
+  private(set) var effects: [Effect] = []
   init(clock: any ClockPort = MonotonicClock()) {
     let stream = AsyncStream<Event>.makeStream()
     events = stream.stream
@@ -26,8 +27,10 @@ final class NativeWebHarness: EffectExecuting {
   }
 
   func execute(_ effect: Effect) {
+    effects.append(effect)
     switch effect.kind {
     case .applyPresentation: resultSink?(.presentationApplied(effect.token), .platform)
+    case .releasePresentation: resultSink?(.presentationReleased(effect.token), .platform)
     case .createSurface(let mode, let interaction):
       adapter.create(effect.token, mode: mode, interaction: interaction)
       resultSink?(.surfaceCreated(effect.token), .webSurface)

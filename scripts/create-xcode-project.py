@@ -935,6 +935,175 @@ def add_share_extension(parent: str, settings: dict[str, Any], platform: str) ->
 add_share_extension(app_target, app_settings, "Mac")
 add_share_extension(mobile_target, mobile_settings, "Mobile")
 
+watch_main = obj(
+    "WatchMain",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/PlinthWatch/PlinthWatchApp.swift",
+    sourceTree="SOURCE_ROOT",
+)
+watch_product = obj(
+    "WatchProduct",
+    "PBXFileReference",
+    explicitFileType="wrapper.application",
+    path="PlinthWatch.app",
+    sourceTree="BUILT_PRODUCTS_DIR",
+)
+watch_library = obj(
+    "WatchLibrary",
+    "XCSwiftPackageProductDependency",
+    productName="KioskWatchApp",
+    package=package,
+)
+watch_assets = obj(
+    "WatchAssets",
+    "PBXFileReference",
+    lastKnownFileType="folder.assetcatalog",
+    path="Resources/WatchAssets.xcassets",
+    sourceTree="SOURCE_ROOT",
+)
+watch_settings = {
+    "SDKROOT": "watchos",
+    "WATCHOS_DEPLOYMENT_TARGET": "11.0",
+    "SUPPORTED_PLATFORMS": "watchos watchsimulator",
+    "TARGETED_DEVICE_FAMILY": "4",
+    "SWIFT_VERSION": "6.0",
+    "SWIFT_STRICT_CONCURRENCY": "complete",
+    "SWIFT_TREAT_WARNINGS_AS_ERRORS": "YES",
+    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CODE_SIGN_STYLE": "Automatic",
+    "PLINTH_APPLICATION_BUNDLE_IDENTIFIER": "ai.shiftone.plinth.mobile",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).watchkitapp",
+    "PRODUCT_NAME": "PlinthWatch",
+    "INFOPLIST_FILE": "Resources/Watch-Info.plist",
+    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+    "MARKETING_VERSION": "1.0",
+    "CURRENT_PROJECT_VERSION": "1",
+    "SKIP_INSTALL": "YES",
+    "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
+}
+watch_target = obj(
+    "WatchTarget",
+    "PBXNativeTarget",
+    name="PlinthWatch",
+    productName="PlinthWatch",
+    productType="com.apple.product-type.application",
+    productReference=watch_product,
+    buildConfigurationList=configurations("Watch", watch_settings),
+    buildRules=[],
+    dependencies=[],
+    packageProductDependencies=[watch_library],
+    buildPhases=[
+        phase(
+            "WatchSources",
+            "PBXSourcesBuildPhase",
+            [obj("WatchMainBuild", "PBXBuildFile", fileRef=watch_main)],
+        ),
+        phase(
+            "WatchFrameworks",
+            "PBXFrameworksBuildPhase",
+            [obj("WatchLibraryBuild", "PBXBuildFile", productRef=watch_library)],
+        ),
+        phase(
+            "WatchResources",
+            "PBXResourcesBuildPhase",
+            [
+                obj("WatchAssetsBuild", "PBXBuildFile", fileRef=watch_assets),
+                obj("WatchPrivacyBuild", "PBXBuildFile", fileRef=privacy),
+            ],
+        ),
+    ],
+)
+watch_proxy = obj(
+    "WatchProxy",
+    "PBXContainerItemProxy",
+    containerPortal=project,
+    proxyType="1",
+    remoteGlobalIDString=watch_target,
+    remoteInfo="PlinthWatch",
+)
+objects[mobile_target]["dependencies"].append(
+    obj("WatchDependency", "PBXTargetDependency", target=watch_target, targetProxy=watch_proxy)
+)
+objects[mobile_target]["buildPhases"].append(
+    obj(
+        "WatchEmbed",
+        "PBXCopyFilesBuildPhase",
+        buildActionMask="2147483647",
+        dstPath="$(CONTENTS_FOLDER_PATH)/Watch",
+        dstSubfolderSpec="16",
+        files=[
+            obj(
+                "WatchEmbedBuild",
+                "PBXBuildFile",
+                fileRef=watch_product,
+                settings={"ATTRIBUTES": ["RemoveHeadersOnCopy", "CodeSignOnCopy"]},
+            )
+        ],
+        name="Embed Watch Content",
+        runOnlyForDeploymentPostprocessing="0",
+    )
+)
+objects[project]["targets"].append(watch_target)
+objects[group]["children"] += [watch_main, watch_assets]
+objects[products]["children"].append(watch_product)
+
+watch_test_source = obj(
+    "WatchTestSource",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskWatchUITests/WatchWorkflowUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
+watch_test_product = obj(
+    "WatchTestProduct",
+    "PBXFileReference",
+    explicitFileType="wrapper.cfbundle",
+    path="KioskWatchUITests.xctest",
+    sourceTree="BUILT_PRODUCTS_DIR",
+)
+watch_test_settings = {
+    **watch_settings,
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "PRODUCT_NAME": "KioskWatchUITests",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).watchuitests",
+    "TEST_TARGET_NAME": "PlinthWatch",
+}
+watch_test_settings.pop("INFOPLIST_FILE")
+watch_test_settings.pop("ASSETCATALOG_COMPILER_APPICON_NAME")
+watch_test_settings.pop("SWIFT_DEFAULT_ACTOR_ISOLATION")
+watch_test_target = obj(
+    "WatchTestTarget",
+    "PBXNativeTarget",
+    name="KioskWatchUITests",
+    productName="KioskWatchUITests",
+    productType="com.apple.product-type.bundle.ui-testing",
+    productReference=watch_test_product,
+    buildConfigurationList=configurations("WatchTests", watch_test_settings),
+    buildRules=[],
+    dependencies=[
+        obj(
+            "WatchTestDependency",
+            "PBXTargetDependency",
+            target=watch_target,
+            targetProxy=watch_proxy,
+        )
+    ],
+    buildPhases=[
+        phase(
+            "WatchTestSources",
+            "PBXSourcesBuildPhase",
+            [obj("WatchTestBuild", "PBXBuildFile", fileRef=watch_test_source)],
+        ),
+        phase("WatchTestFrameworks", "PBXFrameworksBuildPhase", []),
+        phase("WatchTestResources", "PBXResourcesBuildPhase", []),
+    ],
+)
+objects[project]["targets"].append(watch_test_target)
+objects[group]["children"].append(watch_test_source)
+objects[products]["children"].append(watch_test_product)
+
 PROJECT.mkdir(exist_ok=True)
 with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as temporary:
     json.dump(
@@ -1129,6 +1298,65 @@ ET.SubElement(
 ET.indent(mobile_scheme)
 ET.ElementTree(mobile_scheme).write(
     schemes / "PlinthMobile.xcscheme", encoding="UTF-8", xml_declaration=True
+)
+watch_scheme = ET.Element("Scheme", LastUpgradeVersion="2700", version="1.7")
+watch_build = ET.SubElement(
+    watch_scheme, "BuildAction", parallelizeBuildables="YES", buildImplicitDependencies="YES"
+)
+watch_entries = ET.SubElement(watch_build, "BuildActionEntries")
+for target, product, name in [
+    (watch_target, "PlinthWatch.app", "PlinthWatch"),
+    (watch_test_target, "KioskWatchUITests.xctest", "KioskWatchUITests"),
+]:
+    entry = ET.SubElement(
+        watch_entries,
+        "BuildActionEntry",
+        buildForTesting="YES",
+        buildForRunning="YES" if target == watch_target else "NO",
+        buildForProfiling="NO",
+        buildForArchiving="YES" if target == watch_target else "NO",
+        buildForAnalyzing="YES",
+    )
+    reference(entry, target, product, name)
+watch_test_action = ET.SubElement(
+    watch_scheme,
+    "TestAction",
+    buildConfiguration="Debug",
+    selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB",
+    selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB",
+    shouldUseLaunchSchemeArgsEnv="YES",
+)
+watch_testable = ET.SubElement(
+    ET.SubElement(watch_test_action, "Testables"),
+    "TestableReference",
+    skipped="NO",
+    parallelizable="NO",
+)
+reference(watch_testable, watch_test_target, "KioskWatchUITests.xctest", "KioskWatchUITests")
+watch_launch = ET.SubElement(
+    watch_scheme,
+    "LaunchAction",
+    buildConfiguration="Debug",
+    selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB",
+    selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB",
+    launchStyle="0",
+    useCustomWorkingDirectory="NO",
+    ignoresPersistentStateOnLaunch="NO",
+    debugDocumentVersioning="YES",
+)
+reference(
+    ET.SubElement(watch_launch, "BuildableProductRunnable", runnableDebuggingMode="0"),
+    watch_target,
+    "PlinthWatch.app",
+    "PlinthWatch",
+)
+ET.SubElement(watch_scheme, "AnalyzeAction", buildConfiguration="Debug")
+ET.SubElement(
+    watch_scheme, "ArchiveAction", buildConfiguration="Release", revealArchiveInOrganizer="YES"
+)
+ET.indent(watch_scheme)
+ET.ElementTree(watch_scheme).write(
+    schemes / "PlinthWatch.xcscheme", encoding="UTF-8", xml_declaration=True
 )
 (PROJECT / ".plinth-generated").write_text(MARKER)
 print(PROJECT)
