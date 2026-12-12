@@ -25,9 +25,11 @@ func requireToken(_ token: OperationToken?, sourceLocation: SourceLocation = #_s
   try #require(token, sourceLocation: sourceLocation)
 }
 
-func readyExhibition(profile: KioskProfile) throws -> ExhibitionState {
+func readyExhibition(profile: KioskProfile, from state: ExhibitionState = .init()) throws
+  -> ExhibitionState
+{
   let start = try #require(
-    handled(ExhibitionMediator.reduce(.init(), envelope(.activateExhibition(profile)))))
+    handled(ExhibitionMediator.reduce(state, envelope(.activateExhibition(profile)))))
   let created = try #require(
     handled(
       ExhibitionMediator.reduce(

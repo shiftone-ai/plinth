@@ -54,6 +54,42 @@ struct ExhibitionMediatorTests {
     #expect(early.state.phase == .ready)
   }
 
+  @Test func stopDuringItemAdvanceDoesNotCarryIdleTimerIntoNextExhibition() throws {
+    let profile = KioskProfile(
+      items: [
+        ExhibitionItem(
+          kind: .web, content: "https://example.com/first", advance: .after(seconds: 5)),
+        ExhibitionItem(
+          kind: .web, content: "https://example.com/second", advance: .after(seconds: 5)),
+      ], navigation: try fixtureProfile().navigation)
+    let ready = try readyExhibition(profile: profile)
+    let engaged = try #require(
+      handled(ExhibitionMediator.reduce(ready, envelope(.visitorActivity, id: 4, now: 1))))
+    let advancing = try #require(
+      handled(
+        ExhibitionMediator.reduce(
+          engaged.state,
+          envelope(
+            .itemDeadlineReached(try requireToken(engaged.state.itemOperation)),
+            source: .idleClock, id: 5, now: 5))))
+    try #require(advancing.state.phase == .quiescing)
+    let stopping = try #require(
+      handled(ExhibitionMediator.reduce(advancing.state, envelope(.stopExhibition, id: 6, now: 6)))
+    )
+    let stopped = try #require(
+      handled(
+        ExhibitionMediator.reduce(
+          stopping.state,
+          envelope(
+            .surfaceReleased(try requireToken(stopping.state.releaseOperation)),
+            source: .webSurface, id: 7, now: 7))))
+    try #require(stopped.state.phase == .inactive)
+    let restarted = try readyExhibition(profile: profile, from: stopped.state)
+    let visitor = try #require(
+      handled(ExhibitionMediator.reduce(restarted, envelope(.visitorActivity, id: 8, now: 20))))
+    #expect(visitor.effects.map(\.kind) == [.scheduleIdle(deadline: 140)])
+  }
+
   @Test func resetWaitsForReleaseAndAcceptsItsOldGenerationToken() throws {
     let ready = try readyExhibition(profile: fixtureProfile())
     let reset = try #require(

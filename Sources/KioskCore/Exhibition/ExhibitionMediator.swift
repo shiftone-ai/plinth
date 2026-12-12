@@ -36,6 +36,8 @@ public enum ExhibitionMediator {
       next.currentItemIndex = 0
       next.lap = 0
       next.failedItems = []
+      next.idleOperation = nil
+      next.idleDeadline = nil
       next.generation += 1
       next.phase = .preparing
       next.resetMode = profile.resetMode
