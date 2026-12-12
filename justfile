@@ -47,16 +47,18 @@ check-artifact path:
     python3 scripts/check-artifact.py {{ quote(path) }}
 
 # macOSの `swift build` はiOS専用のコードを含まない．生成済みのXcode projectがあれば作り直さずに使う．
-# iOSアプリを署名せずにDebugとReleaseでビルドする
-build-ios:
+# iOSアプリを署名せずにビルドする．構成を省くとDebugとReleaseの両方をビルドする
+build-ios configurations="Debug Release":
     test -d Plinth.xcodeproj || python3 scripts/create-xcode-project.py
-    for configuration in Debug Release; do \
+    for configuration in {{ configurations }}; do \
         xcodebuild -quiet -project Plinth.xcodeproj -scheme PlinthMobile \
             -destination 'generic/platform=iOS' -configuration "$configuration" \
             -derivedDataPath .build/ios-check CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build; \
     done
-    test "$(plutil -extract PlinthCloudKitEntitled raw -o - .build/ios-check/Build/Products/Release-iphoneos/PlinthMobile.app/Info.plist)" = YES
+    if [[ " {{ configurations }} " == *" Release "* ]]; then \
+        test "$(plutil -extract PlinthCloudKitEntitled raw -o - .build/ios-check/Build/Products/Release-iphoneos/PlinthMobile.app/Info.plist)" = YES; \
+    fi
 
 # 実WebKit・Keychain・保存・時計を結合するNative試験も含めて実行する
 test-native:

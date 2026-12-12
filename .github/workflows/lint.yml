@@ -1,0 +1,45 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    # commit前hookのswift-formatはXcodeのものを使う．
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # gitleaksでcommit済みの履歴全体を調べる．
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: devenv
+      # flakeを評価すると約90秒かかるため，ビルド済みのdevenvをstore pathで取得する．
+      # 版を上げるときは `nix eval --raw github:cachix/devenv/<tag>#packages.aarch64-darwin.default.outPath` で取り直す．
+      - name: Install devenv
+        env:
+          DEVENV: /nix/store/kaxp0ycbmay6wypy1fqly1c35dvf0ly8-devenv-wrapped-2.4.0
+        run: |
+          nix-store --realise "$DEVENV"
+          echo "$DEVENV/bin" >> "$GITHUB_PATH"
+      - name: Show toolchain
+        run: devenv --version
+      - name: Check public content
+        run: python3 scripts/check-public-content.py
+      - name: Run commit hooks on all files
+        run: devenv tasks run devenv:git-hooks:run
+      # commit前hookのgitleaksはstageした変更だけを見るため，CIでは履歴を調べる．
+      - name: Scan secrets
+        run: devenv shell -- just secrets
