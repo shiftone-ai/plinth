@@ -29,6 +29,29 @@ struct CameraAndMicrophoneTests {
     #expect(result.effects.isEmpty)
   }
 
+  @Test(arguments: [
+    (NavigationPolicy.Mode.denylist, "https://start.example", "https://start.example/home", true),
+    (.denylist, "https://elsewhere.example", "https://start.example/home", false),
+    (.allowlist, "http://start.example", "http://start.example/home", false),
+    (.denylist, "http://start.example", "http://start.example/home", false),
+  ])
+  func onlyTheItemsOwnOrAnAllowedHTTPSOriginReceivesCameraAndMicrophone(
+    mode: NavigationPolicy.Mode, origin: String, startURL: String, granted: Bool
+  ) throws {
+    var profile = try fixtureProfile(startURL: startURL)
+    profile.navigation = NavigationPolicy(
+      mode: mode, rules: profile.navigation.rules, allowsHTTP: true)
+    profile.allowsCameraAndMicrophone = true
+    let state = try readyExhibition(profile: profile)
+    let request = MediaCaptureRequest(origin: origin, frameOrigin: origin, systemAuthorized: true)
+    let result = handled(
+      ExhibitionMediator.reduce(
+        state,
+        envelope(.mediaCaptureRequested(request, generation: state.generation), source: .webSurface)
+      ))
+    #expect((result?.reply == .accepted) == granted)
+  }
+
   @Test func htmlDocumentsAndReplacedPagesNeverReceiveCameraOrMicrophone() throws {
     var profile = try fixtureProfile()
     profile.allowsCameraAndMicrophone = true
