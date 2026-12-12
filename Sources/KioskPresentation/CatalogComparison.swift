@@ -96,6 +96,17 @@ enum CatalogComparison {
     return values
   }
 
+  static func devicePermissionDifferences(current: KioskProfile, selected: KioskProfile)
+    -> [CatalogDifference]
+  {
+    var values: [CatalogDifference] = []
+    append(
+      &values, "Allow camera and microphone", current.allowsCameraAndMicrophone,
+      selected.allowsCameraAndMicrophone
+    ) { .localized($0 ? "On" : "Off") }
+    return values
+  }
+
   private static func append<Value: Equatable>(
     _ values: inout [CatalogDifference], _ label: String, _ old: Value?, _ new: Value,
     display: (Value) -> CatalogDisplayValue

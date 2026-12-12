@@ -74,6 +74,24 @@ struct ExhibitionProfileTests {
     #expect(snapshot.items == first.items)
   }
 
+  @Test func cameraAndMicrophoneStayOffUntilAnAdministratorTurnsThemOn() throws {
+    var json = try #require(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(profile())) as? [String: Any])
+    json.removeValue(forKey: "allowsCameraAndMicrophone")
+    let saved = try JSONDecoder().decode(
+      KioskProfile.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(saved.allowsCameraAndMicrophone == false)
+    var draft = ProfileDraft(profile: saved)
+    #expect(draft.apply(.allowsCameraAndMicrophone(true)) == true)
+    let local = try #require(draft.validatedProfile)
+    let reloaded = try JSONDecoder().decode(KioskProfile.self, from: JSONEncoder().encode(local))
+    #expect(reloaded.allowsCameraAndMicrophone)
+    var remote = RemoteEditingState(targetID: UUID(), baseProfile: saved)
+    #expect(remote.draft.apply(.allowsCameraAndMicrophone(true)) == true)
+    #expect(remote.hasChanges)
+    #expect(remote.patch.apply(to: saved)?.allowsCameraAndMicrophone == true)
+  }
+
   @Test(arguments: ["unknownSchema", "missingItems", "nullItems", "missingIdentity", "unknownKind"])
   func brokenNewProfilesNeverFallBackToTheOldURL(_ corruption: String) throws {
     var json = try #require(

@@ -97,6 +97,11 @@ public struct SettingsProps: Equatable, Sendable {
   public let webServerURL: String?
   public let webServerFailure: WebServerFailure?
   public let licenseSheetPresented: Bool
+  public let cameraAndMicrophoneStatus: CameraAndMicrophoneStatus?
+}
+
+public enum CameraAndMicrophoneStatus: Equatable, Sendable {
+  case waiting, allowed, denied
 }
 
 public enum CatalogDisplayValue: Equatable, Sendable {

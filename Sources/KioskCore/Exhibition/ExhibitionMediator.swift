@@ -28,6 +28,10 @@ public enum ExhibitionMediator {
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
       guard generation == state.generation else { return .reject(state, .staleOperation) }
       return .reject(state, .unsupportedWindow)
+    case .mediaCaptureRequested(let request, let generation):
+      guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
+      guard generation == state.generation else { return .reject(state, .staleOperation) }
+      return .handled(.init(state, reply: mediaCaptureReply(state, request)))
     case .activateExhibition(let profile):
       guard envelope.source == .root else { return .reject(state, .wrongSource) }
       guard state.phase == .inactive else { return .reject(state, .invalidState) }

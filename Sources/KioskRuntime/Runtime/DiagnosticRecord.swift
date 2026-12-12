@@ -33,7 +33,7 @@ public nonisolated struct DiagnosticRecord: Equatable, Sendable {
       .clearPasscode, .cancelAuthentication,
       .authenticationVerified:
       kind = .authentication
-    case .navigationRequested, .webCapabilityRequested: kind = .navigation
+    case .navigationRequested, .webCapabilityRequested, .mediaCaptureRequested: kind = .navigation
     case .webCommitted, .webNavigationBegan, .webFinished, .webFailed, .webProcessTerminated,
       .surfaceCreated,
       .surfaceReleased:

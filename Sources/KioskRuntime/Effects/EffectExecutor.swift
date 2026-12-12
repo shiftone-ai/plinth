@@ -34,7 +34,7 @@ public final class EffectExecutor: EffectExecuting {
     case .readSharedURL, .stageSharedURL, .removeSharedURL:
       source = .sharedURLInbox
     case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
-      .captureExternalPointer, .openInformationPage:
+      .captureExternalPointer, .openInformationPage, .requestMediaCaptureAccess:
       source = .platform
     case .releaseExternalPointer, .confineNativePointer: return
     case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:

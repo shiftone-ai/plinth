@@ -49,6 +49,12 @@ extension PresentationPort {
 }
 
 @MainActor
+public protocol MediaCaptureAccessPort: AnyObject {
+  func requestAccess() async -> MediaCaptureAccess
+  func allows(camera: Bool, microphone: Bool) -> Bool
+}
+
+@MainActor
 public protocol DisplayReadingPort: AnyObject {
   var count: Int { get }
   var exhibitionFrame: CGRect? { get }

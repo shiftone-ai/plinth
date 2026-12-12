@@ -27,6 +27,10 @@
     </dict>
   </dict></array>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSCameraUsageDescription</key>
+  <string>Exhibition web pages use the camera when an administrator allows camera and microphone.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Exhibition web pages use the microphone when an administrator allows camera and microphone.</string>
   <key>NSAppTransportSecurity</key><dict>
     <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
   </dict>

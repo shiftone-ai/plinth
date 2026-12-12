@@ -326,6 +326,11 @@ struct WebAdministrationEditingHTTPTests {
       method: "POST", headers: authorization,
       body: #"{"field":"macDisplayID","value":"screen-1"}"#)
     #expect(selectedOutput.status == 200)
+    let camera = try await request(
+      base.appendingPathComponent("/api/draft/edit"),
+      method: "POST", headers: authorization,
+      body: #"{"field":"allowsCameraAndMicrophone","value":true}"#)
+    #expect(camera.status == 200)
     let saving = try await request(
       base.appendingPathComponent("/api/draft/save"),
       method: "POST", headers: authorization, body: "{}")
@@ -346,6 +351,10 @@ struct WebAdministrationEditingHTTPTests {
       fixture.runtime.snapshot.root.savedProfile?.startURL
         == "https://example.com/next")
     #expect(fixture.runtime.snapshot.root.savedProfile?.macOutput?.displayID == "screen-1")
+    #expect(fixture.runtime.snapshot.root.savedProfile?.allowsCameraAndMicrophone == true)
+    let access = try #require(fixture.port.effects.last)
+    #expect(access.kind == .requestMediaCaptureAccess)
+    fixture.port.deliver(.mediaCaptureAccessResolved(access.token, .allowed), source: .platform)
     #expect(
       fixture.runtime.snapshot.administration.draft?.profile.startURL
         == "https://example.com/next")

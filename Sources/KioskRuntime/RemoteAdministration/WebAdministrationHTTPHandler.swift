@@ -297,6 +297,8 @@ private struct WebDraftEditInput: Decodable {
     case "allowsHTTP": edit = .allowsHTTP(try values.decode(Bool.self, forKey: .value))
     case "allowsScroll": edit = .allowsScroll(try values.decode(Bool.self, forKey: .value))
     case "allowsDrag": edit = .allowsDrag(try values.decode(Bool.self, forKey: .value))
+    case "allowsCameraAndMicrophone":
+      edit = .allowsCameraAndMicrophone(try values.decode(Bool.self, forKey: .value))
     case "idleTimeoutText":
       edit = .idleTimeoutText(
         try values.decode(

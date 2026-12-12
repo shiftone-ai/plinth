@@ -404,7 +404,7 @@ WebKitの新規WebView生成要求も，ExhibitionMediatorへ裁定を求める�
 
 許可された通常のGETリンクは，同じWebViewで開くEffectへ変換する．空のwindow.open，window.openerに依存するフロー，新規ウィンドウへのPOST等は，無理にGETへ変換せず拒否する．これらに依存するOAuthやサイト動作は互換性対象外とする．
 
-外部アプリ起動，ファイルダウンロード，ファイル選択，権限要求は初版で拒否する．JavaScriptのalert／confirm／promptはOS標準モーダルを直接開かず，型に応じた閉じる・否定・取消の応答で解決する．これらを使うコンテンツの互換性は受け入れ試験で確認する．
+外部アプリ起動，ファイルダウンロード，ファイル選択，権限要求は初版で拒否する．Macのカメラとマイクは，管理者が有効にした場合に [Macの展示出力](mac-output.md#カメラとマイク) の条件で許可する．JavaScriptのalert／confirm／promptはOS標準モーダルを直接開かず，型に応じた閉じる・否定・取消の応答で解決する．これらを使うコンテンツの互換性は受け入れ試験で確認する．
 
 file，mailto等の外部・非Web schemeへ渡さない．独自の管理用JavaScriptブリッジを任意サイトへ公開しない．
 

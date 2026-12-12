@@ -29,6 +29,16 @@ OS Presentationの切り替えでも画面変更通知が届くため，画面ID
 
 前面へ戻す処理は `NSApplication.activate(ignoringOtherApps:)` を使う．macOS 14以降の協調的なアクティベーションで，この要求がどの場面で通るかは実機で確認する．
 
+## カメラとマイク
+
+「カメラとマイクを許可」は端末ごとの設定で，初期値はオフとする．Webページへ提供する条件は [ドメインの入力と拒否時の動作](navigation-input.md) に従う．
+
+macOSの許可確認は管理画面だけで行う．設定をオンにして保存したときと，設定がオンのまま管理画面へ遷移したときに，Rootが確認のEffectを発行する．AVFoundation Adapterはカメラとマイクの順に許可を求め，両方の結果をRootへ返す．macOSが応答するまで展示を開始できない．管理画面には許可・拒否・応答待ちを表示し，拒否された場合は「プライバシーとセキュリティ」の設定画面を表示するボタンを配置する．
+
+展示中のWebKitの要求には，macOSで許可済みかどうかを確認してから応答する．未許可の場合は拒否するため，展示中にmacOSの確認画面は表示されない．ほかの端末とWebからの管理でも設定を変更できる．その場合の許可確認は，展示用Macの管理画面で行う．
+
+`Info.plist` にカメラとマイクの使用目的を記載し，4言語の文言を `Resources/Mac/*.lproj/InfoPlist.strings` に配置する．Developer ID版とApp Store版のentitlementsには `com.apple.security.device.camera` と `com.apple.security.device.audio-input` を含める．
+
 ## 展示中の通知
 
 AppKitのPresentation設定はDock・メニューバー・アプリ切替を制御する．通知を止める設定は含まれない．展示用Macでは，macOSの集中モードで通知を抑える．Plinthを開いたときに有効になるアプリ別のスケジュールを設定できる．この方式では管理画面を開いている間も集中モードが続き，Plinthを閉じるか別のアプリへ切り替えると解除される．許可する人・アプリ，通話，時間指定通知の設定を展示用途に合わせて確認する．[Appleの集中モード設定](https://support.apple.com/en-ie/guide/mac-help/mchl613dc43f/mac)

@@ -221,6 +221,7 @@ public final class RootRuntime {
         || store.administration.webVerification == effect.token
     case .configurePasscode: store.root.credentialOperation == effect.token
     case .readBiometricStatus: store.root.biometricStatusOperation == effect.token
+    case .requestMediaCaptureAccess: store.root.mediaCaptureAccessOperation == effect.token
     case .changeBiometricUnlock: store.root.biometricOperation == effect.token
     case .performBiometricUnlock: store.root.biometricUnlockOperation == effect.token
     case .cancelOperation: true

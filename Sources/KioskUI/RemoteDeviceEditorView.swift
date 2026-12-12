@@ -174,6 +174,11 @@ struct RemoteDeviceEditorView: View {
             isOn: Binding(
               get: { editing.draft.profile.interaction.allowsDrag },
               set: { send(.remoteEditDraft(.allowsDrag($0))) }))
+          if props.selectedSnapshot?.macDisplays != nil {
+            RemoteCameraAndMicrophoneToggle(
+              allowed: editing.draft.profile.allowsCameraAndMicrophone,
+              send: { send(.remoteEditDraft(.allowsCameraAndMicrophone($0))) })
+          }
           TextField(
             L10n.string("Seconds until idle return", locale: locale),
             text: Binding(

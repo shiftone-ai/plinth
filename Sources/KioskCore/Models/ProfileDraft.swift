@@ -68,6 +68,7 @@ public struct ProfileDraft: Equatable, Encodable, Sendable {
     case .webAdministrationEnabled(let value): profile.webAdministrationEnabled = value
     case .allowsScroll(let value): profile.interaction.allowsScroll = value
     case .allowsDrag(let value): profile.interaction.allowsDrag = value
+    case .allowsCameraAndMicrophone(let value): profile.allowsCameraAndMicrophone = value
     case .idleTimeoutText(let value): idleTimeoutText = value
     case .resetMode(let value): profile.resetMode = value
     case .exhibitionDestination(let value): profile.exhibitionDestination = value
@@ -152,6 +153,7 @@ public enum ProfileDraftEdit: Equatable, Sendable {
   case webAdministrationEnabled(Bool)
   case allowsScroll(Bool)
   case allowsDrag(Bool)
+  case allowsCameraAndMicrophone(Bool)
   case idleTimeoutText(String)
   case resetMode(ResetMode)
   case exhibitionDestination(ExhibitionDestination?)

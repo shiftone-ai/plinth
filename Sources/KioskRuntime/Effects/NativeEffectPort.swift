@@ -31,6 +31,7 @@ public final class NativeEffectPort: EffectPort {
   private let displays: any DisplayReadingPort
   private let webServer: (any WebAdministrationServerPort)?
   private let displayModePreparationTimeout: Duration
+  private let mediaCaptureAccess: (any MediaCaptureAccessPort)?
   public init(
     web: any WebSurfacePort, presentation: any PresentationPort, repository: ProfileRepository,
     credentials: CredentialStore, biometrics: any BiometricCredentialPort, clock: any ClockPort,
@@ -40,7 +41,8 @@ public final class NativeEffectPort: EffectPort {
     catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
     displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil,
-    sharedURLInbox: SharedURLInbox? = nil, watchPhone: (any WatchPhonePort)? = nil
+    sharedURLInbox: SharedURLInbox? = nil, watchPhone: (any WatchPhonePort)? = nil,
+    mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil
   ) {
     self.web = web
     self.watchPhone = watchPhone
@@ -59,6 +61,7 @@ public final class NativeEffectPort: EffectPort {
     self.displays = displays
     self.webServer = webServer
     self.displayModePreparationTimeout = displayModePreparationTimeout
+    self.mediaCaptureAccess = mediaCaptureAccess
   }
 
   public func events(for effect: Effect) async -> AsyncStream<Event> {
@@ -210,6 +213,9 @@ public final class NativeEffectPort: EffectPort {
       } catch { return .credentialConfigured(effect.token, succeeded: false) }
     case .readBiometricStatus:
       return .biometricStatusRead(effect.token, biometrics.status())
+    case .requestMediaCaptureAccess:
+      return .mediaCaptureAccessResolved(
+        effect.token, await mediaCaptureAccess?.requestAccess() ?? .denied)
     case .changeBiometricUnlock(let enabled):
       let (status, outcome) = await biometrics.changeEnabled(enabled, token: effect.token)
       return .biometricChangeCompleted(effect.token, status, outcome)
@@ -413,23 +419,6 @@ public final class NativeEffectPort: EffectPort {
       } catch { return .catalogImportFailed(effect.token) }
     default: return nil
     }
-  }
-
-  private func openInformationPage(_ page: InformationPage, locale: String) async {
-    let language = L10n.languageCode(for: Locale(identifier: locale))
-    let name = page == .privacy ? "privacy" : "support"
-    var address = "https://shiftone-ai.github.io/plinth/\(language)/\(name).html"
-    #if DEBUG
-      if let testAddress = ProcessInfo.processInfo.environment["PLINTH_TEST_INFORMATION_PAGE_URL"] {
-        address = testAddress
-      }
-    #endif
-    guard !Task.isCancelled, let url = URL(string: address) else { return }
-    #if os(macOS)
-      _ = NSWorkspace.shared.open(url)
-    #else
-      _ = await UIApplication.shared.open(url)
-    #endif
   }
 
   public nonisolated static func timerInterval(until deadline: Double, now: Double) -> Double {
