@@ -92,11 +92,11 @@ just test    # 警告をエラーとしてビルドし，テストを実行す�
 just check   # lint・secrets・testを続けて実行する
 ```
 
-`just test` は `swift build` と `swift test` を `-Xswiftc -warnings-as-errors` 付きで実行し，`scripts/test_*.py` も実行する．`just test-native` はNative結合試験を含め，`just coverage` はファイル別の行カバレッジを表示する．iOS専用のコードは `#if os(iOS)` で囲まれ，macOSの `swift build` では検査されないため，`just build-ios` でDebugとReleaseを署名せずにビルドする．
+`just test` は `swift build` と `swift test` を `-Xswiftc -warnings-as-errors` 付きで実行し，`scripts/test_*.py` も実行する．`just test-native` はNative結合試験を含め，`just coverage` はファイル別の行カバレッジを表示する．iOS専用のコードは `#if os(iOS)` で囲まれ，macOSの `swift build` では検査されないため，`just build-ios` でDebugとReleaseを署名せずにビルドする．`just build-ios Release` のように構成を指定すると，その構成だけをビルドする．
 
 SwiftのtoolchainとSDK，swift-formatはXcodeのものを使う．nixpkgsのapple-sdkとC compilerは開発シェルに入れない．SwiftLint・ruff・shfmt・nixfmt・gitleaks・justの版は `devenv.nix` と `devenv.lock` で固定する．
 
-開発シェルに入るとgit hookが入る．commit前は変更したファイルを整形・検査し，stageした変更から秘密情報を探す．push前は `just test` を実行する．push前の検査は作業ツリーをビルドするため，commitしていない変更も結果に含まれる．GitHub Actionsは `xcode-27` runnerで `devenv test`，Web管理画面のWebKit試験，`just secrets` を実行し，Nixを使わない `just build-ios` を別のjobで並べて実行する．
+開発シェルに入るとgit hookが入る．commit前は変更したファイルを整形・検査し，stageした変更から秘密情報を探す．push前は `just test` を実行する．push前の検査は作業ツリーをビルドするため，commitしていない変更も結果に含まれる．GitHub Actionsは `xcode-27` runnerで次のjobを並べて実行する．Lint workflowはdevenvで全ファイルにcommit前hookを実行し，`just secrets` で履歴を調べる．CI workflowはNixを使わずに，`just test` とWeb管理画面のWebKit試験，`just build-ios` のDebugとRelease，PRではMacの掲載画面のUI試験を別々のjobで実行する．`docs/` とMarkdownなどの文書だけを変えたPRではCI workflowを実行しない．
 
 git hookは全worktreeで共有され，最後に開発シェルへ入ったworktreeの設定を指す．そのworktreeを削除するとcommitとpushが失敗するため，残っているworktreeで開発シェルに入り直す．
 

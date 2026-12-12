@@ -3,7 +3,17 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".agents/**"
+      - ".claude/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".agents/**"
+      - ".claude/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,46 +22,10 @@ concurrency:
 permissions:
   contents: read
 
+# 整形・静的検査・秘密情報の検査はlint.ymlがdevenvで行う．このworkflowのjobはNixを使わない．
 jobs:
-  check:
+  test:
     # Package.swiftのswift-tools-version 6.4はXcode 27のSwiftを要する．
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # gitleaksでcommit済みの履歴全体を調べる．
-          fetch-depth: 0
-      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
-      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
-        with:
-          name: devenv
-      # flakeを評価すると約90秒かかるため，ビルド済みのdevenvをstore pathで取得する．
-      # 版を上げるときは `nix eval --raw github:cachix/devenv/<tag>#packages.aarch64-darwin.default.outPath` で取り直す．
-      - name: Install devenv
-        env:
-          DEVENV: /nix/store/kaxp0ycbmay6wypy1fqly1c35dvf0ly8-devenv-wrapped-2.4.0
-        run: |
-          nix-store --realise "$DEVENV"
-          echo "$DEVENV/bin" >> "$GITHUB_PATH"
-      - name: Show toolchain
-        run: |
-          devenv --version
-          xcodebuild -version
-          swift --version
-      - name: Check public content
-        run: python3 scripts/check-public-content.py
-      # 全ファイルにcommit前hookを実行してから，devenv.nixのenterTestでビルドとテストを行う．
-      - name: Lint and test
-        run: devenv test
-      - name: Web administration page interactions
-        run: devenv shell -- env PLINTH_NATIVE_TESTS=1 swift test --filter WebAdministrationPageInteractionTests -Xswiftc -warnings-as-errors
-      # commit前hookのgitleaksはstageした変更だけを見るため，CIでは履歴を調べる．
-      - name: Scan secrets
-        run: devenv shell -- just secrets
-
-  # iOSのビルドはNixを使わないため，devenvを用意せずcheckと並べて動かす．
-  build-ios:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -60,8 +34,34 @@ jobs:
       - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
         with:
           tool: just@1.58.0
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          python3 --version
+      - name: Build and test
+        run: just test
+      - name: Web administration page interactions
+        env:
+          PLINTH_NATIVE_TESTS: "1"
+        run: swift test --filter WebAdministrationPageInteractionTests -Xswiftc -warnings-as-errors
+
+  build-ios:
+    name: build-ios (${{ matrix.configuration }})
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
+        with:
+          tool: just@1.58.0
       - name: Build iOS app
-        run: just build-ios
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: just build-ios "$CONFIGURATION"
 
   mac-store-ui:
     if: github.event_name == 'pull_request'
