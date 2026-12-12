@@ -10,6 +10,7 @@ public nonisolated struct DiagnosticRecord: Equatable, Sendable {
   public let handler: NodeID?
   public let rejection: RejectionReason?
   public let mode: AppMode
+  public let stopReason: ExhibitionStopReason?
   public let phase: ExhibitionPhase
   public let generation: UInt64
   public let operationID: UInt64?
@@ -55,6 +56,7 @@ public nonisolated struct DiagnosticRecord: Equatable, Sendable {
       rejection = nil
     }
     mode = snapshot.root.mode
+    stopReason = snapshot.root.mode == .safeHold ? snapshot.root.exhibitionStopReason : nil
     phase = snapshot.exhibition.phase
     generation = snapshot.exhibition.generation
     operationID = snapshot.exhibition.operation?.operationID

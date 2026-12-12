@@ -165,7 +165,7 @@ public enum Presenters {
       showsUnlock: state.mode == .unlocking,
       exhibitionDestination: state.activeProfile?.exhibitionDestination ?? .device,
       externalInputMode: state.activeProfile?.externalInputMode ?? .legacy,
-      externalControlStopReason: state.externalControlStopReason,
+      exhibitionStopReason: state.exhibitionStopReason,
       administrationAvailable: state.mobileDisplays?.deviceAvailable ?? true,
       externalDisplayOnly: state.mobileDisplays?.externalDisplayOnly == true,
       externalDisplayRotation: state.activeProfile?.exhibitionDestination == .externalDisplay

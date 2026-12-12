@@ -124,7 +124,7 @@ struct ShortcutResetTests {
     defer { fixture.runtime.stop() }
     try fixture.startExhibiting(resetMode: .retainWebsiteData)
     let runtime = fixture.runtime
-    runtime.send(.applicationDeactivated, from: .platform)
+    loseForegroundRepeatedly(runtime)
     let release = try #require(runtime.snapshot.exhibition.releaseOperation)
     if releaseBeforeRequest { fixture.port.deliver(.surfaceReleased(release), source: .webSurface) }
     runtime.send(.applicationActivated, from: .platform)
@@ -149,14 +149,20 @@ struct ShortcutResetTests {
     #expect(!runtime.snapshot.root.administratorSession)
   }
 
-  @Test func sleepCancelsTheShortcutResumeAfterAnApplicationSwitch() throws {
+  @Test func sleepCancelsTheShortcutResumeAfterRepeatedForegroundLoss() throws {
     let fixture = RuntimeFixture()
     defer { fixture.runtime.stop() }
     try fixture.startExhibiting()
     let runtime = fixture.runtime
-    runtime.send(.applicationDeactivated, from: .platform)
+    loseForegroundRepeatedly(runtime)
     runtime.send(.systemWillSleep, from: .platform)
     #expect(
       runtime.send(.shortcutResetRequested, from: .platform).reply == .rejected(.invalidState))
+  }
+
+  private func loseForegroundRepeatedly(_ runtime: RootRuntime) {
+    for _ in 1...ForegroundRecovery.lossLimit {
+      runtime.send(.applicationDeactivated, from: .platform)
+    }
   }
 }

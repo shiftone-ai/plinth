@@ -7,7 +7,7 @@ public struct RootProps: Equatable, Sendable {
   public let showsUnlock: Bool
   public let exhibitionDestination: ExhibitionDestination
   public let externalInputMode: ExternalInputMode
-  public let externalControlStopReason: ExternalControlStopReason?
+  public let exhibitionStopReason: ExhibitionStopReason?
   public let administrationAvailable: Bool
   public let externalDisplayOnly: Bool
   public let externalDisplayRotation: ExternalDisplayRotation

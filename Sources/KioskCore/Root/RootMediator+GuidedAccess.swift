@@ -12,7 +12,7 @@ extension RootMediator {
       profile.externalInputMode == .deviceTrackpad,
       [.enteringKiosk, .exhibiting, .unlocking].contains(state.mode)
     {
-      next.externalControlStopReason = .guidedAccessEnded
+      next.exhibitionStopReason = .guidedAccessEnded
       return hold(next, token: envelope.token(owner: .root, epoch: state.epoch))
     }
     return .handled(.init(next))

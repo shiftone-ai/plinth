@@ -147,6 +147,9 @@ public final class NativeEffectPort: EffectPort {
     case .releasePresentation:
       presentation.release()
       return .presentationReleased(effect.token)
+    case .reactivateApplication:
+      presentation.reactivate()
+      return nil
     case .createSurface(let mode, let interaction):
       media?.releaseSurface()
       web.create(effect.token, mode: mode, interaction: interaction)

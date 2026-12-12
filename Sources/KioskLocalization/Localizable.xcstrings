@@ -10553,6 +10553,36 @@
           }
         }
       }
+    },
+    "Another app repeatedly came to the front": {
+      "comment": "Reason the Mac exhibition stopped after other apps kept taking the foreground.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリが繰り返し前面に表示されました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app repeatedly came to the front"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱이 반복해서 앞에 표시되었습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他应用反复显示在最前面"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

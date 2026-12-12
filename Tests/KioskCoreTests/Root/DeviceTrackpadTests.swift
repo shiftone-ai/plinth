@@ -100,7 +100,7 @@ struct DeviceTrackpadTests {
         RootMediator.reduce(
           state, envelope(.guidedAccessStatusChanged(false), source: .platform))))
     #expect(held.state.mode == .safeHold)
-    #expect(held.state.externalControlStopReason == .guidedAccessEnded)
+    #expect(held.state.exhibitionStopReason == .guidedAccessEnded)
     #expect(held.state.externalPointer == nil)
     #expect(held.childControls.contains(.init(.exhibition, .stopExhibition)))
     #expect(try input(held.state, .tap).reply == .rejected(.invalidState))
@@ -121,7 +121,7 @@ struct DeviceTrackpadTests {
           envelope(.externalWebControlDeliveryFailed(operation), source: .webSurface),
           context: .init(webAvailable: true, webGeneration: 4))))
     #expect(failed.state.mode == .safeHold)
-    #expect(failed.state.externalControlStopReason == .inputDeliveryFailed)
+    #expect(failed.state.exhibitionStopReason == .inputDeliveryFailed)
     #expect(failed.childControls.contains(.init(.exhibition, .stopExhibition)))
   }
 

@@ -153,17 +153,7 @@ public enum RootMediator {
           ]))
 
     case .applicationDeactivated:
-      guard envelope.source == .platform else { return .reject(state, .wrongSource) }
-      var next = state
-      if state.mobileDisplays != nil { next.mobileForeground = false }
-      let interruptedExhibition =
-        !state.administratorSession
-        && (state.mode == .exhibiting || state.mode == .enteringKiosk
-          || state.foregroundResume != .none)
-      return hold(
-        next, token: token,
-        resumeOnActivation: state.mobileDisplays != nil && interruptedExhibition,
-        resumeFromShortcut: interruptedExhibition)
+      return applicationDeactivated(state, envelope, token: token)
 
     case .systemWillSleep:
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
@@ -517,7 +507,8 @@ public enum RootMediator {
     next.pointerCaptureFailed = false
     next.foregroundResume = .none
     next.activeProfile = profile
-    next.externalControlStopReason = nil
+    next.exhibitionStopReason = nil
+    next.foregroundLosses = []
     next.externalPointer = nil
     next.presentationOperation = token
     next.presentationAcquisition = token

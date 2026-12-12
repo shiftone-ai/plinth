@@ -147,6 +147,9 @@ public final class RootRuntime {
       store.root.presentationAcquired
         && [.enteringKiosk, .exhibiting, .unlocking].contains(store.root.mode)
     case .applyPresentation, .releasePresentation: store.root.presentationOperation == effect.token
+    case .reactivateApplication:
+      store.root.epoch == effect.token.ownerEpoch
+        && [.enteringKiosk, .exhibiting].contains(store.root.mode)
     case .saveProfile, .recoverProfile: store.root.saveOperation == effect.token
     case .loadRemoteConfiguration: store.root.remote.loadOperation == effect.token
     case .checkRemoteAccount: store.root.remote.accountOperation == effect.token
