@@ -183,6 +183,7 @@ struct CatalogEntryDetail: View {
     switch value {
     case .text(let text): Text(verbatim: text)
     case .localized(let key): Text(L10n.string(key, locale: locale))
+    case .items(let items): ExhibitionItemsSummary(items: items)
     case .absent: Text(verbatim: "—")
     }
   }

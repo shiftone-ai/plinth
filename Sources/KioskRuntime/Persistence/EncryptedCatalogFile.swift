@@ -155,11 +155,13 @@ nonisolated public enum EncryptedCatalogFile {
         hasKeys(
           snapshot,
           required: [
-            "startURL", "navigation", "interaction", "idleTimeout", "resetMode", "recovery",
+            "navigation", "interaction", "idleTimeout", "resetMode", "recovery",
           ],
           optional: [
-            "exhibitionDestination", "macOutput", "externalDisplayMode", "externalDisplayRotation",
+            "exhibitionDestination", "externalInputMode", "macOutput", "externalDisplayMode",
+            "externalDisplayRotation", "items", "startURL",
           ]),
+        (snapshot["items"] != nil) != (snapshot["startURL"] != nil),
         let navigation = snapshot["navigation"] as? [String: Any],
         hasKeys(navigation, required: ["mode", "rules", "allowsHTTP"]),
         let rules = navigation["rules"] as? [Any],
@@ -168,6 +170,16 @@ nonisolated public enum EncryptedCatalogFile {
         let recovery = snapshot["recovery"] as? [String: Any],
         hasKeys(recovery, required: ["maximumAttempts", "delay"])
       else { return false }
+      if let sequence = snapshot["items"] {
+        guard let sequence = sequence as? [[String: Any]],
+          sequence.allSatisfy({ item in
+            guard hasKeys(item, required: ["id", "kind", "content", "advance"]),
+              let advance = item["advance"] as? [String: Any]
+            else { return false }
+            return hasKeys(advance, required: ["kind"], optional: ["seconds"])
+          })
+        else { return false }
+      }
       guard
         rules.allSatisfy({ rule in
           guard let rule = rule as? [String: Any],

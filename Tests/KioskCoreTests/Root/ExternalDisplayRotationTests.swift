@@ -3,6 +3,19 @@ import KioskCore
 import Testing
 
 struct ExternalDisplayRotationTests {
+  @Test func visualTrackpadMovementFollowsRotatedWeb() {
+    let right = ExternalDisplayRotation.clockwise.contentDelta(dx: 40, dy: 0)
+    #expect(right.dx == 0 && right.dy == -40)
+    let down = ExternalDisplayRotation.clockwise.contentDelta(dx: 0, dy: 30)
+    #expect(down.dx == 30 && down.dy == 0)
+    let inverted = ExternalDisplayRotation.upsideDown.contentDelta(dx: 40, dy: 30)
+    #expect(inverted.dx == -40 && inverted.dy == -30)
+    let left = ExternalDisplayRotation.counterclockwise.contentDelta(dx: 40, dy: 0)
+    #expect(left.dx == 0 && left.dy == 40)
+    let standard = ExternalDisplayRotation.standard.contentDelta(dx: 40, dy: 30)
+    #expect(standard.dx == 40 && standard.dy == 30)
+  }
+
   @Test(arguments: ExternalDisplayRotation.allCases)
   func savedRotationReachesExternalPresentation(_ rotation: ExternalDisplayRotation) throws {
     var draft = ProfileDraft(profile: try fixtureProfile())

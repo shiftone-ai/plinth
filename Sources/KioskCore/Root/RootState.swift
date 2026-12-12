@@ -6,7 +6,7 @@ public enum AppMode: String, Codable, Equatable, Sendable {
 }
 
 public enum ForegroundResumeState: Equatable, Sendable {
-  case none, awaitingActivation, awaitingDisplay, awaitingStop
+  case none, awaitingActivation, awaitingDisplay, awaitingStop, awaitingShortcut
 }
 
 public enum WebExitDestination: Equatable, Sendable {
@@ -25,12 +25,15 @@ public struct RootState: Equatable, Sendable {
   public var biometricEnrollmentChanged = false
   public var bootstrapOperation: OperationToken?
   public var bootstrapReadFailed = false
+  public var cloudEventsObserved = false
   public var unlockTimeoutOperation: OperationToken?
   public var unlockDeadline: Double?
   public var epoch: UInt64 = 1
   public var mode: AppMode = .bootstrapping
   public var savedProfile: KioskProfile?
+  public var sharedURL = SharedURLIntakeState()
   public var remote = RemoteManagementState()
+  public var watchPhone = WatchPhoneState()
   public var profileCorrupt = false
   public var webSession: WebAdministrationSession?
   public var webServerOperation: OperationToken?
@@ -83,6 +86,8 @@ public struct RootState: Equatable, Sendable {
   public var displayCount = 1
   public var mobileDisplays: MobileDisplayAvailability?
   public var mobileForeground = true
+  public var guidedAccessEnabled: Bool?
+  public var externalControlStopReason: ExternalControlStopReason?
   public var macDisplays: [DisplayDescriptor]?
   public var externalSceneOperation: OperationToken?
   public var externalScenePreparationFailed = false
@@ -112,6 +117,14 @@ public struct RootState: Equatable, Sendable {
       return true
     }
     return displayCount > 0 && profile.exhibitionDestination != .externalDisplay
+  }
+
+  public func canRun(_ profile: KioskProfile) -> Bool {
+    guard canPresent(profile) else { return false }
+    guard mobileDisplays != nil, profile.exhibitionDestination == .externalDisplay,
+      profile.externalInputMode == .deviceTrackpad
+    else { return true }
+    return mobileDisplays?.externalDisplayOnly == true && guidedAccessEnabled == true
   }
 
   public func remoteOutputAvailable(_ profile: KioskProfile) -> Bool {
@@ -174,6 +187,11 @@ public struct RootState: Equatable, Sendable {
   public var pendingProfile: KioskProfile?
   public var input = InputState()
   public init() {}
+}
+
+public enum ExternalControlStopReason: Equatable, Sendable {
+  case guidedAccessEnded
+  case inputDeliveryFailed
 }
 
 public enum WebServerFailure: Error, Equatable, Sendable {

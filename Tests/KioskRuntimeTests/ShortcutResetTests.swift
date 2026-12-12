@@ -115,4 +115,48 @@ struct ShortcutResetTests {
     #expect(
       runtime.send(.shortcutResetRequested, from: .platform).reply == .rejected(.invalidState))
   }
+
+  @Test(arguments: [false, true])
+  func macShortcutResumesTheInterruptedExhibitionAfterReleasingItsSurface(
+    releaseBeforeRequest: Bool
+  ) throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    try fixture.startExhibiting(resetMode: .retainWebsiteData)
+    let runtime = fixture.runtime
+    runtime.send(.applicationDeactivated, from: .platform)
+    let release = try #require(runtime.snapshot.exhibition.releaseOperation)
+    if releaseBeforeRequest { fixture.port.deliver(.surfaceReleased(release), source: .webSurface) }
+    runtime.send(.applicationActivated, from: .platform)
+    #expect(runtime.snapshot.root.mode == .safeHold)
+    #expect(runtime.send(.shortcutResetRequested, from: .platform).reply == .accepted)
+    #expect(
+      runtime.send(.shortcutResetRequested, from: .platform).reply == .rejected(.invalidState))
+    if !releaseBeforeRequest {
+      #expect(runtime.snapshot.root.mode == .safeHold)
+      fixture.port.deliver(.surfaceReleased(release), source: .webSurface)
+    }
+    #expect(runtime.snapshot.root.mode == .enteringKiosk)
+    let presentation = try #require(runtime.snapshot.root.presentationOperation)
+    fixture.port.deliver(.presentationApplied(presentation), source: .platform)
+    let create = try #require(runtime.snapshot.exhibition.operation)
+    #expect(fixture.port.effects.last?.kind == .createSurface(.retainWebsiteData))
+    fixture.port.deliver(.surfaceCreated(create), source: .webSurface)
+    #expect(fixture.port.effects.last?.kind == .load("https://example.com/home"))
+    let load = try #require(runtime.snapshot.exhibition.operation)
+    fixture.port.deliver(.webFinished(load), source: .webSurface)
+    #expect(runtime.snapshot.root.mode == .exhibiting)
+    #expect(!runtime.snapshot.root.administratorSession)
+  }
+
+  @Test func sleepCancelsTheShortcutResumeAfterAnApplicationSwitch() throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    try fixture.startExhibiting()
+    let runtime = fixture.runtime
+    runtime.send(.applicationDeactivated, from: .platform)
+    runtime.send(.systemWillSleep, from: .platform)
+    #expect(
+      runtime.send(.shortcutResetRequested, from: .platform).reply == .rejected(.invalidState))
+  }
 }

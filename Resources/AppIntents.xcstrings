@@ -4,28 +4,328 @@
     "Reset Exhibition": {
       "comment": "Name of the Shortcuts action that returns the exhibition to its start page.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Reset Exhibition" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "展示をリセット" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "전시 재설정" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重置展示" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Exhibition"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示をリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전시 재설정"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置展示"
+          }
+        }
       }
     },
     "Exhibition reset started": {
       "comment": "Shortcuts result after the app accepts a reset; the page may still be loading.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Exhibition reset started" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "展示のリセットを開始しました" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "전시 재설정을 시작했습니다" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已开始重置展示" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhibition reset started"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示のリセットを開始しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전시 재설정을 시작했습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开始重置展示"
+          }
+        }
       }
     },
     "Cannot reset exhibition now": {
       "comment": "Shortcuts error when there is no active exhibition or a reset is already running.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Cannot reset exhibition now" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "現在、展示をリセットできません" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "지금은 전시를 재설정할 수 없습니다" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "现在无法重置展示" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot reset exhibition now"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在、展示をリセットできません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 전시를 재설정할 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在无法重置展示"
+          }
+        }
+      }
+    },
+    "Set This URL in Plinth": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set This URL in Plinth"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このURLをPlinthに設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 URL을 Plinth에 설정"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Plinth 中设置此 URL"
+          }
+        }
+      }
+    },
+    "URL": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        }
+      }
+    },
+    "Review the URL in Plinth": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the URL in Plinth"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PlinthでURLを確認してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plinth에서 URL을 확인하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Plinth 中检查 URL"
+          }
+        }
+      }
+    },
+    "No URL was provided": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No URL was provided"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URLが渡されていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전달된 URL이 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未提供 URL"
+          }
+        }
+      }
+    },
+    "Provide one URL at a time": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provide one URL at a time"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URLは1件ずつ渡してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL은 한 번에 하나씩 전달하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请每次提供一个 URL"
+          }
+        }
+      }
+    },
+    "The URL is too long": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The URL is too long"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URLが長すぎます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL이 너무 깁니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL 过长"
+          }
+        }
+      }
+    },
+    "Provide an HTTP or HTTPS URL": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provide an HTTP or HTTPS URL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPまたはHTTPSのURLを渡してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP 또는 HTTPS URL을 전달하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请提供 HTTP 或 HTTPS URL"
+          }
+        }
+      }
+    },
+    "Cannot receive a URL now": {
+      "extractionState": "manual",
+      "comment": "Shortcut action for receiving one URL. It opens review in Plinth and never saves a profile directly.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot receive a URL now"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在はURLを受け取れません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 URL을 받을 수 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前无法接收 URL"
+          }
+        }
       }
     }
   },

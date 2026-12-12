@@ -6,6 +6,7 @@ struct SettingsFooter: View {
   let props: SettingsProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
+  @State private var confirmsDiscard = false
 
   var body: some View {
     HStack {
@@ -21,16 +22,41 @@ struct SettingsFooter: View {
         .foregroundStyle(.red)
       }
       if props.saving { ProgressView().controlSize(.small) }
-      Button(L10n.string("Discard changes", locale: locale)) { send(.discard) }.disabled(
-        props.saving)
-      Button(L10n.string("Save settings", locale: locale)) { send(.save) }.disabled(!props.canSave)
-        .accessibilityIdentifier("save-profile")
-      Button(L10n.string("Start exhibition", locale: locale)) { send(.start) }.disabled(
-        !props.canStart
-      )
-      .buttonStyle(.borderedProminent)
-      .accessibilityIdentifier("start-exhibition")
+      ViewThatFits(in: .horizontal) {
+        actions(confirmDiscard: false).labelStyle(.titleOnly).fixedSize(
+          horizontal: true, vertical: false)
+        actions(confirmDiscard: true).labelStyle(.iconOnly)
+      }
     }
     .padding()
+    .confirmationDialog(
+      L10n.string("Discard changes", locale: locale), isPresented: $confirmsDiscard,
+      titleVisibility: .visible
+    ) {
+      Button(L10n.string("Discard changes", locale: locale), role: .destructive) { send(.discard) }
+        .accessibilityIdentifier("confirm-discard-changes")
+      Button(L10n.string("Cancel", locale: locale), role: .cancel) {}
+    }
+  }
+
+  private func actions(confirmDiscard: Bool) -> some View {
+    HStack {
+      Button(L10n.string("Discard changes", locale: locale), systemImage: "arrow.uturn.backward") {
+        if confirmDiscard { confirmsDiscard = true } else { send(.discard) }
+      }.disabled(props.saving)
+      Button(L10n.string("Save settings", locale: locale), systemImage: "checkmark") {
+        send(.save)
+      }.disabled(!props.canSave)
+        .accessibilityIdentifier("save-profile")
+      Button(L10n.string("Start exhibition", locale: locale), systemImage: "play.fill") {
+        send(.start)
+      }.disabled(!props.canStart)
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("start-exhibition")
+    }
+    #if os(iOS)
+      .buttonStyle(.bordered)
+      .controlSize(.large)
+    #endif
   }
 }

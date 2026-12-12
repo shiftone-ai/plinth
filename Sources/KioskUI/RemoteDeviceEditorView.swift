@@ -11,22 +11,12 @@ struct RemoteDeviceEditorView: View {
 
   var body: some View {
     if let saved = props.selectedSnapshot?.savedProfile {
-      Section(L10n.string("Start URL", locale: locale)) {
-        LabeledContent(L10n.string("Saved URL", locale: locale), value: saved.startURL)
+      Section(L10n.string("Saved settings", locale: locale)) {
+        ExhibitionItemsSummary(items: saved.items)
         LabeledContent(
           L10n.string("Revision", locale: locale),
           value: String(saved.revision))
-        if let editing = props.editing {
-          if !editing.reviewOpen {
-            remoteTextField(
-              "Start URL",
-              text: Binding(
-                get: { editing.draft.profile.startURL },
-                set: { send(.remoteEditStartURL($0)) })
-            )
-            .accessibilityIdentifier("remote-start-url")
-          }
-        } else {
+        if props.editing == nil {
           Button(L10n.string("Edit settings", locale: locale)) {
             send(.remoteEditOpen)
           }
@@ -35,6 +25,9 @@ struct RemoteDeviceEditorView: View {
         }
       }
       if let editing = props.editing, !editing.reviewOpen {
+        ExhibitionItemsEditor(items: props.editingItems, identifierPrefix: "remote-") {
+          send(.remoteEditDraft($0))
+        }
         if let displays = props.selectedSnapshot?.macDisplays {
           Section(L10n.string("Output", locale: locale)) {
             Picker(
@@ -84,6 +77,18 @@ struct RemoteDeviceEditorView: View {
             if editing.draft.profile.exhibitionDestination == .externalDisplay,
               mobile.externalAvailable
             {
+              if mobile.externalDisplayOnly {
+                Picker(
+                  L10n.string("Input", locale: locale),
+                  selection: Binding(
+                    get: { editing.draft.profile.externalInputMode },
+                    set: { send(.remoteEditDraft(.externalInputMode($0))) })
+                ) {
+                  Text(L10n.string("Standard input", locale: locale)).tag(ExternalInputMode.legacy)
+                  Text(L10n.string("Use device as trackpad", locale: locale))
+                    .tag(ExternalInputMode.deviceTrackpad)
+                }
+              }
               Picker(
                 L10n.string("Rotation", locale: locale),
                 selection: Binding(
@@ -127,6 +132,9 @@ struct RemoteDeviceEditorView: View {
               .tag(NavigationPolicy.Mode.allowlist)
             Text(L10n.string("Blocklist", locale: locale))
               .tag(NavigationPolicy.Mode.denylist)
+          }
+          ForEach(props.editingAutomaticOrigins) { origin in
+            AutomaticOriginView(origin: origin)
           }
           ForEach(editing.draft.rules) { rule in
             HStack {
@@ -184,40 +192,61 @@ struct RemoteDeviceEditorView: View {
           }
         }
       }
-      if let editing = props.editing {
+      if props.editing != nil || saveStatusKey != nil {
         Section(L10n.string("Changes", locale: locale)) {
-          if editing.reviewOpen {
-            LabeledContent(
-              L10n.string("Device", locale: locale),
-              value: deviceName)
-            ForEach(props.reviewDifferences) { difference in
-              VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.string(difference.labelKey, locale: locale))
-                  .font(.headline)
-                HStack(spacing: 12) {
-                  comparisonValue(difference.current)
-                  Image(systemName: "arrow.right").accessibilityHidden(true)
-                  comparisonValue(difference.selected)
+          if let editing = props.editing {
+            if editing.reviewOpen {
+              LabeledContent(
+                L10n.string("Device", locale: locale),
+                value: deviceName
+              )
+              .accessibilityIdentifier("remote-review-device")
+              ForEach(props.reviewDifferences) { difference in
+                VStack(alignment: .leading, spacing: 4) {
+                  Text(L10n.string(difference.labelKey, locale: locale))
+                    .font(.headline)
+                  HStack(spacing: 12) {
+                    comparisonValue(difference.current)
+                    Image(systemName: "arrow.right").accessibilityHidden(true)
+                    comparisonValue(difference.selected)
+                  }
                 }
+                .accessibilityElement(children: .combine)
               }
-              .accessibilityElement(children: .combine)
+              saveProgress
+              Button(L10n.string("Save on device", locale: locale)) {
+                send(.remoteEditSave)
+              }
+              .disabled(props.savingStartURL)
+              .accessibilityIdentifier("remote-save-start-url")
+            } else {
+              Button(L10n.string("Review change", locale: locale)) {
+                send(.remoteEditReview)
+              }
+              .disabled(!props.canReviewEdit)
             }
-            Button(L10n.string("Save on device", locale: locale)) {
-              send(.remoteEditSave)
+            Button(L10n.string("Cancel editing", locale: locale)) {
+              send(.remoteEditCancel)
             }
-            .disabled(props.savingStartURL)
-            .accessibilityIdentifier("remote-save-start-url")
           } else {
-            Button(L10n.string("Review change", locale: locale)) {
-              send(.remoteEditReview)
-            }
-            .disabled(!props.canReviewEdit)
-          }
-          Button(L10n.string("Cancel editing", locale: locale)) {
-            send(.remoteEditCancel)
+            saveProgress
           }
         }
       }
+    }
+  }
+
+  private var saveStatusKey: String? {
+    guard props.lastCommandWasSave, props.editing == nil || props.statusPhase != .processed else {
+      return nil
+    }
+    return Presenters.remoteCommandStatusKey(props)
+  }
+
+  @ViewBuilder
+  private var saveProgress: some View {
+    if let key = saveStatusKey {
+      Text(L10n.string(key, locale: locale)).accessibilityIdentifier("remote-save-progress")
     }
   }
 
@@ -237,6 +266,7 @@ struct RemoteDeviceEditorView: View {
     switch value {
     case .text(let text): Text(verbatim: text)
     case .localized(let key): Text(L10n.string(key, locale: locale))
+    case .items(let items): ExhibitionItemsSummary(items: items)
     case .absent: Text(verbatim: "—")
     }
   }

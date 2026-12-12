@@ -39,9 +39,21 @@ def referenced_keys(root: Path) -> set[str]:
             for value in re.findall(r'"([^"\n]+)"', comparison.read_text())
             if value not in {", ", "180°"} and "\\(" not in value
         )
+    exhibition = root / "Sources/KioskPresentation/ExhibitionItemProps.swift"
+    if exhibition.exists():
+        keys.update(re.findall(r'"([^"\n]+)"', exhibition.read_text()))
+    for name in ("SharedURLFailureKey", "RemoteCommandStatusKey", "WatchProps"):
+        projection = root / f"Sources/KioskPresentation/{name}.swift"
+        if projection.exists():
+            keys.update(re.findall(r'"([^"\n]+)"', projection.read_text()))
     remote_page = root / "Sources/KioskRuntime/RemoteAdministration/WebAdministrationPage.swift"
     if remote_page.exists():
-        keys.update(re.findall(r'label\("([^"\n]+)"\)', remote_page.read_text()))
+        remote_text = remote_page.read_text()
+        keys.update(re.findall(r'label\("([^"\n]+)"\)', remote_text))
+        start = remote_text.find("private static let itemLabelKeys = [")
+        end = remote_text.find("\n  ]", start)
+        if start != -1 and end != -1:
+            keys.update(re.findall(r'"([^"\n]+)"', remote_text[start:end]))
     return keys
 
 

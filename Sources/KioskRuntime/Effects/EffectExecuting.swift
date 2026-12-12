@@ -10,6 +10,7 @@ public protocol EffectExecuting: AnyObject {
 @MainActor
 public protocol EffectPort: AnyObject {
   func perform(_ effect: Effect) async -> Event?
+  func events(for effect: Effect) async -> AsyncStream<Event>
   func cancel(_ token: OperationToken)
   func stop()
   func releasePointer()
@@ -18,6 +19,18 @@ public protocol EffectPort: AnyObject {
 }
 
 extension EffectPort {
+  public func events(for effect: Effect) async -> AsyncStream<Event> {
+    await singleResultEvents(for: effect)
+  }
+
+  public func singleResultEvents(for effect: Effect) async -> AsyncStream<Event> {
+    let result = await perform(effect)
+    let (events, continuation) = AsyncStream.makeStream(of: Event.self)
+    if let result { continuation.yield(result) }
+    continuation.finish()
+    return events
+  }
+
   public func cancel(_ token: OperationToken) {}
   public func releasePointer() {}
   public func confinePointer(_ point: SurfacePoint) -> Bool { false }

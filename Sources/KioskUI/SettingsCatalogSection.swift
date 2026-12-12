@@ -31,8 +31,11 @@ struct SettingsCatalogSection: View {
             } label: {
               VStack(alignment: .leading, spacing: 3) {
                 Text(entry.name)
-                Text(verbatim: entry.snapshot.startURL)
-                  .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                LabeledContent(
+                  L10n.string("Exhibition items", locale: locale),
+                  value: String(entry.snapshot.items.count)
+                )
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
               }
               .frame(maxWidth: .infinity, alignment: .leading)
               .contentShape(Rectangle())
@@ -178,6 +181,7 @@ struct SettingsCatalogSection: View {
     switch value {
     case .text(let text): Text(verbatim: text)
     case .localized(let key): Text(L10n.string(key, locale: locale))
+    case .items(let items): ExhibitionItemsSummary(items: items)
     case .absent: Text(verbatim: "—")
     }
   }

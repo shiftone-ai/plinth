@@ -218,7 +218,7 @@ struct RemoteExhibitionRuntimeTests {
 
     var newer = original
     newer.revision += 1
-    newer.startURL = "https://example.com/new-home"
+    newer.items[0].content = "https://example.com/new-home"
     #expect(
       target.runtime.send(
         .profileCommitRequested(newer),

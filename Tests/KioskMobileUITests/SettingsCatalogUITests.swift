@@ -10,7 +10,7 @@ final class SettingsCatalogUITests: XCTestCase {
       "ai.shiftone.plinth.tests.catalog.recovery.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
     app.launchEnvironment["PLINTH_TEST_CORRUPT_CATALOG"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let recover = app.buttons["catalog-recover"]
     reach(recover, in: app)
@@ -35,7 +35,7 @@ final class SettingsCatalogUITests: XCTestCase {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.catalog.file.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await registerSavedSettings(in: app)
     let export = app.buttons["catalog-export-all"]
@@ -120,7 +120,7 @@ final class SettingsCatalogUITests: XCTestCase {
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.catalog.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_ISOLATED_CREDENTIALS"] = "1"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await registerSavedSettings(in: app)
     app.terminate()

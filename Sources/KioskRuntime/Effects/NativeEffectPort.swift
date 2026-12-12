@@ -1,6 +1,7 @@
 import Foundation
 import KioskCore
 import KioskLocalization
+import KioskURLIntake
 
 #if os(macOS)
   import AppKit
@@ -11,11 +12,17 @@ import KioskLocalization
 @MainActor
 public final class NativeEffectPort: EffectPort {
   public let web: any WebSurfacePort
+  private let media: NativeMediaAdapter?
   private let presentation: any PresentationPort
   private let repository: ProfileRepository
+  private let sharedURLInbox: SharedURLInbox?
+  private let watchPhone: (any WatchPhonePort)?
   private let catalogRepository: CatalogRepository?
   private let catalogCloudSync: CatalogCloudSync?
   private let remoteDirectory: (any RemoteDirectoryPort)?
+  private let catalogEvents: EffectEventSource?
+  private let remoteEvents: EffectEventSource?
+  private var observations: [OperationToken: EffectEventSource] = [:]
   private var cloudStopTask: Task<Void, Never>?
   private var remoteStopTask: Task<Void, Never>?
   private let credentials: CredentialStore
@@ -30,15 +37,22 @@ public final class NativeEffectPort: EffectPort {
     displays: any DisplayReadingPort, catalogRepository: CatalogRepository? = nil,
     catalogCloudSync: CatalogCloudSync? = nil,
     remoteDirectory: (any RemoteDirectoryPort)? = nil,
+    catalogEvents: EffectEventSource? = nil, remoteEvents: EffectEventSource? = nil,
     webServer: (any WebAdministrationServerPort)? = nil,
-    displayModePreparationTimeout: Duration = .seconds(10)
+    displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil,
+    sharedURLInbox: SharedURLInbox? = nil, watchPhone: (any WatchPhonePort)? = nil
   ) {
     self.web = web
+    self.watchPhone = watchPhone
+    self.media = media
     self.presentation = presentation
     self.repository = repository
+    self.sharedURLInbox = sharedURLInbox
     self.catalogRepository = catalogRepository
     self.catalogCloudSync = catalogCloudSync
     self.remoteDirectory = remoteDirectory
+    self.catalogEvents = catalogEvents
+    self.remoteEvents = remoteEvents
     self.credentials = credentials
     self.biometrics = biometrics
     self.clock = clock
@@ -47,9 +61,79 @@ public final class NativeEffectPort: EffectPort {
     self.displayModePreparationTimeout = displayModePreparationTimeout
   }
 
+  public func events(for effect: Effect) async -> AsyncStream<Event> {
+    let source: EffectEventSource?
+    switch effect.kind {
+    case .observeWatchConnectivity:
+      return watchPhone?.start(operation: effect.token) ?? AsyncStream { $0.finish() }
+    case .loadItem(let item, _) where item.kind != .html:
+      guard let media else { return await singleResultEvents(for: effect) }
+      web.releaseSurface()
+      return await media.events(for: item, token: effect.token)
+    case .observeCatalogCloudEvents: source = catalogEvents
+    case .observeRemoteCloudEvents: source = remoteEvents
+    default: return await singleResultEvents(for: effect)
+    }
+    guard let source, !Task.isCancelled else { return AsyncStream { $0.finish() } }
+    observations[effect.token] = source
+    return source.events
+  }
+
   public func perform(_ effect: Effect) async -> Event? {
     if Task.isCancelled { return nil }
     switch effect.kind {
+    case .observeWatchConnectivity: return nil
+    case .setRemoteDeviceHidden(let id, let hidden, let account):
+      guard let remoteDirectory else { return .remotePreferenceUpdateFailed(effect.token) }
+      do {
+        return try await .remoteConfigurationUpdated(
+          effect.token,
+          remoteDirectory.setDeviceHidden(id, hidden: hidden, accountIdentifier: account))
+      } catch { return .remotePreferenceUpdateFailed(effect.token) }
+    case .publishWatchSnapshot(let snapshot):
+      watchPhone?.publish(snapshot)
+      return nil
+    case .replyToWatch(let receipt, let reply):
+      watchPhone?.reply(receiptID: receipt, reply)
+      return nil
+    case .sendWatchRemoteCommand(let target, let request):
+      guard let remoteDirectory else { return .remoteCommandCloudFailed(effect.token, request.id) }
+      do {
+        try await remoteDirectory.sendImmediateCommand(
+          target: target,
+          command: request.kind.exhibitionAction.map { .exhibition($0) } ?? .readStatus,
+          requestID: request.id, expiresAt: request.expiresAt,
+          operation: effect.token)
+        return nil
+      } catch { return .remoteCommandCloudFailed(effect.token, request.id) }
+    case .observeCatalogCloudEvents, .observeRemoteCloudEvents: return nil
+    case .readSharedURL:
+      guard let sharedURLInbox else { return .sharedURLInboxFailed(effect.token) }
+      do {
+        let request = try await sharedURLInbox.pending()
+        let metadata = await sharedURLDeviceMetadata()
+        return .sharedURLInboxLoaded(
+          effect.token, request, receivedAt: Date(), deviceName: metadata.name,
+          profileModifiedAt: metadata.profileModifiedAt)
+      } catch { return .sharedURLInboxFailed(effect.token) }
+    case .stageSharedURL(let request, let expectedID):
+      guard let sharedURLInbox else { return .sharedURLInboxFailed(effect.token) }
+      do {
+        let result = try await sharedURLInbox.stage(request, replacing: expectedID)
+        let metadata = await sharedURLDeviceMetadata()
+        return .sharedURLInboxStaged(effect.token, result, receivedAt: Date(), metadata: metadata)
+      } catch { return .sharedURLInboxFailed(effect.token) }
+    case .removeSharedURL(let id):
+      guard let sharedURLInbox else { return .sharedURLRemovalCompleted(id, succeeded: false) }
+      do {
+        try await sharedURLInbox.remove(id: id)
+        return .sharedURLRemovalCompleted(id, succeeded: true)
+      } catch { return .sharedURLRemovalCompleted(id, succeeded: false) }
+    case .scheduleSharedURLExpiry(let deadline):
+      do {
+        try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
+      } catch { return nil }
+      return Task.isCancelled ? nil : .sharedURLDeadlineReached(effect.token)
     case .openInformationPage(let page, let locale):
       await openInformationPage(page, locale: locale)
       return .informationPageOpenCompleted(effect.token)
@@ -64,13 +148,19 @@ public final class NativeEffectPort: EffectPort {
       presentation.release()
       return .presentationReleased(effect.token)
     case .createSurface(let mode, let interaction):
+      media?.releaseSurface()
       web.create(effect.token, mode: mode, interaction: interaction)
       return .surfaceCreated(effect.token)
     case .releaseSurface:
+      media?.releaseSurface()
       web.releaseSurface()
       return .surfaceReleased(effect.token)
     case .load(let address):
       return web.load(address, token: effect.token) ? nil : .webFailed(effect.token, .network)
+    case .loadItem(let item, _):
+      guard item.kind == .html else { return .webFailed(effect.token, .policyDenied) }
+      return await web.loadHTML(item.content, token: effect.token)
+        ? nil : .webFailed(effect.token, .policyDenied)
     case .controlExternalWeb(let control):
       await web.control(control, token: effect.token)
       return nil
@@ -82,13 +172,14 @@ public final class NativeEffectPort: EffectPort {
       return nil
     case .confineNativePointer(let point):
       return presentation.confinePointer(point) ? nil : .nativePointerConstraintFailed
-    case .scheduleIdle(let deadline), .scheduleRetry(let deadline),
+    case .scheduleIdle(let deadline), .scheduleRetry(let deadline), .scheduleItem(let deadline),
       .scheduleUnlockTimeout(let deadline):
       do {
         try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
       } catch { return nil }
       if Task.isCancelled { return nil }
       if case .scheduleIdle = effect.kind { return .idleDeadlineReached(effect.token) }
+      if case .scheduleItem = effect.kind { return .itemDeadlineReached(effect.token) }
       if case .scheduleUnlockTimeout = effect.kind { return .unlockDeadlineReached(effect.token) }
       return .retryDeadlineReached(effect.token)
     case .scheduleRemotePairingDeadline(let deadline, let requestID):
@@ -259,6 +350,16 @@ public final class NativeEffectPort: EffectPort {
       token, profile: profileResult, credentials: credentialResult, displayCount: displays.count)
   }
 
+  private func sharedURLDeviceMetadata() async -> SharedURLDeviceMetadata {
+    #if os(macOS)
+      let name = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+    #else
+      let name = UIDevice.current.name
+    #endif
+    return await SharedURLDeviceMetadata(
+      name: name, profileModifiedAt: try? repository.lastModifiedAt())
+  }
+
   private func performCatalog(_ effect: Effect) async -> Event? {
     switch effect.kind {
     case .loadCatalog:
@@ -376,6 +477,10 @@ public final class NativeEffectPort: EffectPort {
   }
 
   public func stop() {
+    watchPhone?.stop()
+    catalogEvents?.stop()
+    remoteEvents?.stop()
+    observations.removeAll()
     if let catalogCloudSync {
       cloudStopTask = Task { await catalogCloudSync.stop() }
     }
@@ -383,6 +488,7 @@ public final class NativeEffectPort: EffectPort {
       remoteStopTask = Task { await remoteDirectory.stop(command: nil) }
     }
     biometrics.cancelAll()
+    media?.releaseSurface()
     web.stop()
     presentation.release()
     presentation.releasePointer()
@@ -394,6 +500,8 @@ public final class NativeEffectPort: EffectPort {
   public func stopWebServer() { webServer?.stop() }
 
   public func cancel(_ token: OperationToken) {
+    media?.cancel(token)
+    observations.removeValue(forKey: token)?.stop()
     biometrics.cancel(token)
     presentation.cancelScenePreparation(token)
     presentation.cancelDisplayModePreparation(token)

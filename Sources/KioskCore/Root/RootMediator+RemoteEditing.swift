@@ -42,6 +42,9 @@ extension RootMediator {
         state.remote.editing?.targetID == state.remote.selectedDeviceID
       else { return .reject(state, .invalidState) }
       switch edit {
+      case .itemContent, .itemKind, .itemAdvance, .itemDurationText,
+        .addItem, .removeItem, .moveItem:
+        break
       case .navigationMode, .allowsHTTP, .allowsScroll, .allowsDrag, .resetMode:
         break
       case .idleTimeoutText(let value):
@@ -60,6 +63,10 @@ extension RootMediator {
         guard let mobile = state.remote.selectedSnapshot?.mobileDisplays,
           destination != .externalDisplay
             || (mobile.supportsExternalDisplay && mobile.externalAvailable)
+        else { return .reject(state, .invalidState) }
+      case .externalInputMode:
+        guard state.remote.selectedSnapshot?.mobileDisplays?.externalDisplayOnly == true,
+          state.remote.editing?.draft.profile.exhibitionDestination == .externalDisplay
         else { return .reject(state, .invalidState) }
       case .externalDisplayMode(let mode):
         guard let mobile = state.remote.selectedSnapshot?.mobileDisplays,

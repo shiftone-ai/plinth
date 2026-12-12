@@ -3,13 +3,29 @@ public enum RootMediator {
     _ state: RootState, _ envelope: EventEnvelope,
     context: ReadonlyContext = .init()
   ) -> Mediation<RootState> {
+    withWatchPhoneLifecycle(
+      withSharedURLLifecycle(
+        reduceEvent(state, envelope, context: context), before: state, envelope),
+      before: state, envelope)
+  }
+
+  private static func reduceEvent(
+    _ state: RootState, _ envelope: EventEnvelope, context: ReadonlyContext
+  ) -> Mediation<RootState> {
+    let watch = reduceWatchPhone(state, envelope)
+    if case .handled = watch { return watch }
+    let intake = reduceSharedURL(state, envelope, context: context)
+    if case .handled = intake { return intake }
     switch envelope.event {
+    case .cloudEventObservationRequested:
+      return reduceCloudEventObservation(state, envelope)
     case .remoteLoadRequested, .remoteLoaded, .remoteLoadFailed, .remoteAccountChecked,
       .remoteAccountCheckFailed,
       .remoteAccountAvailabilityChanged, .remoteDirectoryChanged,
       .remoteDirectoryStatusChanged, .remoteRefreshRequested, .remoteEnabledRequested,
       .remoteConfigurationUpdated,
-      .remotePreferenceUpdateFailed, .remoteTabSelected, .remoteDeviceSelected:
+      .remotePreferenceUpdateFailed, .remoteTabSelected, .remoteDeviceSelected,
+      .remoteDeviceVisibilityRequested:
       return reduceRemoteManagement(state, envelope)
     case .remotePairingCodeRequested, .remotePairingCodeGenerated,
       .remotePairingCodeExpired,
@@ -82,8 +98,10 @@ public enum RootMediator {
       .externalPointerCaptureChanged, .externalMouseInput, .nativePointerMoved,
       .nativePointerConstraintFailed, .unlockRequested:
       if let pointer = reducePointer(state, envelope, context: context) { return pointer }
+    case .guidedAccessStatusChanged:
+      return reduceGuidedAccess(state, envelope)
     case .externalWebControlDeliveryFailed, .externalWebControlExecutionRequested,
-      .externalWebControlRequested:
+      .externalWebControlRequested, .externalTrackpadInput:
       if let control = reduceExternalControl(state, envelope, context: context) { return control }
     default: break
     }
@@ -138,11 +156,14 @@ public enum RootMediator {
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
       var next = state
       if state.mobileDisplays != nil { next.mobileForeground = false }
-      let resumes =
-        state.mobileDisplays != nil && !state.administratorSession
+      let interruptedExhibition =
+        !state.administratorSession
         && (state.mode == .exhibiting || state.mode == .enteringKiosk
           || state.foregroundResume != .none)
-      return hold(next, token: token, resumeOnActivation: resumes)
+      return hold(
+        next, token: token,
+        resumeOnActivation: state.mobileDisplays != nil && interruptedExhibition,
+        resumeFromShortcut: interruptedExhibition)
 
     case .systemWillSleep:
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
@@ -230,7 +251,7 @@ public enum RootMediator {
         state.foregroundResume != .awaitingStop, !state.administratorSession,
         let profile = state.activeProfile
       else { return .handled(.init(next)) }
-      guard state.canPresent(profile) else {
+      guard state.canRun(profile) else {
         if profile.exhibitionDestination == .externalDisplay,
           state.mobileDisplays?.externalConnected == true
         {
@@ -300,7 +321,7 @@ public enum RootMediator {
       guard let profile = state.savedProfile, profile.validationIssues.isEmpty else {
         return .reject(state, .invalidProfile)
       }
-      guard state.canPresent(profile) else { return .reject(state, .unsupportedDisplays) }
+      guard state.canRun(profile) else { return .reject(state, .unsupportedDisplays) }
       if envelope.source == .webAdministration {
         next.webRestartInProgress = true
         next.webRestartFailed = false
@@ -415,10 +436,12 @@ public enum RootMediator {
   }
 
   static func hold(
-    _ state: RootState, token: OperationToken, resumeOnActivation: Bool = false
+    _ state: RootState, token: OperationToken, resumeOnActivation: Bool = false,
+    resumeFromShortcut: Bool = false
   ) -> Mediation<RootState> {
     var next = state
-    next.foregroundResume = resumeOnActivation ? .awaitingActivation : .none
+    next.foregroundResume =
+      resumeOnActivation ? .awaitingActivation : resumeFromShortcut ? .awaitingShortcut : .none
     next.mobileExhibitionResumePending = resumeOnActivation
     if !resumeOnActivation { next.shortcutResetAcceptedDuringResume = false }
     guard [.enteringKiosk, .exhibiting, .unlocking].contains(state.mode) else {
@@ -494,6 +517,8 @@ public enum RootMediator {
     next.pointerCaptureFailed = false
     next.foregroundResume = .none
     next.activeProfile = profile
+    next.externalControlStopReason = nil
+    next.externalPointer = nil
     next.presentationOperation = token
     next.presentationAcquisition = token
     next.administratorSession = false

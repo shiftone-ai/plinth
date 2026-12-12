@@ -14,7 +14,6 @@ public struct SettingsView: View {
   @FocusState private var focusedField: Field?
   @State private var showsCatalogImporter = false
   private enum Field: Hashable {
-    case startURL
     case domain(UInt64)
     case idle
   }
@@ -39,26 +38,8 @@ public struct SettingsView: View {
       Form {
         SettingsLanguageSection(language: language, select: selectLanguage)
         SettingsOutputSection(props: props, send: send)
-        Section(L10n.string("Exhibition page", locale: locale)) {
-          #if os(iOS)
-            Text(L10n.string("Start URL", locale: locale)).font(.caption).foregroundStyle(
-              .secondary)
-          #endif
-          TextField(
-            startURLFieldTitle,
-            text: value(\.profile.startURL, edit: ProfileDraftEdit.startURL)
-          )
-          .accessibilityLabel(L10n.string("Start URL", locale: locale))
-          .focused($focusedField, equals: .startURL)
-          .submitLabel(.done)
-          .onSubmit { focusedField = nil }
-          .textContentType(.URL)
-          #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .keyboardType(.URL)
-          #endif
-          .accessibilityIdentifier("start-url")
+        ExhibitionItemsEditor(items: props.exhibitionItems) { send(.edit($0)) }
+        Section(L10n.string("Navigation", locale: locale)) {
           Picker(
             L10n.string("Navigation", locale: locale),
             selection: value(\.profile.navigation.mode, edit: ProfileDraftEdit.navigationMode)
@@ -66,29 +47,32 @@ public struct SettingsView: View {
             Text(L10n.string("Allowlist", locale: locale)).tag(NavigationPolicy.Mode.allowlist)
             Text(L10n.string("Blocklist", locale: locale)).tag(NavigationPolicy.Mode.denylist)
           }
-          if let address = props.automaticallyAllowedAddress {
-            AutomaticOriginView(address: address)
-          } else if !props.draft.rules.isEmpty {
+          ForEach(props.automaticOrigins) { origin in
+            AutomaticOriginView(origin: origin)
+          }
+          if !props.draft.rules.isEmpty {
             Text(L10n.string("Domain", locale: locale)).font(.caption).foregroundStyle(.secondary)
           }
           ForEach(props.draft.rules) { rule in
             HStack {
-              TextField(
-                L10n.string("Domain", locale: locale),
-                text: Binding(
-                  get: { rule.address }, set: { send(.edit(.originAddress(rule.id, $0))) }),
-                prompt: Text("*.example.com")
-              )
-              .labelsHidden()
-              .accessibilityLabel(L10n.string("Domain", locale: locale))
-              .accessibilityIdentifier("origin-\(rule.id)")
-              .focused($focusedField, equals: .domain(rule.id))
-              .submitLabel(.done)
-              .onSubmit { focusedField = nil }
               #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
+                MobileTextInput(
+                  content: rule.address, label: L10n.string("Domain", locale: locale),
+                  identifier: "origin-\(rule.id)", prompt: "*.example.com", keyboardType: .URL
+                ) { send(.edit(.originAddress(rule.id, $0))) }
+              #else
+                TextField(
+                  L10n.string("Domain", locale: locale),
+                  text: Binding(
+                    get: { rule.address }, set: { send(.edit(.originAddress(rule.id, $0))) }),
+                  prompt: Text("*.example.com")
+                )
+                .labelsHidden()
+                .accessibilityLabel(L10n.string("Domain", locale: locale))
+                .accessibilityIdentifier("origin-\(rule.id)")
+                .focused($focusedField, equals: .domain(rule.id))
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
               #endif
               Button(L10n.string("Remove rule", locale: locale), systemImage: "minus.circle") {
                 send(.removeOriginRule(rule.id))
@@ -108,7 +92,7 @@ public struct SettingsView: View {
           .accessibilityIdentifier("allow-http")
           Label(
             L10n.string(
-              "Restrictions apply to the main page only. Images and embedded content are excluded.",
+              "Web pages and HLS may load resources from other origins.",
               locale: locale), systemImage: "info.circle"
           )
           .font(.caption).foregroundStyle(.secondary)
@@ -129,14 +113,22 @@ public struct SettingsView: View {
               .foregroundStyle(
                 .secondary)
           #endif
-          TextField(
-            L10n.string("Seconds until idle return", locale: locale),
-            text: value(\.idleTimeoutText, edit: ProfileDraftEdit.idleTimeoutText)
-          )
-          .accessibilityIdentifier("idle-seconds")
-          .focused($focusedField, equals: .idle)
-          .submitLabel(.done)
-          .onSubmit { focusedField = nil }
+          #if os(iOS)
+            MobileTextInput(
+              content: props.draft.idleTimeoutText,
+              label: L10n.string("Seconds until idle return", locale: locale),
+              identifier: "idle-seconds", keyboardType: .numbersAndPunctuation
+            ) { send(.edit(.idleTimeoutText($0))) }
+          #else
+            TextField(
+              L10n.string("Seconds until idle return", locale: locale),
+              text: value(\.idleTimeoutText, edit: ProfileDraftEdit.idleTimeoutText)
+            )
+            .accessibilityIdentifier("idle-seconds")
+            .focused($focusedField, equals: .idle)
+            .submitLabel(.done)
+            .onSubmit { focusedField = nil }
+          #endif
           Picker(
             L10n.string("Site data on return", locale: locale),
             selection: value(\.profile.resetMode, edit: ProfileDraftEdit.resetMode)
@@ -263,14 +255,6 @@ public struct SettingsView: View {
 }
 
 extension SettingsView {
-  fileprivate var startURLFieldTitle: String {
-    #if os(iOS)
-      "https://example.com"
-    #else
-      L10n.string("Start URL", locale: locale)
-    #endif
-  }
-
   fileprivate func value<Value>(
     _ path: KeyPath<ProfileDraft, Value>, edit: @escaping (Value) -> ProfileDraftEdit
   ) -> Binding<Value> {

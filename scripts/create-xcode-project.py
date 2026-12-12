@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -73,20 +74,20 @@ if PROJECT.exists() and (
 ):
     raise SystemExit("Existing Plinth.xcodeproj is not owned by this generator.")
 
-objects = {}
+objects: dict[str, dict[str, Any]] = {}
 
 
-def identifier(name):
+def identifier(name: str) -> str:
     return hashlib.sha256(name.encode()).hexdigest()[:24].upper()
 
 
-def obj(identity, isa, **values):
+def obj(identity: str, isa: str, **values: Any) -> str:
     key = identifier(identity)
     objects[key] = {"isa": isa, **values}
     return key
 
 
-def configurations(name, settings):
+def configurations(name: str, settings: dict[str, Any]) -> str:
     configs = []
     for configuration in ["Debug", "Release"]:
         values = dict(settings)
@@ -126,6 +127,13 @@ main = obj(
     "PBXFileReference",
     lastKnownFileType="sourcecode.swift",
     path="Sources/Plinth/main.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mac_shortcut = obj(
+    "MacShortcut",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/Plinth/ResetExhibitionIntent.swift",
     sourceTree="SOURCE_ROOT",
 )
 test = obj(
@@ -213,6 +221,7 @@ group = obj(
     sourceTree="<group>",
     children=[
         main,
+        mac_shortcut,
         test,
         localization_test,
         information_test,
@@ -230,6 +239,16 @@ library = obj(
 )
 library_build = obj("MacLibraryBuild", "PBXBuildFile", productRef=library)
 main_build = obj("MainBuild", "PBXBuildFile", fileRef=main)
+mac_shortcut_build = obj("MacShortcutBuild", "PBXBuildFile", fileRef=mac_shortcut)
+mac_url_shortcut = obj(
+    "MacURLShortcut",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/Plinth/SetURLIntent.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mac_url_shortcut_build = obj("MacURLShortcutBuild", "PBXBuildFile", fileRef=mac_url_shortcut)
+objects[group]["children"].append(mac_url_shortcut)
 test_build = obj("TestBuild", "PBXBuildFile", fileRef=test)
 localization_test_build = obj("MacLocalizationTestBuild", "PBXBuildFile", fileRef=localization_test)
 information_test_build = obj("MacInformationTestBuild", "PBXBuildFile", fileRef=information_test)
@@ -242,7 +261,7 @@ fixture_build = obj("FixtureBuild", "PBXBuildFile", fileRef=fixture)
 fixture_video_build = obj("FixtureVideoBuild", "PBXBuildFile", fileRef=fixture_video)
 
 
-def phase(name, isa, files):
+def phase(name: str, isa: str, files: list[str]) -> str:
     return obj(
         name, isa, buildActionMask="2147483647", files=files, runOnlyForDeploymentPostprocessing="0"
     )
@@ -269,7 +288,9 @@ if options.app_store or options.developer_id:
 app_settings = {
     **base,
     "INFOPLIST_FILE": "Resources/Info.plist",
-    "PRODUCT_BUNDLE_IDENTIFIER": "ai.shiftone.plinth",
+    "PLINTH_APPLICATION_BUNDLE_IDENTIFIER": "ai.shiftone.plinth",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER)",
+    "PLINTH_SHARED_URL_APP_GROUP": "$(TeamIdentifierPrefix)$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).sharedURL",
     "PRODUCT_NAME": "Plinth",
     "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
     "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/../Frameworks"],
@@ -281,7 +302,7 @@ app_settings.update(
 )
 if options.app_store:
     app_settings.update(
-        PRODUCT_BUNDLE_IDENTIFIER="ai.shiftone.plinth.mobile",
+        PLINTH_APPLICATION_BUNDLE_IDENTIFIER="ai.shiftone.plinth.mobile",
         ENABLE_APP_SANDBOX="YES",
         CODE_SIGN_ENTITLEMENTS="Resources/MacAppStore.entitlements",
     )
@@ -297,9 +318,12 @@ privacy = obj(
 )
 objects[group]["children"].append(privacy)
 mac_privacy_build = obj("MacPrivacyBuild", "PBXBuildFile", fileRef=privacy)
+mac_shortcut_strings_build = obj(
+    "MacShortcutStringsBuild", "PBXBuildFile", fileRef=identifier("MobileShortcutStrings")
+)
 # Keep the wrapper's target name distinct from the package's Plinth executable.
 if options.mac_test_bundle_id:
-    app_settings["PRODUCT_BUNDLE_IDENTIFIER"] = options.mac_test_bundle_id
+    app_settings["PLINTH_APPLICATION_BUNDLE_IDENTIFIER"] = options.mac_test_bundle_id
 if options.mac_test_sandbox:
     app_settings["ENABLE_APP_SANDBOX"] = "YES"
     app_settings["CODE_SIGN_ENTITLEMENTS"] = "Resources/MacSandboxUITests.entitlements"
@@ -315,9 +339,17 @@ app_target = obj(
     dependencies=[],
     packageProductDependencies=[library],
     buildPhases=[
-        phase("AppSources", "PBXSourcesBuildPhase", [main_build]),
+        phase(
+            "AppSources",
+            "PBXSourcesBuildPhase",
+            [main_build, mac_shortcut_build, mac_url_shortcut_build],
+        ),
         phase("AppFrameworks", "PBXFrameworksBuildPhase", [library_build]),
-        phase("AppResources", "PBXResourcesBuildPhase", [mac_assets_build, mac_privacy_build]),
+        phase(
+            "AppResources",
+            "PBXResourcesBuildPhase",
+            [mac_assets_build, mac_privacy_build, mac_shortcut_strings_build],
+        ),
     ],
 )
 proxy = obj(
@@ -433,11 +465,39 @@ mobile_shortcut_test = obj(
     path="Tests/KioskMobileUITests/ShortcutResetUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mobile_trackpad_test = obj(
+    "MobileTrackpadTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/DeviceTrackpadUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mobile_sequence_test = obj(
+    "MobileSequenceTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/ExhibitionSequenceUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mobile_shared_url_test = obj(
+    "MobileSharedURLTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/SharedURLIntakeUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 mobile_catalog_test = obj(
     "MobileCatalogTest",
     "PBXFileReference",
     lastKnownFileType="sourcecode.swift",
     path="Tests/KioskMobileUITests/SettingsCatalogUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mobile_settings_boundary_test = obj(
+    "MobileSettingsBoundaryTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/MobileSettingsBoundaryUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
 mobile_information_test = obj(
@@ -503,7 +563,10 @@ objects[group]["children"] += [
     mobile_shortcut,
     mobile_test,
     mobile_shortcut_test,
+    mobile_trackpad_test,
+    mobile_sequence_test,
     mobile_catalog_test,
+    mobile_settings_boundary_test,
     mobile_information_test,
     mobile_localization_test,
     mobile_biometric_test,
@@ -521,12 +584,36 @@ mobile_library = obj(
 mobile_library_build = obj("MobileLibraryBuild", "PBXBuildFile", productRef=mobile_library)
 mobile_main_build = obj("MobileMainBuild", "PBXBuildFile", fileRef=mobile_main)
 mobile_shortcut_build = obj("MobileShortcutBuild", "PBXBuildFile", fileRef=mobile_shortcut)
+mobile_url_shortcut = obj(
+    "MobileURLShortcut",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/PlinthMobile/SetURLIntent.swift",
+    sourceTree="SOURCE_ROOT",
+)
+mobile_url_shortcut_build = obj(
+    "MobileURLShortcutBuild", "PBXBuildFile", fileRef=mobile_url_shortcut
+)
+objects[group]["children"].append(mobile_url_shortcut)
 mobile_test_build = obj("MobileTestBuild", "PBXBuildFile", fileRef=mobile_test)
 mobile_shortcut_test_build = obj(
     "MobileShortcutTestBuild", "PBXBuildFile", fileRef=mobile_shortcut_test
 )
+mobile_trackpad_test_build = obj(
+    "MobileTrackpadTestBuild", "PBXBuildFile", fileRef=mobile_trackpad_test
+)
+mobile_sequence_test_build = obj(
+    "MobileSequenceTestBuild", "PBXBuildFile", fileRef=mobile_sequence_test
+)
+mobile_shared_url_test_build = obj(
+    "MobileSharedURLTestBuild", "PBXBuildFile", fileRef=mobile_shared_url_test
+)
+objects[group]["children"].append(mobile_shared_url_test)
 mobile_catalog_test_build = obj(
     "MobileCatalogTestBuild", "PBXBuildFile", fileRef=mobile_catalog_test
+)
+mobile_settings_boundary_test_build = obj(
+    "MobileSettingsBoundaryTestBuild", "PBXBuildFile", fileRef=mobile_settings_boundary_test
 )
 mobile_information_test_build = obj(
     "MobileInformationTestBuild", "PBXBuildFile", fileRef=mobile_information_test
@@ -606,13 +693,15 @@ mobile_base = {
     "CLANG_ENABLE_MODULES": "YES",
     "CODE_SIGN_STYLE": "Automatic",
     "PRODUCT_NAME": "$(TARGET_NAME)",
+    "PLINTH_APPLICATION_BUNDLE_IDENTIFIER": "ai.shiftone.plinth.mobile",
 }
 mobile_settings = {
     **mobile_base,
     "INFOPLIST_FILE": "Resources/Mobile-Info.plist",
     "CODE_SIGN_ENTITLEMENTS": "Resources/Mobile.entitlements",
     "PLINTH_CLOUDKIT_ENTITLED": "NO",
-    "PRODUCT_BUNDLE_IDENTIFIER": "ai.shiftone.plinth.mobile",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER)",
+    "PLINTH_SHARED_URL_APP_GROUP": "group.$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).sharedURL",
     "PRODUCT_NAME": "PlinthMobile",
     "MARKETING_VERSION": "1.0",
     "CURRENT_PROJECT_VERSION": "1",
@@ -632,7 +721,11 @@ mobile_target = obj(
     dependencies=[],
     packageProductDependencies=[mobile_library],
     buildPhases=[
-        phase("MobileSources", "PBXSourcesBuildPhase", [mobile_main_build, mobile_shortcut_build]),
+        phase(
+            "MobileSources",
+            "PBXSourcesBuildPhase",
+            [mobile_main_build, mobile_shortcut_build, mobile_url_shortcut_build],
+        ),
         phase("MobileFrameworks", "PBXFrameworksBuildPhase", [mobile_library_build]),
         phase(
             "MobileResources",
@@ -660,7 +753,7 @@ mobile_dependency = obj(
 mobile_test_settings = {
     **mobile_base,
     "GENERATE_INFOPLIST_FILE": "YES",
-    "PRODUCT_BUNDLE_IDENTIFIER": "ai.shiftone.plinth.mobile.uitests",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).uitests",
     "TEST_TARGET_NAME": "PlinthMobileApp",
     "LD_RUNPATH_SEARCH_PATHS": [
         "$(inherited)",
@@ -685,7 +778,11 @@ mobile_test_target = obj(
             [
                 mobile_test_build,
                 mobile_shortcut_test_build,
+                mobile_trackpad_test_build,
+                mobile_sequence_test_build,
+                mobile_shared_url_test_build,
                 mobile_catalog_test_build,
+                mobile_settings_boundary_test_build,
                 mobile_information_test_build,
                 mobile_localization_test_build,
                 mobile_biometric_test_build,
@@ -709,6 +806,303 @@ objects[project]["attributes"]["TargetAttributes"].update(
         mobile_test_target: {"CreatedOnToolsVersion": "27.0", "TestTargetID": mobile_target},
     }
 )
+
+
+def add_share_extension(parent: str, settings: dict[str, Any], platform: str) -> None:
+    """Embed the same extension-safe URL intake root in each native distribution."""
+    prefix = platform + "Share"
+    principal = obj(
+        prefix + "Source",
+        "PBXFileReference",
+        lastKnownFileType="sourcecode.swift",
+        path="Sources/PlinthURLShare/ShareViewController.swift",
+        sourceTree="SOURCE_ROOT",
+    )
+    source_build = obj(prefix + "SourceBuild", "PBXBuildFile", fileRef=principal)
+    product = obj(
+        prefix + "Product",
+        "PBXFileReference",
+        explicitFileType="wrapper.app-extension",
+        path="PlinthURLShare.appex",
+        sourceTree="BUILT_PRODUCTS_DIR",
+        includeInIndex="0",
+    )
+    dependency = obj(
+        prefix + "Library",
+        "XCSwiftPackageProductDependency",
+        productName="KioskShareApp",
+        package=package,
+    )
+    library_file = obj(prefix + "LibraryBuild", "PBXBuildFile", productRef=dependency)
+    localized = obj(
+        prefix + "Strings",
+        "PBXVariantGroup",
+        name="InfoPlist.strings",
+        sourceTree="<group>",
+        children=[
+            obj(
+                prefix + language,
+                "PBXFileReference",
+                lastKnownFileType="text.plist.strings",
+                name=language,
+                path=f"Resources/Share/{language}.lproj/InfoPlist.strings",
+                sourceTree="SOURCE_ROOT",
+            )
+            for language in ("en", "ja", "ko", "zh-Hans")
+        ],
+    )
+    strings_build = obj(prefix + "StringsBuild", "PBXBuildFile", fileRef=localized)
+    privacy_build = obj(prefix + "PrivacyBuild", "PBXBuildFile", fileRef=privacy)
+    extension_settings = {
+        **(mobile_base if platform == "Mobile" else base),
+        "PRODUCT_NAME": "PlinthURLShare",
+        "INFOPLIST_FILE": "Resources/Share-Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).ShareURL",
+        "PLINTH_APPLICATION_BUNDLE_IDENTIFIER": settings["PLINTH_APPLICATION_BUNDLE_IDENTIFIER"],
+        "PLINTH_SHARED_URL_APP_GROUP": settings["PLINTH_SHARED_URL_APP_GROUP"],
+        "CODE_SIGN_ENTITLEMENTS": f"Resources/Share{platform}.entitlements",
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "PLINTH_URL_EXTENSION_POINT": "com.apple.ui-services"
+        if platform == "Mobile"
+        else "com.apple.share-services",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "MARKETING_VERSION": settings["MARKETING_VERSION"],
+        "CURRENT_PROJECT_VERSION": settings["CURRENT_PROJECT_VERSION"],
+        "LD_RUNPATH_SEARCH_PATHS": [
+            "$(inherited)",
+            "@executable_path/Frameworks",
+            "@executable_path/../../Frameworks",
+        ]
+        if platform == "Mobile"
+        else [
+            "$(inherited)",
+            "@executable_path/../Frameworks",
+            "@executable_path/../../../../Frameworks",
+        ],
+    }
+    target = obj(
+        prefix + "Target",
+        "PBXNativeTarget",
+        name="Plinth" + platform + "ShareExtension",
+        productName="PlinthURLShare",
+        productType="com.apple.product-type.app-extension",
+        productReference=product,
+        buildConfigurationList=configurations(prefix, extension_settings),
+        buildRules=[],
+        dependencies=[],
+        packageProductDependencies=[dependency],
+        buildPhases=[
+            phase(prefix + "Sources", "PBXSourcesBuildPhase", [source_build]),
+            phase(prefix + "Frameworks", "PBXFrameworksBuildPhase", [library_file]),
+            phase(prefix + "Resources", "PBXResourcesBuildPhase", [strings_build, privacy_build]),
+        ],
+    )
+    proxy = obj(
+        prefix + "Proxy",
+        "PBXContainerItemProxy",
+        containerPortal=project,
+        proxyType="1",
+        remoteGlobalIDString=target,
+        remoteInfo=objects[target]["name"],
+    )
+    target_dependency = obj(
+        prefix + "Dependency", "PBXTargetDependency", target=target, targetProxy=proxy
+    )
+    embedded = obj(
+        prefix + "EmbedBuild",
+        "PBXBuildFile",
+        fileRef=product,
+        settings={"ATTRIBUTES": ["RemoveHeadersOnCopy", "CodeSignOnCopy"]},
+    )
+    embed = obj(
+        prefix + "Embed",
+        "PBXCopyFilesBuildPhase",
+        buildActionMask="2147483647",
+        dstPath="",
+        dstSubfolderSpec="13",
+        files=[embedded],
+        name="Embed URL Share Extension",
+        runOnlyForDeploymentPostprocessing="0",
+    )
+    objects[parent]["dependencies"].append(target_dependency)
+    objects[parent]["buildPhases"].append(embed)
+    objects[project]["targets"].append(target)
+    objects[group]["children"] += [principal, localized]
+    objects[products]["children"].append(product)
+
+
+add_share_extension(app_target, app_settings, "Mac")
+add_share_extension(mobile_target, mobile_settings, "Mobile")
+
+watch_main = obj(
+    "WatchMain",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Sources/PlinthWatch/PlinthWatchApp.swift",
+    sourceTree="SOURCE_ROOT",
+)
+watch_product = obj(
+    "WatchProduct",
+    "PBXFileReference",
+    explicitFileType="wrapper.application",
+    path="PlinthWatch.app",
+    sourceTree="BUILT_PRODUCTS_DIR",
+)
+watch_library = obj(
+    "WatchLibrary",
+    "XCSwiftPackageProductDependency",
+    productName="KioskWatchApp",
+    package=package,
+)
+watch_assets = obj(
+    "WatchAssets",
+    "PBXFileReference",
+    lastKnownFileType="folder.assetcatalog",
+    path="Resources/WatchAssets.xcassets",
+    sourceTree="SOURCE_ROOT",
+)
+watch_settings = {
+    "SDKROOT": "watchos",
+    "WATCHOS_DEPLOYMENT_TARGET": "11.0",
+    "SUPPORTED_PLATFORMS": "watchos watchsimulator",
+    "TARGETED_DEVICE_FAMILY": "4",
+    "SWIFT_VERSION": "6.0",
+    "SWIFT_STRICT_CONCURRENCY": "complete",
+    "SWIFT_TREAT_WARNINGS_AS_ERRORS": "YES",
+    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CODE_SIGN_STYLE": "Automatic",
+    "PLINTH_APPLICATION_BUNDLE_IDENTIFIER": "ai.shiftone.plinth.mobile",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).watchkitapp",
+    "PRODUCT_NAME": "PlinthWatch",
+    "INFOPLIST_FILE": "Resources/Watch-Info.plist",
+    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+    "MARKETING_VERSION": "1.0",
+    "CURRENT_PROJECT_VERSION": "1",
+    "SKIP_INSTALL": "YES",
+    "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
+}
+watch_target = obj(
+    "WatchTarget",
+    "PBXNativeTarget",
+    name="PlinthWatch",
+    productName="PlinthWatch",
+    productType="com.apple.product-type.application",
+    productReference=watch_product,
+    buildConfigurationList=configurations("Watch", watch_settings),
+    buildRules=[],
+    dependencies=[],
+    packageProductDependencies=[watch_library],
+    buildPhases=[
+        phase(
+            "WatchSources",
+            "PBXSourcesBuildPhase",
+            [obj("WatchMainBuild", "PBXBuildFile", fileRef=watch_main)],
+        ),
+        phase(
+            "WatchFrameworks",
+            "PBXFrameworksBuildPhase",
+            [obj("WatchLibraryBuild", "PBXBuildFile", productRef=watch_library)],
+        ),
+        phase(
+            "WatchResources",
+            "PBXResourcesBuildPhase",
+            [
+                obj("WatchAssetsBuild", "PBXBuildFile", fileRef=watch_assets),
+                obj("WatchPrivacyBuild", "PBXBuildFile", fileRef=privacy),
+            ],
+        ),
+    ],
+)
+watch_proxy = obj(
+    "WatchProxy",
+    "PBXContainerItemProxy",
+    containerPortal=project,
+    proxyType="1",
+    remoteGlobalIDString=watch_target,
+    remoteInfo="PlinthWatch",
+)
+objects[mobile_target]["dependencies"].append(
+    obj("WatchDependency", "PBXTargetDependency", target=watch_target, targetProxy=watch_proxy)
+)
+objects[mobile_target]["buildPhases"].append(
+    obj(
+        "WatchEmbed",
+        "PBXCopyFilesBuildPhase",
+        buildActionMask="2147483647",
+        dstPath="$(CONTENTS_FOLDER_PATH)/Watch",
+        dstSubfolderSpec="16",
+        files=[
+            obj(
+                "WatchEmbedBuild",
+                "PBXBuildFile",
+                fileRef=watch_product,
+                settings={"ATTRIBUTES": ["RemoveHeadersOnCopy", "CodeSignOnCopy"]},
+            )
+        ],
+        name="Embed Watch Content",
+        runOnlyForDeploymentPostprocessing="0",
+    )
+)
+objects[project]["targets"].append(watch_target)
+objects[group]["children"] += [watch_main, watch_assets]
+objects[products]["children"].append(watch_product)
+
+watch_test_source = obj(
+    "WatchTestSource",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskWatchUITests/WatchWorkflowUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
+watch_test_product = obj(
+    "WatchTestProduct",
+    "PBXFileReference",
+    explicitFileType="wrapper.cfbundle",
+    path="KioskWatchUITests.xctest",
+    sourceTree="BUILT_PRODUCTS_DIR",
+)
+watch_test_settings = {
+    **watch_settings,
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "PRODUCT_NAME": "KioskWatchUITests",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(PLINTH_APPLICATION_BUNDLE_IDENTIFIER).watchuitests",
+    "TEST_TARGET_NAME": "PlinthWatch",
+}
+watch_test_settings.pop("INFOPLIST_FILE")
+watch_test_settings.pop("ASSETCATALOG_COMPILER_APPICON_NAME")
+watch_test_settings.pop("SWIFT_DEFAULT_ACTOR_ISOLATION")
+watch_test_target = obj(
+    "WatchTestTarget",
+    "PBXNativeTarget",
+    name="KioskWatchUITests",
+    productName="KioskWatchUITests",
+    productType="com.apple.product-type.bundle.ui-testing",
+    productReference=watch_test_product,
+    buildConfigurationList=configurations("WatchTests", watch_test_settings),
+    buildRules=[],
+    dependencies=[
+        obj(
+            "WatchTestDependency",
+            "PBXTargetDependency",
+            target=watch_target,
+            targetProxy=watch_proxy,
+        )
+    ],
+    buildPhases=[
+        phase(
+            "WatchTestSources",
+            "PBXSourcesBuildPhase",
+            [obj("WatchTestBuild", "PBXBuildFile", fileRef=watch_test_source)],
+        ),
+        phase("WatchTestFrameworks", "PBXFrameworksBuildPhase", []),
+        phase("WatchTestResources", "PBXResourcesBuildPhase", []),
+    ],
+)
+objects[project]["targets"].append(watch_test_target)
+objects[group]["children"].append(watch_test_source)
+objects[products]["children"].append(watch_test_product)
 
 PROJECT.mkdir(exist_ok=True)
 with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as temporary:
@@ -735,7 +1129,7 @@ build = ET.SubElement(
 entries = ET.SubElement(build, "BuildActionEntries")
 
 
-def reference(parent, target, product, name):
+def reference(parent: ET.Element, target: str, product: str, name: str) -> None:
     ET.SubElement(
         parent,
         "BuildableReference",
@@ -904,6 +1298,65 @@ ET.SubElement(
 ET.indent(mobile_scheme)
 ET.ElementTree(mobile_scheme).write(
     schemes / "PlinthMobile.xcscheme", encoding="UTF-8", xml_declaration=True
+)
+watch_scheme = ET.Element("Scheme", LastUpgradeVersion="2700", version="1.7")
+watch_build = ET.SubElement(
+    watch_scheme, "BuildAction", parallelizeBuildables="YES", buildImplicitDependencies="YES"
+)
+watch_entries = ET.SubElement(watch_build, "BuildActionEntries")
+for target, product, name in [
+    (watch_target, "PlinthWatch.app", "PlinthWatch"),
+    (watch_test_target, "KioskWatchUITests.xctest", "KioskWatchUITests"),
+]:
+    entry = ET.SubElement(
+        watch_entries,
+        "BuildActionEntry",
+        buildForTesting="YES",
+        buildForRunning="YES" if target == watch_target else "NO",
+        buildForProfiling="NO",
+        buildForArchiving="YES" if target == watch_target else "NO",
+        buildForAnalyzing="YES",
+    )
+    reference(entry, target, product, name)
+watch_test_action = ET.SubElement(
+    watch_scheme,
+    "TestAction",
+    buildConfiguration="Debug",
+    selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB",
+    selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB",
+    shouldUseLaunchSchemeArgsEnv="YES",
+)
+watch_testable = ET.SubElement(
+    ET.SubElement(watch_test_action, "Testables"),
+    "TestableReference",
+    skipped="NO",
+    parallelizable="NO",
+)
+reference(watch_testable, watch_test_target, "KioskWatchUITests.xctest", "KioskWatchUITests")
+watch_launch = ET.SubElement(
+    watch_scheme,
+    "LaunchAction",
+    buildConfiguration="Debug",
+    selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB",
+    selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB",
+    launchStyle="0",
+    useCustomWorkingDirectory="NO",
+    ignoresPersistentStateOnLaunch="NO",
+    debugDocumentVersioning="YES",
+)
+reference(
+    ET.SubElement(watch_launch, "BuildableProductRunnable", runnableDebuggingMode="0"),
+    watch_target,
+    "PlinthWatch.app",
+    "PlinthWatch",
+)
+ET.SubElement(watch_scheme, "AnalyzeAction", buildConfiguration="Debug")
+ET.SubElement(
+    watch_scheme, "ArchiveAction", buildConfiguration="Release", revealArchiveInOrganizer="YES"
+)
+ET.indent(watch_scheme)
+ET.ElementTree(watch_scheme).write(
+    schemes / "PlinthWatch.xcscheme", encoding="UTF-8", xml_declaration=True
 )
 (PROJECT / ".plinth-generated").write_text(MARKER)
 print(PROJECT)

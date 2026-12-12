@@ -20,6 +20,7 @@ public nonisolated struct DiagnosticRecord: Equatable, Sendable {
     switch event {
     case .nativeInput, .visitorActivity, .passcodeEdited, .draftChanged, .draftEdited,
       .nativePointerMoved, .externalMouseInput, .externalWebControlRequested,
+      .externalTrackpadInput,
       .externalWebControlExecutionRequested:
       return nil
     case .bootstrapRequested, .bootstrapFailed, .bootstrapped: kind = .bootstrap

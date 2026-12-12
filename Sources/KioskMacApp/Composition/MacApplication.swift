@@ -4,6 +4,7 @@ import KioskLocalization
 import KioskPresentation
 import KioskRuntime
 import KioskUI
+import KioskURLIntake
 import SwiftUI
 
 @MainActor
@@ -16,6 +17,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
   private var cloudBridge: CatalogCloudEventBridge?
   private var remoteBridge: RemoteCloudEventBridge?
   private var webServer: WebAdministrationServer?
+  private let sharedURLInbox = try? SharedURLInbox.applicationGroup()
   private let preview: Bool
   private let exhibitionInset: Double
   private let profileFileURL: URL?
@@ -42,11 +44,20 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     self.language = LanguagePreference(storageNamespace: storageNamespace)
   }
 
+  public func resetExhibitionFromShortcut() -> Bool {
+    runtime?.send(.shortcutResetRequested, from: .platform).reply == .accepted
+  }
+
+  public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+    runtime?.receiveSharedURL(values) ?? .unavailable
+  }
+
   public func applicationDidFinishLaunching(_ notification: Notification) {
     let window = makeWindow()
     let clock = MonotonicClock()
     let displays = DisplayAdapter(exhibitionInset: exhibitionInset)
     let web = WebKitAdapter()
+    let media = NativeMediaAdapter(host: web.host)
     let presentation = PresentationAdapter(
       window: window, preview: preview, displays: displays,
       unlockTitle: { [language] in
@@ -56,12 +67,11 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let remoteBridge = RemoteCloudEventBridge()
     let webServer = WebAdministrationServer()
     let port = makeEffectPort(
-      web: web, presentation: presentation, clock: clock, displays: displays,
+      web: web, media: media, presentation: presentation, clock: clock, displays: displays,
       cloudBridge: cloudBridge, remoteBridge: remoteBridge, webServer: webServer)
     let executor = EffectExecutor(port: port)
     let runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
-    cloudBridge.runtime = runtime
-    remoteBridge.runtime = runtime
+    runtime.send(.cloudEventObservationRequested, from: .root)
     self.cloudBridge = cloudBridge
     self.remoteBridge = remoteBridge
     presentation.pointerEvents = { [weak runtime] in runtime?.send($0, from: .platform) }
@@ -74,6 +84,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       runtime?.send(.webServerAddressChanged(endpoint), from: .webAdministration)
     }
     web.send = { [weak runtime] in runtime?.send($0, from: .webSurface).reply }
+    media.send = web.send
     window.contentView = makeContentView(runtime: runtime, web: web)
     input = NativeInputAdapter(
       window: window,
@@ -85,8 +96,11 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         }
       }, send: { [weak runtime] in runtime?.send($0, from: .platform).reply },
       requestTermination: { NSApplication.shared.terminate(nil) })
-    lifecycle = LifecycleAdapter(displays: displays) { [weak runtime] in
-      runtime?.send($0, from: .platform)
+    lifecycle = LifecycleAdapter(displays: displays) { [weak runtime, sharedURLInbox] event in
+      runtime?.send(event, from: .platform)
+      if event == .applicationActivated, sharedURLInbox != nil {
+        runtime?.send(.sharedURLReadRequested, from: .platform)
+      }
     }
     input?.start()
     lifecycle?.start()
@@ -97,6 +111,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     initializeCatalog(runtime)
     runtime.send(.remoteLoadRequested, from: .root)
     runtime.send(.bootstrapRequested, from: .root)
+    if sharedURLInbox != nil { runtime.send(.sharedURLReadRequested, from: .root) }
   }
 
   private func initializeCatalog(_ runtime: RootRuntime) {
@@ -107,7 +122,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
   }
 
   private func makeEffectPort(
-    web: WebKitAdapter, presentation: PresentationAdapter, clock: MonotonicClock,
+    web: WebKitAdapter, media: NativeMediaAdapter, presentation: PresentationAdapter,
+    clock: MonotonicClock,
     displays: DisplayAdapter, cloudBridge: CatalogCloudEventBridge,
     remoteBridge: RemoteCloudEventBridge,
     webServer: WebAdministrationServer
@@ -166,7 +182,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         keychain: credentialKeychain,
         engineHost: cloudEngineHost
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
-      webServer: webServer)
+      catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
+      webServer: webServer, media: media, sharedURLInbox: sharedURLInbox)
   }
 
   private func makeWindow() -> ExhibitionWindow {
@@ -194,7 +211,15 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
           self?.installMenu()
         },
         settingsIntent: { [weak self] in self?.settings($0) },
-        unlockIntent: { [weak self] in self?.unlock($0) }))
+        unlockIntent: { [weak self] in self?.unlock($0) }
+      )
+      .modifier(
+        SharedURLIntakePresentation(
+          store: runtime.sharedURLProps,
+          send: { [weak self] in
+            self?.runtime?.send(SharedURLIntentEventMapper.event(for: $0), from: .settings)
+          },
+          unlock: { [weak self] in self?.runtime?.send(.unlockRequested, from: .platform) })))
   }
 
   private func settings(_ intent: SettingsIntent) {

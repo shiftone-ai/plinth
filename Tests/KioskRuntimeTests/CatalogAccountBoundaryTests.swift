@@ -10,8 +10,10 @@ struct CatalogAccountBoundaryTests {
     defer { fixture.runtime.stop() }
     #expect(
       fixture.runtime.send(.catalogCloudCapabilityUnavailable, from: .platform).handler == .root)
-    try load(fixture, SettingsCatalog())
+    try load(fixture, SettingsCatalog(syncEnabled: true))
     #expect(!fixture.runtime.settingsProps.props.catalog.cloudAvailable)
+    #expect(fixture.runtime.snapshot.root.catalog.syncEnabled)
+    #expect(fixture.port.effects.allSatisfy { $0.kind != .checkCatalogAccount })
     #expect(
       fixture.runtime.send(.catalogSyncEnableRequested, from: .settings).reply
         == .rejected(.invalidState))

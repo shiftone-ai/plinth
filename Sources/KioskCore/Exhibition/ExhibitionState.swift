@@ -1,4 +1,4 @@
-public enum ExhibitionPhase: String, Sendable {
+public enum ExhibitionPhase: String, Codable, Sendable {
   case inactive, preparing, ready, quiescing, recreatingSurface, loadingHome, recovering,
     unavailable
 }
@@ -23,7 +23,16 @@ public struct ExhibitionState: Equatable, Sendable {
   public var stopping = false
   public var resetMode: ResetMode = .newVisitorSession
   public var currentURL: String?
+  public var currentItemIndex = 0
+  public var lap: UInt64 = 0
+  public var itemOperation: OperationToken?
+  public var itemDeadline: Double?
+  public var failedItems: Set<ExhibitionItem.ID> = []
   public var localWebServerOrigins: [Origin] = []
-  public var inputAvailable: Bool { phase == .ready }
+  public var currentItem: ExhibitionItem? {
+    guard let items = profile?.items, items.indices.contains(currentItemIndex) else { return nil }
+    return items[currentItemIndex]
+  }
+  public var inputAvailable: Bool { phase == .ready && currentItem?.kind == .web }
   public init() {}
 }

@@ -7,7 +7,7 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     settings.launch()
-    addTeardownBlock { await MainActor.run { settings.terminate() } }
+    addTeardownBlock { settings.terminate() }
     let apps = settings.staticTexts["Apps"]
     XCTAssertTrue(apps.waitForExistence(timeout: 10), settings.debugDescription)
     apps.tap()
@@ -39,7 +39,7 @@ extension MobileWorkflowUITests {
     app.launchArguments = ["-AppleLanguages", "(fr)", "-NSShowNonLocalizedStrings", "YES"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let start = app.buttons["start-exhibition"]
     try await exists(start)
@@ -54,7 +54,7 @@ extension MobileWorkflowUITests {
     app.launchArguments = ["-AppleLanguages", "(en)", "-NSDoubleLocalizedStrings", "YES"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
       "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     let start = app.buttons["start-exhibition"]
     try await exists(start)
@@ -87,12 +87,12 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let service = "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(ja)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await selectEachLanguage(app)
     attach(app, "language-selected-zh-Hans")
@@ -147,7 +147,7 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let languages = [
       ("ja", "設定を保存", "展示を開始", "管理者パスワードが一致しません", "管理者解除"),
       (
@@ -162,7 +162,7 @@ extension MobileWorkflowUITests {
       let app = XCUIApplication()
       app.launchArguments = ["-AppleLanguages", "(\(language))"]
       app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
-      addTeardownBlock { await MainActor.run { app.terminate() } }
+      addTeardownBlock { app.terminate() }
       app.launch()
       try await configureExhibition(
         app, origin: server.origin, language: language,
@@ -181,7 +181,7 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let cases = [
       ("en", "Save settings", "Start exhibition", "External display controls", "Exhibiting"),
       ("ja", "設定を保存", "展示を開始", "外部展示の操作", "展示中"),
@@ -193,7 +193,7 @@ extension MobileWorkflowUITests {
       app.launchArguments = ["-AppleLanguages", "(\(language))"]
       app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
         "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-      addTeardownBlock { await MainActor.run { app.terminate() } }
+      addTeardownBlock { app.terminate() }
       app.launch()
       try await configureExhibition(
         app, origin: server.origin, language: "external-\(language)",
@@ -214,7 +214,7 @@ extension MobileWorkflowUITests {
     continueAfterFailure = false
     let server = try FixtureServer()
     try await server.start()
-    addTeardownBlock { await MainActor.run { server.stop() } }
+    addTeardownBlock { server.stop() }
     let cases = [
       (
         "en", "Save settings", "Start exhibition", "External display controls", "Exhibiting",
@@ -229,7 +229,7 @@ extension MobileWorkflowUITests {
       app.launchArguments = ["-AppleLanguages", "(\(language))"]
       app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] =
         "ai.shiftone.plinth.tests.\(UUID().uuidString)"
-      addTeardownBlock { await MainActor.run { app.terminate() } }
+      addTeardownBlock { app.terminate() }
       app.launch()
       try await configureExhibition(
         app, origin: server.origin, language: "voiceover-\(language)",
@@ -348,7 +348,7 @@ extension MobileWorkflowUITests {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
-    addTeardownBlock { await MainActor.run { app.terminate() } }
+    addTeardownBlock { app.terminate() }
     app.launch()
     try await exists(app.webViews.links["Allowed"])
     app.buttons["request-unlock"].tap()

@@ -1,7 +1,15 @@
 import KioskCore
 import KioskMacApp
 import KioskRuntime
+import KioskRuntimeSupport
 import Testing
+
+private func completedEvents(_ event: Event?) -> AsyncStream<Event> {
+  AsyncStream { continuation in
+    if let event { continuation.yield(event) }
+    continuation.finish()
+  }
+}
 
 @MainActor
 private final class OperationGate {
@@ -58,14 +66,14 @@ struct EffectTaskRegistryTests {
     #expect(executor.registry.pendingCount == 0)
   }
   @Test func cancellationBeforeStartPreventsPerformingOperation() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let token = OperationToken(owner: .root, operationID: 1)
     var performed = false
     registry.start(
       token,
       operation: {
         performed = true
-        return nil
+        return completedEvents(nil)
       },
       completion: { _ in Issue.record("Cancelled completion delivered") }
     )
@@ -76,11 +84,13 @@ struct EffectTaskRegistryTests {
   }
 
   @Test func cancellationRejectsResultEvenWhenOperationIgnoresCancellation() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let gate = OperationGate()
     let token = OperationToken(owner: .administration, operationID: 1)
     var results: [Event] = []
-    registry.start(token, operation: { await gate.operation() }, completion: { results.append($0) })
+    registry.start(
+      token, operation: { completedEvents(await gate.operation()) },
+      completion: { results.append($0) })
     await gate.waitUntilStarted()
     registry.cancel(token)
     gate.finish(.authenticationVerified(unlockID: 1))
@@ -90,16 +100,18 @@ struct EffectTaskRegistryTests {
   }
 
   @Test func completionWaitIncludesDeliveryAndKeepsOtherOwnersIndependent() async {
-    let registry = EffectTaskRegistry()
+    let registry = EffectTaskRegistry<Event>()
     let first = OperationGate()
     let second = OperationGate()
     let firstToken = OperationToken(owner: .exhibition, operationID: 1, webGeneration: 1)
     let secondToken = OperationToken(owner: .administration, operationID: 1)
     var results: [Event] = []
     registry.start(
-      firstToken, operation: { await first.operation() }, completion: { results.append($0) })
+      firstToken, operation: { completedEvents(await first.operation()) },
+      completion: { results.append($0) })
     registry.start(
-      secondToken, operation: { await second.operation() }, completion: { results.append($0) })
+      secondToken, operation: { completedEvents(await second.operation()) },
+      completion: { results.append($0) })
     await first.waitUntilStarted()
     await second.waitUntilStarted()
     registry.cancel(firstToken)
@@ -108,6 +120,28 @@ struct EffectTaskRegistryTests {
     await registry.waitForOperation(firstToken)
     await registry.waitForOperation(secondToken)
     #expect(results == [.authenticationVerified(unlockID: 5)])
+    #expect(registry.pendingCount == 0)
+  }
+
+  @Test func cancellingOneTokenInvalidatesEveryTaskStartedWithThatToken() async {
+    let registry = EffectTaskRegistry<Event>()
+    let first = OperationGate()
+    let second = OperationGate()
+    let token = OperationToken(owner: .root, operationID: 1)
+    var results: [Event] = []
+    registry.start(
+      token, operation: { completedEvents(await first.operation()) },
+      completion: { results.append($0) })
+    registry.start(
+      token, operation: { completedEvents(await second.operation()) },
+      completion: { results.append($0) })
+    await first.waitUntilStarted()
+    await second.waitUntilStarted()
+    registry.cancel(token)
+    first.finish(.catalogAccountAvailabilityChanged)
+    second.finish(.remoteAccountAvailabilityChanged)
+    await registry.waitForOperation(token)
+    #expect(results.isEmpty)
     #expect(registry.pendingCount == 0)
   }
 }

@@ -1,5 +1,7 @@
+import Foundation
 import KioskCore
 import KioskPresentation
+import KioskRuntimeSupport
 
 /// Owns the root tree, stores, clock, executor, and their explicit stop boundary.
 @MainActor
@@ -11,6 +13,7 @@ public final class RootRuntime {
   public let unlockProps: RenderPropsStore<UnlockProps>
   public let webAdministrationProps: RenderPropsStore<WebAdministrationProps>
   public let remoteProps: RenderPropsStore<RemoteManagementProps>
+  public let sharedURLProps: RenderPropsStore<SharedURLIntakeProps>
   public private(set) var reports: [DispatchReport] = []
   public var snapshot: TreeSnapshot { store.snapshot }
   private let store = ScopedStateStore()
@@ -50,6 +53,8 @@ public final class RootRuntime {
     webAdministrationProps = RenderPropsStore(
       Presenters.webAdministration(store.root, store.administration))
     remoteProps = RenderPropsStore(Presenters.remoteManagement(store.root))
+    sharedURLProps = RenderPropsStore(
+      Presenters.sharedURLIntake(store.root, store.administration, now: clock.now))
     executor.resultSink = { [weak self] event, source in self?.send(event, from: source) }
   }
 
@@ -93,6 +98,18 @@ public final class RootRuntime {
     unlockProps.apply(Presenters.unlock(store.root, store.administration, now: clock.now))
     webAdministrationProps.apply(Presenters.webAdministration(store.root, store.administration))
     remoteProps.apply(Presenters.remoteManagement(store.root))
+    sharedURLProps.apply(
+      Presenters.sharedURLIntake(store.root, store.administration, now: clock.now))
+  }
+
+  public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+    if send(.sharedURLInputRequested(values, receivedAt: Date()), from: .platform).reply
+      == .accepted
+    {
+      return .accepted
+    }
+    if case .input(let failure) = store.root.sharedURL.failure { return .rejected(failure) }
+    return .unavailable
   }
 
   public func stop() {
@@ -107,6 +124,19 @@ public final class RootRuntime {
 
   private func isCurrent(_ effect: Effect) -> Bool {
     switch effect.kind {
+    case .observeWatchConnectivity:
+      store.root.watchPhone.operation == effect.token
+    case .publishWatchSnapshot, .replyToWatch:
+      store.root.epoch == effect.token.ownerEpoch && store.root.watchPhone.operation != nil
+    case .sendWatchRemoteCommand:
+      store.root.watchPhone.commandOperation == effect.token
+    case .readSharedURL, .stageSharedURL:
+      store.root.sharedURL.operation == effect.token
+    case .removeSharedURL:
+      store.root.epoch == effect.token.ownerEpoch
+    case .scheduleSharedURLExpiry:
+      store.root.sharedURL.expiryOperation == effect.token
+    case .observeCatalogCloudEvents, .observeRemoteCloudEvents: store.root.cloudEventsObserved
     case .openInformationPage:
       store.root.mode == .administration && store.root.informationPageOperation == effect.token
     case .bootstrap: store.root.bootstrapOperation == effect.token
@@ -122,7 +152,7 @@ public final class RootRuntime {
     case .checkRemoteAccount: store.root.remote.accountOperation == effect.token
     case .startRemoteDirectory: store.root.remote.sessionOperation == effect.token
     case .refreshRemoteDirectory: store.root.remote.sessionOperation == effect.token
-    case .setRemoteEnabled:
+    case .setRemoteEnabled, .setRemoteDeviceHidden:
       store.root.remote.preferenceOperation == effect.token
     case .generateRemotePairingCode:
       store.root.remote.pairing.codeOperation == effect.token
@@ -154,8 +184,10 @@ public final class RootRuntime {
       store.root.remote.incomingCommand?.header.requestID == request.header.requestID
         && store.root.epoch == effect.token.ownerEpoch
     case .scheduleRemoteCommandDeadline(_, let requestID):
-      store.root.remote.outgoingCommand?.requestID == requestID
-        && store.root.remote.outgoingCommandDeadlineOperation == effect.token
+      (store.root.remote.outgoingCommand?.requestID == requestID
+        && store.root.remote.outgoingCommandDeadlineOperation == effect.token)
+        || (store.root.watchPhone.outgoing?.id == requestID
+          && store.root.watchPhone.commandDeadlineOperation == effect.token)
     case .stopRemoteDirectory: true
     case .loadCatalog, .recoverCatalog: store.root.catalogLoadOperation == effect.token
     case .saveCatalog: store.root.catalogSaveOperation == effect.token
@@ -171,7 +203,7 @@ public final class RootRuntime {
     case .importCatalogFile: store.root.catalogImportOperation == effect.token
     case .startWebServer: store.root.webServerOperation == effect.token
     case .stopWebServer: true
-    case .createSurface, .load: store.exhibition.operation == effect.token
+    case .createSurface, .load, .loadItem: store.exhibition.operation == effect.token
     case .controlExternalWeb:
       store.root.mode == .exhibiting && store.root.epoch == effect.token.ownerEpoch
         && store.exhibition.generation == effect.token.webGeneration
@@ -179,6 +211,7 @@ public final class RootRuntime {
     case .releaseSurface: store.exhibition.releaseOperation == effect.token
     case .scheduleIdle: store.exhibition.idleOperation == effect.token
     case .scheduleRetry: store.exhibition.retryOperation == effect.token
+    case .scheduleItem: store.exhibition.itemOperation == effect.token
     case .scheduleUnlockTimeout: store.root.unlockTimeoutOperation == effect.token
     case .verifyPasscode:
       store.administration.verification == effect.token

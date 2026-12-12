@@ -1,8 +1,8 @@
 public enum NodeID: String, CaseIterable, Codable, Sendable {
   case root, platform, exhibition, webSurface, statusOverlay, idleClock
   case administration, unlock, settings, credentials, webAdministration, persistence,
-    profileRepository, catalogRepository, cloudCatalog, cloudRemote, diagnostics
-  case navigationRules, interactionPolicy, resetPolicy
+    profileRepository, catalogRepository, cloudCatalog, cloudRemote, diagnostics, sharedURLInbox
+  case navigationRules, interactionPolicy, resetPolicy, watchConnectivity
 
   public var parent: NodeID? {
     switch self {
@@ -10,9 +10,11 @@ public enum NodeID: String, CaseIterable, Codable, Sendable {
     case .platform, .exhibition, .administration, .persistence: .root
     case .webSurface, .statusOverlay, .idleClock: .exhibition
     case .unlock, .settings, .credentials, .webAdministration: .administration
-    case .profileRepository, .catalogRepository, .cloudCatalog, .cloudRemote, .diagnostics:
+    case .profileRepository, .catalogRepository, .cloudCatalog, .cloudRemote, .diagnostics,
+      .sharedURLInbox:
       .persistence
     case .navigationRules, .interactionPolicy, .resetPolicy: .settings
+    case .watchConnectivity: .platform
     }
   }
 }

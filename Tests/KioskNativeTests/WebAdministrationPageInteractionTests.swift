@@ -30,7 +30,7 @@ struct WebAdministrationPageInteractionTests {
         details.hidden = false;
         editor.hidden = false;
         form.hidden = true;
-        document.querySelector('#edit-start-url').focus();
+        document.querySelector('#edit-idle').focus();
         const focused = editor.contains(document.activeElement);
         let requests = 0;
         window.fetch = async () => { requests++; return { status: 401, ok: false }; };
@@ -66,9 +66,9 @@ struct WebAdministrationPageInteractionTests {
         details.hidden = false;
         editor.hidden = false;
         form.hidden = true;
-        const input = document.querySelector('#edit-start-url');
+        const input = document.querySelector('#edit-idle');
         input.focus();
-        input.value = 'https://example.com/unsaved';
+        input.value = '45';
         let requests = 0;
         window.fetch = async () => {
           requests++;
@@ -85,7 +85,7 @@ struct WebAdministrationPageInteractionTests {
     #expect(result?[0] as? Bool == true)
     #expect(result?[1] as? Bool == false)
     #expect(result?[2] as? String == "")
-    #expect(result?[3] as? String == "https://example.com/unsaved")
+    #expect(result?[3] as? String == "45")
     #expect(result?[4] as? Bool == true)
   }
 
@@ -183,8 +183,10 @@ struct WebAdministrationPageInteractionTests {
     let values =
       try await view.evaluateJavaScript(
         """
+        const item = { id: '00000000-0000-0000-0000-000000000001', kind: 'web',
+          content: 'https://example.com/old', advance: {kind: 'stay'} };
         const profile = {
-          startURL: 'https://example.com/old',
+          items: [item],
           navigation: { mode: 'allowlist', rules: [], allowsHTTP: false },
           interaction: { allowsScroll: false, allowsDrag: false },
           idleTimeout: 120, resetMode: 'newVisitorSession',
@@ -193,6 +195,7 @@ struct WebAdministrationPageInteractionTests {
         const state = {
           mode: 'administration', savedProfile: profile,
           draft: { profile, rules: [], idleTimeoutText: '120' },
+          exhibitionItems: [{ item, index: 0, count: 1, durationText: '', validationKeys: [] }],
           macDisplays: [], mobileOutputAvailable: false,
           canSave: true, hasUnsavedDraft: true
         };
@@ -203,12 +206,54 @@ struct WebAdministrationPageInteractionTests {
         render(state);
         const whileFocused = input.value;
         input.blur();
-        pendingFields.set('startURL', 1);
+        pendingFields.set(itemFieldKey('itemContent', item.id), 1);
         input.value = 'https://example.com/newer';
         render(state);
         [whileFocused, input.value];
         """) as? [String]
     #expect(values == ["https://example.com/new", "https://example.com/newer"])
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func itemMovesAndRemovalsKeepFocusWithinTheItemEditor() async throws {
+    _ = NSApplication.shared
+    let html = WebAdministrationPage.html(locale: Locale(identifier: "en"))
+      .replacingOccurrences(of: #"<script src="/app.js" defer></script>"#, with: "")
+      .replacingOccurrences(
+        of: "</body>", with: "<script>\(WebAdministrationPage.script)</script></body>")
+    let view = WKWebView(frame: .init(x: 0, y: 0, width: 390, height: 844))
+    let observer = PageLoadObserver()
+    view.navigationDelegate = observer
+    try await withCheckedThrowingContinuation { continuation in
+      observer.completion = continuation
+      view.loadHTMLString(html, baseURL: nil)
+    }
+    let result =
+      try await view.evaluateJavaScript(
+        """
+        details.hidden = false; editor.hidden = false; form.hidden = true;
+        const ids = ['A', 'B', 'C', 'D'];
+        function orderedItems(order) {
+          return order.map((id, index) => ({
+            item: { id, kind: 'web', content: `https://example.com/${id}`, advance: {kind: 'after', seconds: 5} },
+            index, count: order.length, durationText: '5', validationKeys: []
+          }));
+        }
+        renderExhibitionItems(orderedItems(ids));
+        const container = document.querySelector('#edit-items');
+        const moved = container.children[2];
+        moved.up.focus();
+        renderExhibitionItems(orderedItems(['A', 'C', 'B', 'D']));
+        const sameControl = document.activeElement === moved.up;
+        renderExhibitionItems(orderedItems(['C', 'A', 'B', 'D']));
+        const boundary = document.activeElement === moved.heading;
+        moved.querySelector('button[aria-label="Remove item"]').focus();
+        renderExhibitionItems(orderedItems(['A', 'B', 'D']));
+        const nextItem = document.activeElement === container.children[0].heading;
+        renderExhibitionItems([]);
+        [sameControl, boundary, nextItem, document.activeElement === document.querySelector('#add-item')];
+        """) as? [Bool]
+    #expect(result == [true, true, true, true])
   }
 }
 

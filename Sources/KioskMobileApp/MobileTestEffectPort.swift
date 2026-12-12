@@ -22,6 +22,11 @@
       return .bootstrapped(profile: profile, credentialsConfigured: configured, displayCount: count)
     }
 
+    func events(for effect: Effect) async -> AsyncStream<Event> {
+      if case .bootstrap = effect.kind { return await singleResultEvents(for: effect) }
+      return await base.events(for: effect)
+    }
+
     func cancel(_ token: OperationToken) { base.cancel(token) }
     func stop() { base.stop() }
     func releasePointer() { base.releasePointer() }

@@ -13,5 +13,6 @@
 
 - 非同期TaskはEffectExecutorがhandleとownerをRegistryで管理する．独立処理のstructured concurrencyは推奨するが，順序依存の復帰工程は並列化しない．
 - 置換・停止時は旧operationを無効化してからcancelする．cancel後の結果もownerEpoch／operationID／webGeneration等で再照合する．deinitだけにcleanupを依存しない．
+- 継続するEffectは `EffectPort.events(for:)` の `AsyncStream<Event>` から返す．Registryが順に配送し，各イベントの配送前に取消を確認する．同じtokenで始めた複数のTaskはまとめて取り消す．設定集と遠隔管理のCloudKit通知もこの経路を使い，Runtimeへの直接callbackを増やさない．
 - WebKitのreplyは一度だけ完了する．破棄時もcancelで解決する．通常の旧世代通知と，tokenで照合すべき資源解放完了は区別する．
 - 保存取消でI/Oが巻き戻ると仮定しない．revision付きの直列・原子的保存を守る．

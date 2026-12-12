@@ -144,7 +144,7 @@ struct CatalogRuntimeTests {
     runtime.send(.catalogRenameConfirmed(id), from: .settings)
     finishCatalogSave(fixture)
     var remoteProfile = profile
-    remoteProfile.startURL = "https://example.com/other"
+    remoteProfile.items[0].content = "https://example.com/other"
     let remote = try #require(
       CatalogEntry(
         id: id, name: "Remote edit", snapshot: CatalogSnapshot(remoteProfile)!, version: 2,
@@ -158,7 +158,7 @@ struct CatalogRuntimeTests {
         == .text("Remote edit"))
     #expect(
       runtime.settingsProps.props.catalog.conflictDifferences[id]?.contains {
-        $0.labelKey == "Start URL" && $0.selected == .text("https://example.com/other")
+        $0.labelKey == "Exhibition items" && $0.selected == .items(remoteProfile.items)
       } == true)
     #expect(runtime.snapshot.root.savedProfile == saved)
     runtime.send(.catalogConflictResolved(id, useRemote: true), from: .settings)

@@ -30,6 +30,14 @@ macOS 26.6.2のMac実機（Touch ID）では，隔離したbundle IDと資格情
 
 Macでは，生体認証の設定を実装した際のソースをDeveloper IDで署名して書き出し，`keychain-access-groups` とそれを認めるprovisioning profileを確認した．同じ署名設定の診断用ビルドで，隔離したserviceに `.biometryCurrentSet` のData Protection Keychain項目を作成・削除した（`SecItemAdd = 0`，`SecItemDelete = 0`，削除後 `errSecItemNotFound`）．認証を許さない値の照会は `errSecInteractionNotAllowed` だった．配布用UIでのTouch ID操作と失敗時の表示，実機で登録済みの顔・指紋を別の登録に入れ替えたときの失効は未確認である．
 
+## 展示項目と順次表示
+
+Web URL・画像・動画・HLS・自己完結したHTMLを，保存した順序で展示する．非動画は表示時間で進み，単一項目なら継続表示も選べる．動画は再生終了または設定した上限時間の先着で進み，末尾から先頭へ戻る．端末・認証済みWeb管理・別端末の編集は同じ項目モデルを使う．保存だけでは展示中のsnapshotを変えない．schema 1の開始URLは単一Web項目へ読み替え，次の保存でschema 2を書く．[状態と保存の条件](design-docs/macos-kiosk-design-v0.2.md#展示項目と順次表示) を参照する．
+
+実HTTP・WebKit・AVPlayerの試験では，HTMLのinline表示と外部資源の拒否，画像から動画・HLS・HTMLへの切替，映像の実再生と消音，旧playerの停止・解放，不正な画像・HLSへの種類違い・許可外への転送の拒否を確認した．iPadOS 27.0 Simulatorでは，5種類の順次表示と管理者解除による停止を，本体・外部画面・90度回転した外部画面で通した．実配信の継続，物理ディスプレイの切断，実際の音声出力はこの確認に含めない．
+
+再実行には [Simulator用シーケンス試験](../scripts/test-mobile-sequence.py) を使う．署名してインストールした隔離用アプリとbuild-for-testingの構成を指定し，`--help` で引数を確認する．試験は通常の起動・表示・解除経路を使い，配信要求とPNGを結果に残す．試験用HTTPサーバーと資格情報は終了時に片付ける．
+
 ## Webからの管理
 
 端末の管理画面で管理者パスワードを設定し，「Webからの管理」を有効にして保存すると，端末がHTTPの47623番ポートで待ち受ける．管理画面に表示されるURLとQRコードは接続先だけを示し，ログインには管理者パスワードを入力する．この設定は既定で無効であり，ブラウザから有効化・無効化できない．待ち受けに失敗した場合は管理画面に理由を表示する．
@@ -70,15 +78,59 @@ PRレビューでは，編集中に接続が戻ってもエラー表示が残る
 | --- | --- |
 | KioskCore | FoundationのURL解釈と，actorに依存しない値モデル・Policy・遷移関数 |
 | KioskPresentation | Coreの状態から不変Propsへの純粋な投影 |
+| KioskURLIntake | App Groupの保留URL一件と期限・置換を扱うファイル境界 |
+| KioskRuntimeSupport | 本体と共有拡張で使うTask台帳と不変Propsの通知 |
+| KioskShareApp | 共有拡張のRootとURL入力Adapter，Passive View |
 | KioskRuntime | MainActorの所有・配送・WebKit・Task管理と，独立actorでの保存・資格情報I/O |
 | KioskUI | MainActorの共通Passive SwiftUI View |
 | KioskMacApp | AppKitの入力・通知・PresentationとRuntimeの組み立て |
 | KioskMobileApp | UIKitのScene・入力・PresentationとRuntimeの組み立て |
+| KioskWatchApp | WatchのRoot・不変Props表示・即時通信と結果待ち |
 | Plinth | MainActorでのNSApplicationの起動，CLIオプション |
 
 `zsh scripts/build-app.sh` はReleaseビルドから `.build/Plinth.app` を生成し，ローカル用の署名を付ける．App Storeを通さずに渡す版は `scripts/build-notarized-app.sh` でDeveloper ID署名と公証を行う．配る前の成果物は `just check-artifact <path>` で調べる．手順は [Developer ID配布](distribution.md#macのdeveloper-id配布) を参照する．配布用installerは作っていない．
 
 iPadの本体・外部への展示とマウス入力は [対応方針](design-docs/ipad-support.md) を参照する．iPad・iPhone targetは実装済みで，iOS／iPadOS 18.4以降を対象とする．iOS 27のiPad・iPhone Simulatorで設定から解除までの通し試験が成功した．iOS 27.0.1のiPhone実機への直接インストール・起動と同じ通しUI試験も成功した．外部のマウス入力は接続とロック成立・カーソル描画を実機で確認した．物理入力によるWeb操作・画面の端での制限・端末制限との併用は確認が残る．18.4系のruntimeは現在のXcodeでダウンロードできず，古いOSでの実行は未確認．[実機への配布](distribution.md) に署名とTestFlightの状態をまとめる．
+
+## ショートカットからの展示リセット
+
+Mac・iPad・iPhoneの「展示をリセット」は，展示中の設定に従ってWebViewを作り直し，開始URLへ戻す．設定の保存や管理者解除は行わない．「開始しました」は要求の受理を表し，ページの読み込み完了を表さない．展示前・展示停止中・同じ復帰中の重複要求は実行できなかったことを返す．
+
+1. ショートカットアプリで「Plinth 展示リセット」を作り，Plinthの「展示をリセット」を追加する．
+2. Plinthで展示を開始し，ショートカットを手動実行して開始URLへ戻ることを確認する．
+3. 時刻を指定する場合は，ショートカットのオートメーションに時刻トリガーを設定する．Macの設定方法は [Appleの手順](https://support.apple.com/guide/shortcuts-mac/apdfbdbd7123/mac) を参照する．Macの個人用オートメーションは [macOS 26で追加された](https://developer.apple.com/videos/play/wwdc2025/260/)．
+
+macOS 14・15では，作成済みの同じショートカットを `/usr/bin/shortcuts run 'Plinth 展示リセット'` で実行できる．定時実行には，ログインユーザーのLaunchAgentでこの3引数を `ProgramArguments` に指定し，`StartCalendarInterval` に時刻を設定する．詳細はOS付属の `man launchd.plist` を参照する．OSの発火と展示の復帰は別々に確認する．スリープ中や展示セッションがない場合に，指定時刻どおりに復帰する保証はない．
+
+MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．RootRuntimeの拒否条件と実WebKitの作り直し，両方のアプリ内のmetadata・文言は検査した．ショートカットアプリからの検索・手動実行と，OSによる時刻起動は未検証である．
+
+iOS 26.4 Simulatorでは，OSのショートカットアプリから「展示をリセット」を検索して手動実行し，実WebKitが開始ページへ戻ることを確認した．時刻オートメーションは「すぐに実行」で登録できたが，指定時刻後の復帰は確認できず，試験は失敗した．検証中にホストの高負荷とSimulatorの起動タイムアウトも発生したため，発火しなかった原因は確定していない．作成した試験用オートメーションは削除し，一覧が空に戻ったことを確認した．時刻発火の試験は，隔離したSimulatorで `PLINTH_TIME_AUTOMATION_TEST=1` を指定して実行する．
+
+## SafariやショートカットからURLを設定する
+
+Safariの共有画面で「このURLをPlinthに設定」を選び，転送後にPlinthを開く．iPhone・iPadでは共有画面の「その他」にこの操作がある．Macでは共有拡張を使う．拡張から本体が自動的に開くことは前提にしない．
+
+1. Plinthで共有されたURLを確認し，この端末か，承認済みのほかの端末を選ぶ．
+2. 未保存の編集があれば確認する．複数のWeb項目がある場合は，置き換える項目を選ぶ．
+3. 通常の設定画面で変更を確認して保存する．遠隔の保存は対象端末の保存結果を待つ．保存だけでは展示中のページを切り替えない．
+
+ショートカットにも同名のURL入力操作がある．Macのクイックアクションやサービスでは，URLを受け取るショートカットにこの操作を追加する．入力はHTTPまたはHTTPSのURL一件に限る．共有候補は5分間だけ保持し，取消・処理・期限切れで破棄する．次の共有で保留候補を置き換える場合は確認する．URLをログ・履歴・クリップボード・カスタムURLスキームへ書き出さない．
+
+本体と拡張には同じApp Groupの権限が必要である．iOSは `group.<bundle ID>.sharedURL`，Macは `<team ID>.<bundle ID>.sharedURL` を使う．生成projectの `PLINTH_APPLICATION_BUNDLE_IDENTIFIER` から本体と拡張のBundle IDをそろえ，`PLINTH_SHARED_URL_APP_GROUP` を両方のInfoと署名へ展開する．配布用のcapabilityとprovisioning profileは，対象チームで設定する．
+
+`build-app.sh` もXcodeの拡張targetを使ってappexを同梱する．ローカルのad hoc署名の検証成功だけでは，MacでのApp GroupへのアクセスやSafariからの操作を確認したことにはならない．
+
+iOS 26.4 SimulatorのOSショートカットでは，標準の「URL」アクションからPlinthのURL入力操作へ渡し，クエリとフラグメントを含むURL全文が確認画面へ届くことを確かめた．取消後は設定へ保存されなかった．この試験は `PLINTH_SHORTCUTS_TEST=1` を指定して実行する．
+
+## Apple Watchから展示を操作する
+
+watchOS 11以降の付属アプリは，ペアのiPhoneで承認済みの端末から一台を選び，展示状態と最終更新時刻を表示する．iPhoneで隠した端末はWatchからも隠れる．やり直しと停止では対象名を確認し，停止中の展示だけ再開できる．新規の展示開始，設定編集，管理者解除，Webページ内の操作は扱わない．
+
+iPhoneへ到達できるときだけ要求を送り，iPhoneへの依頼，展示端末への送信，端末での処理結果を分けて表示する．要求は最大30秒で失効する．結果不明では操作を自動再送せず，状態を更新して確かめる．iPhoneと通信できない状態と，展示端末の状態が古い場合を区別し，古い状態では展示操作を無効にする．通信と権限の責務は [別端末の管理のADR](adr/0004-remote-cloudkit-management.md) を参照する．
+
+ペアのiPhone・Watch Simulatorで一覧，2台の対象切替，停止・再開・やり直し，4言語とVoiceOverを確認した．CloudKit境界には制御したAdapterを使い，実CloudKitの通信とは区別している．別の試験では2つの展示Rootと実WebKitを使い，選択した展示だけが変わることを確認した．実機の通信と，異なるネットワークでのCloudKit往復は未確認である．
+
+Watchの最大文字設定でも状態と停止確認を操作し，試験後に文字サイズを元へ戻した．iPhoneとの通信断で警告と操作の無効化を確認したが，その後の再接続は未確認である．警告を操作欄の後へ移した最終版では通常の3操作が成功し，別セッションのUI監査でP0・P1の指摘はなかった．最終配置での通信断画面は，検証環境のタイムアウトにより取得できていない．
 
 ## 実行する検査
 

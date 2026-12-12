@@ -6,6 +6,8 @@ public struct RootProps: Equatable, Sendable {
   public let showsAdministration: Bool
   public let showsUnlock: Bool
   public let exhibitionDestination: ExhibitionDestination
+  public let externalInputMode: ExternalInputMode
+  public let externalControlStopReason: ExternalControlStopReason?
   public let administrationAvailable: Bool
   public let externalDisplayOnly: Bool
   public let externalDisplayRotation: ExternalDisplayRotation
@@ -21,6 +23,8 @@ public struct RemoteManagementProps: Equatable, Sendable {
   public let selectedTab: RemoteManagementTab
   public let selectedDeviceID: UUID?
   public let devices: [RemoteDevice]
+  public let hiddenDevices: [RemoteDevice]
+  public let canChangeDeviceVisibility: Bool
   public let canRefresh: Bool
   public let thisDeviceEnabled: Bool
   public let canChangeThisDevice: Bool
@@ -45,6 +49,8 @@ public struct RemoteManagementProps: Equatable, Sendable {
   public let canRefreshStatus: Bool
   public let canEditStartURL: Bool
   public let editing: RemoteEditingState?
+  public let editingItems: [ExhibitionItemEditorProps]
+  public let editingAutomaticOrigins: [AutomaticOriginProps]
   public let canReviewEdit: Bool
   public let savingStartURL: Bool
   public let lastCommandWasSave: Bool
@@ -57,6 +63,7 @@ public struct RemoteManagementProps: Equatable, Sendable {
 public struct SettingsProps: Equatable, Sendable {
   public let catalog: CatalogProps
   public let draft: ProfileDraft
+  public let exhibitionItems: [ExhibitionItemEditorProps]
   public let passcode: String
   public let credentialsConfigured: Bool
   public let configuringCredential: Bool
@@ -71,11 +78,14 @@ public struct SettingsProps: Equatable, Sendable {
   public let saveFailed: Bool
   public let validationMessages: [SettingsValidationMessage]
   public let startURL: String
-  public let automaticallyAllowedAddress: String?
+  public let automaticOrigins: [AutomaticOriginProps]
   public let idleTimeout: String
   public let canSave: Bool
   public let catalogOutputUnavailable: Bool
   public let canStart: Bool
+  public let externalDisplayConnected: Bool
+  public let externalDisplayReady: Bool
+  public let guidedAccessEnabled: Bool
   public let saving: Bool
   public let canPrepareExternalScene: Bool
   public let externalScenePreparationFailed: Bool
@@ -92,6 +102,7 @@ public struct SettingsProps: Equatable, Sendable {
 public enum CatalogDisplayValue: Equatable, Sendable {
   case text(String)
   case localized(String)
+  case items([ExhibitionItem])
   case absent
 }
 
@@ -188,6 +199,9 @@ public struct WebAdministrationProps: Encodable, Equatable, Sendable {
   public let mode: AppMode
   public let savedProfile: KioskProfile?
   public let draft: ProfileDraft?
+  public let exhibitionItems: [ExhibitionItemEditorProps]
+  public let automaticOrigins: [AutomaticOriginProps]
+  public let savedAutomaticOrigins: [AutomaticOriginProps]
   public let saving: Bool
   public let saveFailed: Bool
   public let canSave: Bool

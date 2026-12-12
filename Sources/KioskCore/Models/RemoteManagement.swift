@@ -7,6 +7,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
   public var lastAccountIdentifier: String?
   public var approvedControllers: [UUID: RemotePeerGrant]
   public var approvedTargets: [UUID: RemotePeerGrant]
+  public var hiddenTargetIDs: Set<UUID>
   public var processedRequestExpirations: [UUID: Int64]
   public var mutationRevision: UInt64
 
@@ -14,7 +15,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
     id: UUID, enabledAccountIdentifier: String? = nil,
     lastAccountIdentifier: String? = nil,
     approvedControllers: [UUID: RemotePeerGrant] = [:],
-    approvedTargets: [UUID: RemotePeerGrant] = [:],
+    approvedTargets: [UUID: RemotePeerGrant] = [:], hiddenTargetIDs: Set<UUID> = [],
     processedRequestExpirations: [UUID: Int64] = [:], mutationRevision: UInt64 = 0
   ) {
     self.id = id
@@ -22,6 +23,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
     self.lastAccountIdentifier = lastAccountIdentifier
     self.approvedControllers = approvedControllers
     self.approvedTargets = approvedTargets
+    self.hiddenTargetIDs = hiddenTargetIDs
     self.processedRequestExpirations = processedRequestExpirations
     self.mutationRevision = mutationRevision
   }
@@ -29,7 +31,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
   private enum CodingKeys: String, CodingKey {
     case id, enabledAccountIdentifier
     case lastAccountIdentifier, approvedControllers, approvedTargets
-    case processedRequestExpirations, mutationRevision
+    case processedRequestExpirations, mutationRevision, hiddenTargetIDs
   }
 
   public init(from decoder: Decoder) throws {
@@ -45,6 +47,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
     approvedTargets =
       try fields.decodeIfPresent(
         [UUID: RemotePeerGrant].self, forKey: .approvedTargets) ?? [:]
+    hiddenTargetIDs = try fields.decodeIfPresent(Set<UUID>.self, forKey: .hiddenTargetIDs) ?? []
     processedRequestExpirations =
       try fields.decodeIfPresent(
         [UUID: Int64].self, forKey: .processedRequestExpirations) ?? [:]
@@ -62,6 +65,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
         enabledAccountIdentifier = nil
         approvedControllers = [:]
         approvedTargets = [:]
+        hiddenTargetIDs = []
         processedRequestExpirations = [:]
       }
       lastAccountIdentifier = accountIdentifier
@@ -69,6 +73,7 @@ public struct RemoteInstallation: Codable, Equatable, Sendable {
       enabledAccountIdentifier = nil
       approvedControllers = [:]
       approvedTargets = [:]
+      hiddenTargetIDs = []
       processedRequestExpirations = [:]
       lastAccountIdentifier = nil
     case .transient, .unsupported: break

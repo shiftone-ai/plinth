@@ -27,7 +27,7 @@ struct NavigationPolicyTests {
   @Test func changingTheStartURLMovesOnlyItsAutomaticPermission() {
     var profile = KioskProfile(
       startURL: "https://first.example.com/a", navigation: .init(rules: []))
-    profile.startURL = "https://second.example.com/b"
+    profile.items[0].content = "https://second.example.com/b"
     #expect(profile.evaluateNavigation("https://second.example.com/c") == .allow)
     #expect(profile.evaluateNavigation("https://first.example.com/a") == .cancel(.urlBlocked))
     #expect(profile.navigation.rules.isEmpty)
@@ -39,9 +39,9 @@ struct NavigationPolicyTests {
     #expect(profile.automaticallyAllowedOrigin == nil)
     #expect(profile.validationIssues == [.homeNotAllowed])
     profile.navigation.mode = .allowlist
-    profile.startURL = "http://example.com"
+    profile.items[0].content = "http://example.com"
     #expect(profile.evaluateNavigation(profile.startURL) == .cancel(.httpDisabled))
-    profile.startURL = "https://example.com"
+    profile.items[0].content = "https://example.com"
     profile.navigation.rules.append(profile.navigation.rules[0])
     #expect(profile.evaluateNavigation(profile.startURL) == .cancel(.invalidProfile))
   }
@@ -111,7 +111,7 @@ struct NavigationPolicyTests {
   @Test func disallowsInvalidHomeAndTimingSettings() throws {
     var profile = try fixtureProfile(startURL: "file:///tmp/invalid-start")
     #expect(profile.validationIssues == [.homeNotAllowed])
-    profile.startURL = "https://example.com"
+    profile.items[0].content = "https://example.com"
     profile.idleTimeout = .infinity
     profile.recovery.delay = .nan
     #expect(profile.validationIssues == [.invalidIdleTimeout, .invalidRecoveryPolicy])

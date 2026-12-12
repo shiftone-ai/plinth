@@ -3,18 +3,31 @@ import Foundation
 public struct Effect: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     case bootstrap
+    case observeWatchConnectivity
+    case publishWatchSnapshot(WatchPhoneSnapshot)
+    case replyToWatch(receiptID: UUID, WatchPhoneReply)
+    case sendWatchRemoteCommand(target: RemotePeerGrant, WatchRequest)
+    case setRemoteDeviceHidden(UUID, hidden: Bool, accountIdentifier: String)
+    case readSharedURL
+    case stageSharedURL(SharedURLRequest, replacing: UUID?)
+    case removeSharedURL(UUID)
+    case scheduleSharedURLExpiry(deadline: Double)
+    case observeCatalogCloudEvents
+    case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)
     case releasePresentation
     case prepareExternalScene
     case createSurface(ResetMode, interaction: InteractionPolicy = .init())
     case releaseSurface(generation: UInt64)
     case load(String)
+    case loadItem(ExhibitionItem, navigation: NavigationPolicy)
     case controlExternalWeb(ExternalWebControl)
     case captureExternalPointer
     case releaseExternalPointer
     case confineNativePointer(SurfacePoint)
     case scheduleIdle(deadline: Double)
     case scheduleRetry(deadline: Double)
+    case scheduleItem(deadline: Double)
     case scheduleUnlockTimeout(deadline: Double)
     case verifyPasscode(String)
     case configurePasscode(String)

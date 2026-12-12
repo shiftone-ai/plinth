@@ -8,6 +8,8 @@ public enum RemoteIntentEventMapper {
     case .remoteTab(let tab): .remoteTabSelected(tab)
     case .remoteEnabled(let enabled): .remoteEnabledRequested(enabled)
     case .remoteSelectDevice(let id): .remoteDeviceSelected(id)
+    case .remoteDeviceHidden(let id, let hidden):
+      .remoteDeviceVisibilityRequested(id, hidden: hidden)
     case .remoteRefresh: .remoteRefreshRequested
     case .remotePairingCode: .remotePairingCodeRequested
     case .remotePairingInput(let value): .remotePairingCodeEdited(value)

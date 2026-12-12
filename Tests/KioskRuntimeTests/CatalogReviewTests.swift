@@ -89,7 +89,7 @@ struct CatalogReviewTests {
     #expect(fixture.runtime.send(.catalogSelectRequested(id), from: .settings).reply == .accepted)
 
     var updated = profile
-    updated.startURL = "https://example.com/new"
+    updated.items[0].content = "https://example.com/new"
     fixture.runtime.send(.draftChanged(ProfileDraft(profile: updated)), from: .settings)
     fixture.runtime.send(.saveDraftRequested, from: .settings)
     let profileSave = try #require(fixture.port.effects.last)
@@ -124,7 +124,7 @@ struct CatalogReviewTests {
     profile.webAdministrationEnabled = true
     try openAdministration(fixture, profile: profile)
     var selected = profile
-    selected.startURL = "https://example.com/selected"
+    selected.items[0].content = "https://example.com/selected"
     let entry = try #require(
       CatalogEntry(id: UUID(), name: "Lobby", snapshot: CatalogSnapshot(selected)!))
     fixture.runtime.send(.catalogLoadRequested, from: .root)

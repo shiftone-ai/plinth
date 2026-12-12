@@ -1,3 +1,4 @@
+import Foundation
 import KioskCore
 import KioskPresentation
 import Testing
@@ -29,15 +30,55 @@ struct PresentersTests {
     var root = RootState()
     root.mode = .administration
     let first = Presenters.settings(root, administration)
-    #expect(first.automaticallyAllowedAddress == "https://display.example.com")
+    #expect(first.automaticOrigins.map(\.address) == ["https://display.example.com"])
     #expect(first.draft.rules.isEmpty)
     #expect(first.canSave)
     _ = administration.draft?.apply(.startURL("https://next.example.com:8443/other"))
     #expect(
-      Presenters.settings(root, administration).automaticallyAllowedAddress
-        == "https://next.example.com:8443")
+      Presenters.settings(root, administration).automaticOrigins.map(\.address)
+        == ["https://next.example.com:8443"])
     _ = administration.draft?.apply(.navigationMode(.denylist))
-    #expect(Presenters.settings(root, administration).automaticallyAllowedAddress == nil)
+    #expect(Presenters.settings(root, administration).automaticOrigins.isEmpty)
+  }
+
+  @Test func automaticAllowlistAddressesIncludeSequenceEntriesAndTrackEdits() {
+    let first = ExhibitionItem(
+      kind: .web, content: "https://first.example/home", advance: .after(seconds: 5))
+    let second = ExhibitionItem(
+      kind: .web, content: "https://second.example/home", advance: .after(seconds: 5))
+    var administration = AdministrationState()
+    administration.draft = ProfileDraft(
+      profile: KioskProfile(
+        items: [
+          first, second,
+          ExhibitionItem(kind: .image, content: "https://first.example/photo.jpg"),
+          ExhibitionItem(kind: .video, content: "https://media.example:8443/movie.mp4"),
+          ExhibitionItem(kind: .hls, content: "http://disabled.example/live.m3u8"),
+          ExhibitionItem(kind: .html, content: "<p>https://ignored.example</p>"),
+          ExhibitionItem(kind: .web, content: "https://"),
+        ], navigation: .init(rules: [])))
+    let expected = [
+      "https://first.example", "https://second.example", "https://media.example:8443",
+    ]
+    let root = RootState()
+    #expect(Presenters.settings(root, administration).automaticOrigins.map(\.address) == expected)
+    #expect(
+      Presenters.settings(root, administration).automaticOrigins.map(\.itemNumbers) == [
+        [1, 3], [2], [4],
+      ])
+    #expect(
+      Presenters.webAdministration(root, administration).automaticOrigins.map(\.address) == expected
+    )
+    _ = administration.draft?.apply(.itemContent(first.id, "https://updated.example/home"))
+    _ = administration.draft?.apply(.removeItem(second.id))
+    #expect(
+      Presenters.settings(root, administration).automaticOrigins.map(\.address) == [
+        "https://updated.example", "https://first.example", "https://media.example:8443",
+      ])
+    #expect(administration.draft?.rules.isEmpty == true)
+    _ = administration.draft?.apply(.navigationMode(.denylist))
+    #expect(
+      Presenters.webAdministration(root, administration).automaticOrigins.isEmpty)
   }
 
   @Test(arguments: [AppMode.safeHold, .administration, .exhibiting, .unlocking], [false, true])
@@ -48,6 +89,20 @@ struct PresentersTests {
     root.mode = mode
     root.pointerCaptureFailed = failed
     #expect(Presenters.root(root).showsPointerSetupHelp == (mode == .safeHold && failed))
+  }
+
+  @Test(arguments: [AppMode.exhibiting, .safeHold, .administration])
+  func sharedURLFailureWithoutRequestWaitsForAdministration(mode: AppMode) throws {
+    var root = RootState()
+    root.mode = mode
+    root.sharedURL.failure = .expired
+    #expect(
+      Presenters.sharedURLIntake(root, AdministrationState(), now: 0).presented
+        == (mode == .administration))
+    root.sharedURL.failure = nil
+    root.sharedURL.request = try SharedURLRequest(
+      urls: ["https://example.com/shared"], at: Date(timeIntervalSince1970: 0))
+    #expect(Presenters.sharedURLIntake(root, AdministrationState(), now: 0).presented)
   }
 
   @Test(arguments: [false, true], [false, true])

@@ -23,12 +23,17 @@ iPad版の本体・外部への展示，展示Viewと管理Viewの切替，マ�
 | [KioskCore](Sources/KioskCore) | イベント，値モデル，Policy，状態機械，Reply・Effect・Controlの契約 |
 | [KioskLocalization](Sources/KioskLocalization) | 管理画面の翻訳，OSの言語と画面内の言語選択，選択の保存 |
 | [KioskPresentation](Sources/KioskPresentation) | 不変Propsと純粋なPresenter |
+| [KioskRuntimeSupport](Sources/KioskRuntimeSupport) | Root配下のTask台帳と描画用Propsの通知 |
+| [KioskURLIntake](Sources/KioskURLIntake) | App Groupの共有URLを1件だけ保留し，置換・期限・削除を直列化するAdapter |
+| [KioskShareApp](Sources/KioskShareApp) | SafariからURLだけを受け取る拡張のRootとPassive View |
 | [KioskRuntime](Sources/KioskRuntime) | Root所有ツリー，同期CoR配送，Effect・Task・reply管理，共通WebKit・Keychain・保存Adapter |
 | [KioskUI](Sources/KioskUI) | Mac・iOS共通のPassive SwiftUI View |
 | [KioskMacApp](Sources/KioskMacApp) | AppKitの起動・入力・Presentationと共通Runtimeの組み立て |
 | [KioskMobileApp](Sources/KioskMobileApp) | UIKitのScene所有・入力・Presentationと共通Runtimeの組み立て |
+| [KioskWatchApp](Sources/KioskWatchApp) | WatchのRoot，状態表示と確認，WatchConnectivity AdapterとTaskの所有 |
 | [Plinth](Sources/Plinth) | アプリの起動とCLIオプション |
 | [PlinthMobile](Sources/PlinthMobile) | iPhone・iPad用UIApplicationの起動 |
+| [PlinthWatch](Sources/PlinthWatch) | iPhoneに付属するWatchアプリの起動 |
 
 OS別のApplicationがRuntimeとNative資源を所有し，[NativeEffectPort](Sources/KioskRuntime/Effects/NativeEffectPort.swift) が裁定済みEffectを実行する．MobileApplicationは正常に起動したSessionを最後のSceneの切断後も保持し，管理者認証と進行中の解除操作を終了する．iCloud同期は画面がない間も続け，次のScene接続では同じSessionを使う．初期読み込みに失敗したSessionは最後のSceneの切断時に終了し，次の接続で作り直す．展示用Sceneと管理用Sceneの役割は固定し，外部に管理画面を描画しない．targetとisolationは [Package.swift](Package.swift)，アプリのwrapperは [project生成手順](scripts/create-xcode-project.py) で管理する．
 

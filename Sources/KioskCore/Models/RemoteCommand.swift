@@ -21,6 +21,8 @@ public enum RemoteExhibitionAction: String, Codable, Equatable, Sendable {
 
 public enum RemoteProfileEdit: Codable, Equatable, Sendable {
   case startURL(String)
+  case webURL(itemID: UUID, value: String)
+  case items([ExhibitionItem])
   case navigationMode(NavigationPolicy.Mode)
   case navigationRules([OriginRule])
   case allowsHTTP(Bool)
@@ -29,13 +31,14 @@ public enum RemoteProfileEdit: Codable, Equatable, Sendable {
   case idleTimeout(Double)
   case resetMode(ResetMode)
   case exhibitionDestination(ExhibitionDestination?)
+  case externalInputMode(ExternalInputMode)
   case macOutput(MacOutputSettings?)
   case externalDisplayMode(ExternalDisplayMode?)
   case externalDisplayRotation(ExternalDisplayRotation?)
 
   public var changesOutput: Bool {
     switch self {
-    case .exhibitionDestination, .macOutput, .externalDisplayMode,
+    case .exhibitionDestination, .externalInputMode, .macOutput, .externalDisplayMode,
       .externalDisplayRotation:
       true
     default: false
@@ -60,7 +63,13 @@ public struct RemoteProfilePatch: Codable, Equatable, Sendable {
     result.revision = revision
     for edit in edits {
       switch edit {
-      case .startURL(let value): result.startURL = value
+      case .startURL(let value):
+        guard let item = result.singleWebItem,
+          result.replaceWebURL(value, itemID: item.id)
+        else { return nil }
+      case .webURL(let itemID, let value):
+        guard result.replaceWebURL(value, itemID: itemID) else { return nil }
+      case .items(let items): result.items = items
       case .navigationMode(let value): result.navigation.mode = value
       case .navigationRules(let value): result.navigation.rules = value
       case .allowsHTTP(let value): result.navigation.allowsHTTP = value
@@ -69,6 +78,7 @@ public struct RemoteProfilePatch: Codable, Equatable, Sendable {
       case .idleTimeout(let value): result.idleTimeout = value
       case .resetMode(let value): result.resetMode = value
       case .exhibitionDestination(let value): result.exhibitionDestination = value
+      case .externalInputMode(let value): result.externalInputMode = value
       case .macOutput(let value): result.macOutput = value
       case .externalDisplayMode(let value): result.externalDisplayMode = value
       case .externalDisplayRotation(let value): result.externalDisplayRotation = value
@@ -94,7 +104,8 @@ public struct RemoteEditingState: Equatable, Sendable {
 
   public var hasChanges: Bool {
     guard let baseProfile else { return false }
-    return draft.profile.startURL != baseProfile.startURL
+    return draft.profile.items != baseProfile.items
+      || draft.itemDurationTexts != ProfileDraft(profile: baseProfile).itemDurationTexts
       || draft.profile.navigation.mode != baseProfile.navigation.mode
       || draft.rules != ProfileDraft(profile: baseProfile).rules
       || draft.profile.navigation.allowsHTTP != baseProfile.navigation.allowsHTTP
@@ -102,6 +113,7 @@ public struct RemoteEditingState: Equatable, Sendable {
       || draft.idleTimeoutText != String(baseProfile.idleTimeout)
       || draft.profile.resetMode != baseProfile.resetMode
       || draft.profile.exhibitionDestination != baseProfile.exhibitionDestination
+      || draft.profile.externalInputMode != baseProfile.externalInputMode
       || draft.profile.macOutput != baseProfile.macOutput
       || draft.profile.externalDisplayMode != baseProfile.externalDisplayMode
       || draft.profile.externalDisplayRotation != baseProfile.externalDisplayRotation
@@ -111,8 +123,8 @@ public struct RemoteEditingState: Equatable, Sendable {
       return RemoteProfilePatch(baseRevision: baseProfile?.revision, edits: [])
     }
     var edits: [RemoteProfileEdit] = []
-    if validated.startURL != baseProfile.startURL {
-      edits.append(.startURL(validated.startURL))
+    if validated.items != baseProfile.items {
+      edits.append(.items(validated.items))
     }
     if validated.navigation.mode != baseProfile.navigation.mode {
       edits.append(.navigationMode(validated.navigation.mode))
@@ -137,6 +149,9 @@ public struct RemoteEditingState: Equatable, Sendable {
     }
     if validated.exhibitionDestination != baseProfile.exhibitionDestination {
       edits.append(.exhibitionDestination(validated.exhibitionDestination))
+    }
+    if validated.externalInputMode != baseProfile.externalInputMode {
+      edits.append(.externalInputMode(validated.externalInputMode))
     }
     if validated.macOutput != baseProfile.macOutput {
       edits.append(.macOutput(validated.macOutput))
@@ -173,11 +188,12 @@ public struct RemoteStatusSnapshot: Codable, Equatable, Sendable {
   public let activeRevision: UInt64?
   public let macDisplays: [DisplayDescriptor]?
   public let mobileDisplays: MobileDisplayAvailability?
+  public let exhibitionPhase: ExhibitionPhase?
 
   public init(
     reportedAt: Int64, mode: AppMode, savedProfile: KioskProfile?,
     activeRevision: UInt64?, macDisplays: [DisplayDescriptor]? = nil,
-    mobileDisplays: MobileDisplayAvailability? = nil
+    mobileDisplays: MobileDisplayAvailability? = nil, exhibitionPhase: ExhibitionPhase? = nil
   ) {
     self.reportedAt = reportedAt
     self.mode = mode
@@ -185,13 +201,14 @@ public struct RemoteStatusSnapshot: Codable, Equatable, Sendable {
     self.activeRevision = activeRevision
     self.macDisplays = macDisplays
     self.mobileDisplays = mobileDisplays
+    self.exhibitionPhase = exhibitionPhase
   }
 
   public func reported(at timestamp: Int64) -> RemoteStatusSnapshot {
     RemoteStatusSnapshot(
       reportedAt: timestamp, mode: mode,
       savedProfile: savedProfile, activeRevision: activeRevision,
-      macDisplays: macDisplays, mobileDisplays: mobileDisplays)
+      macDisplays: macDisplays, mobileDisplays: mobileDisplays, exhibitionPhase: exhibitionPhase)
   }
 }
 

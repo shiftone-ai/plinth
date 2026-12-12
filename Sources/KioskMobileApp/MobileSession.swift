@@ -4,6 +4,7 @@
   import KioskPresentation
   import KioskRuntime
   import KioskUI
+  import KioskURLIntake
   import SwiftUI
   import UIKit
 
@@ -18,6 +19,8 @@
       let previousOverscanCompensation: UIScreen.OverscanCompensation?
     }
     private let web = WebKitAdapter()
+    private let sharedURLInbox = try? SharedURLInbox.applicationGroup()
+    private lazy var media = NativeMediaAdapter(host: web.host)
     private let webServer = WebAdministrationServer()
     private let language: LanguagePreference
     private let pointer = MobilePointerAdapter()
@@ -31,6 +34,7 @@
     private var presentation: MobilePresentationAdapter!
     private let cloudBridge = CatalogCloudEventBridge()
     private let remoteBridge = RemoteCloudEventBridge()
+    private var guidedAccessObserver: NSObjectProtocol?
 
     private struct CredentialConfiguration {
       let storageNamespace: String
@@ -65,7 +69,11 @@
         if fixtureService != nil,
           ProcessInfo.processInfo.environment["PLINTH_TEST_REMOTE_FIXTURE"] == "1"
         {
-          remoteDirectory = RemoteDirectoryUITestFixture { [weak remoteBridge] event in
+          remoteDirectory = RemoteDirectoryUITestFixture(
+            includesOther: ProcessInfo.processInfo.environment["PLINTH_TEST_WATCH_FIXTURE"] == "1",
+            includesApproval: ProcessInfo.processInfo.environment[
+              "PLINTH_TEST_REMOTE_APPROVAL_FIXTURE"] == "1"
+          ) { [weak remoteBridge] event in
             remoteBridge?.send(event)
           }
         } else {
@@ -106,7 +114,9 @@
           engineHost: cloudEngineHost
         ) { [weak cloudBridge] event in cloudBridge?.send(event) },
         remoteDirectory: remoteDirectory,
-        webServer: webServer)
+        catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
+        webServer: webServer, media: media, sharedURLInbox: sharedURLInbox,
+        watchPhone: UIDevice.current.userInterfaceIdiom == .phone ? PhoneWatchConnectivity() : nil)
       #if DEBUG
         if let value = ProcessInfo.processInfo.environment["PLINTH_TEST_IDLE_SECONDS"],
           let timeout = Double(value), timeout.isFinite, timeout > 0
@@ -119,10 +129,22 @@
         executor = EffectExecutor(port: port)
       #endif
       runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
-      cloudBridge.runtime = runtime
-      remoteBridge.runtime = runtime
+      runtime.send(.cloudEventObservationRequested, from: .root)
+      if UIDevice.current.userInterfaceIdiom == .phone {
+        runtime.send(.watchPhoneStartRequested, from: .platform)
+      }
       attachWebServer()
       wireAdapters()
+      guidedAccessObserver = NotificationCenter.default.addObserver(
+        forName: UIAccessibility.guidedAccessStatusDidChangeNotification,
+        object: nil, queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated { self?.refreshGuidedAccessStatus() }
+      }
+      refreshGuidedAccessStatus()
+      if Bundle.main.object(forInfoDictionaryKey: "PlinthCloudKitEntitled") as? String != "YES" {
+        runtime.send(.catalogCloudCapabilityUnavailable, from: .platform)
+      }
       runtime.send(.catalogLoadRequested, from: .root)
       runtime.send(.remoteLoadRequested, from: .root)
     }
@@ -263,9 +285,15 @@
     }
 
     func applicationActivated() {
+      refreshGuidedAccessStatus()
       runtime.send(.applicationActivated, from: .platform)
+      if sharedURLInbox != nil { runtime.send(.sharedURLReadRequested, from: .platform) }
       runtime.send(.remoteRefreshRequested, from: .platform)
       runtime.send(.remoteStatusRequested(UUID()), from: .platform)
+    }
+
+    public func receiveSharedURL(_ values: [String]) -> SharedURLSubmissionResult {
+      runtime.receiveSharedURL(values)
     }
 
     func resetExhibitionFromShortcut() -> Bool {
@@ -273,11 +301,26 @@
     }
 
     func displaysChanged() {
+      refreshGuidedAccessStatus()
       let availability = displayModes.availability(
         in: scenes.values.map { (scene: $0.scene, exhibition: $0.exhibition) },
         deviceScreen: deviceScreen)
       runtime.send(.mobileDisplaysChanged(availability), from: .platform)
       displayModes.refresh()
+    }
+
+    private func refreshGuidedAccessStatus() {
+      #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["PLINTH_TEST_GUIDED_ACCESS_ENABLED"] == "1",
+          ProcessInfo.processInfo.environment["PLINTH_TEST_CREDENTIAL_SERVICE"]?
+            .hasPrefix("ai.shiftone.plinth.tests.") == true
+        {
+          runtime.send(.guidedAccessStatusChanged(true), from: .platform)
+          return
+        }
+      #endif
+      runtime.send(
+        .guidedAccessStatusChanged(UIAccessibility.isGuidedAccessEnabled), from: .platform)
     }
 
     private func selectedOwner() -> SceneOwner? {
@@ -289,6 +332,26 @@
               == runtime.rootProps.props.externalDisplayOnly
           : !$0.exhibition && $0.scene.screen === deviceScreen
       }
+    }
+
+    private func sendTrackpad(_ gesture: MobileTrackpadGesture, generation: UInt64) {
+      let input: ExternalTrackpadInput
+      switch gesture {
+      case .move(let delta):
+        guard let size = presentation.exhibitionFrame?.size,
+          size.width > 0, size.height > 0
+        else { return }
+        let rotation = runtime.snapshot.root.activeProfile?.externalDisplayRotation ?? .standard
+        let content = rotation.contentDelta(dx: Double(delta.x), dy: Double(delta.y))
+        input = .move(dx: content.dx / size.width, dy: content.dy / size.height)
+      case .tap: input = .tap
+      case .press: input = .press
+      case .release: input = .release
+      case .cancelPress: input = .cancelPress
+      case .scroll(let delta):
+        input = .scroll(dx: Double(delta.x), dy: Double(delta.y))
+      }
+      runtime.send(.externalTrackpadInput(input, generation: generation), from: .platform)
     }
 
     private func setPresentation(_ active: Bool) {
@@ -356,7 +419,12 @@
       displayModes.stop()
       runtime.stop()
       pointer.stop()
+      if let guidedAccessObserver {
+        NotificationCenter.default.removeObserver(guidedAccessObserver)
+        self.guidedAccessObserver = nil
+      }
       web.send = nil
+      media.send = nil
       presentation.selectedScene = nil
       presentation.exhibitionChanged = nil
       presentation.existingExhibitionScene = nil
@@ -388,6 +456,7 @@
       pointer.generation = { [weak self] in self?.runtime.webProps.props.generation ?? 0 }
       pointer.start()
       web.send = { [weak self] in self?.runtime.send($0, from: .webSurface).reply }
+      media.send = web.send
       presentation.selectedScene = { [weak self] in self?.selectedOwner()?.scene }
       presentation.exhibitionChanged = { [weak self] active in self?.setPresentation(active) }
       presentation.existingExhibitionScene = { [weak self] in
@@ -409,6 +478,7 @@
     private func makeRootView(exhibitionWindow: Bool, displayOnly: Bool) -> MobileRootView {
       MobileRootView(
         root: runtime.rootProps, settings: runtime.settingsProps, remote: runtime.remoteProps,
+        sharedURL: runtime.sharedURLProps,
         unlock: runtime.unlockProps,
         web: runtime.webProps, host: web.host,
         language: language, selectLanguage: { [weak self] in self?.language.select($0) },
@@ -418,9 +488,15 @@
         settingsIntent: { [weak self] in self?.settings($0) },
         unlockIntent: { [weak self] in self?.unlock($0) },
         rootIntent: { [weak self] _ in self?.runtime.send(.unlockRequested, from: .platform) },
+        sharedURLIntent: { [weak self] in
+          self?.runtime.send(SharedURLIntentEventMapper.event(for: $0), from: .settings)
+        },
         externalControl: { [weak self] control, generation in
           self?.runtime.send(
             .externalWebControlRequested(control, generation: generation), from: .platform)
+        },
+        externalTrackpadInput: { [weak self] gesture, generation in
+          self?.sendTrackpad(gesture, generation: generation)
         })
     }
   }

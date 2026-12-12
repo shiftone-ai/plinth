@@ -5,6 +5,15 @@
   @MainActor
   final class MobileScrollInputView: UIScrollView, UIScrollViewDelegate {
     var send: ((CGPoint) -> Void)?
+    var begin: (() -> Void)?
+    var twoFingerOnly = false {
+      didSet {
+        guard twoFingerOnly != oldValue else { return }
+        stop()
+        panGestureRecognizer.minimumNumberOfTouches = twoFingerOnly ? 2 : 1
+        panGestureRecognizer.maximumNumberOfTouches = twoFingerOnly ? 2 : Int.max
+      }
+    }
     // Leave room in both directions; recenter only after native scrolling has stopped.
     private let origin = CGPoint(x: 500_000, y: 500_000)
     private var previous = CGPoint(x: 500_000, y: 500_000)
@@ -30,6 +39,7 @@
       previous = next
       if delta != .zero { send?(delta) }
     }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { begin?() }
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
       if !decelerate { rebase() }
     }

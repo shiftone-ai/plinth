@@ -1,5 +1,5 @@
 let webAdministrationScript =
-  webAdministrationRenderingScript + #"""
+  webAdministrationRenderingScript + webExhibitionItemsScript + #"""
     async function refresh(renderResult = true) {
       const requestedToken = sessionToken;
       const response = await fetchWithTimeout('/api/state', {
@@ -61,7 +61,9 @@ let webAdministrationScript =
       return document.body.dataset.rejected;
     }
     function enqueue(path, body) {
-      const field = path === '/api/draft/edit' ? body.field : null;
+      const field = path === '/api/draft/edit'
+        ? body.id && body.field.startsWith('item') ? itemFieldKey(body.field, body.id) : body.field
+        : null;
       if (field) pendingFields.set(field, (pendingFields.get(field) ?? 0) + 1);
       pendingMutation = pendingMutation.catch(() => {}).then(async () => {
         let released = false;

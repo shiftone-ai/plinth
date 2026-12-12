@@ -22,7 +22,10 @@ extension RootMediator {
         profile.exhibitionDestination == .externalDisplay
         && next.mobileDisplays?.supportsExternalDisplay == true
       guard credentials, profile.validationIssues.isEmpty,
-        next.canPresent(profile) || waitsForMobileDisplay
+        next.canRun(profile)
+          || (waitsForMobileDisplay
+            && (profile.externalInputMode != .deviceTrackpad
+              || next.guidedAccessEnabled == true))
       else {
         next.mode = .safeHold
         return .handled(

@@ -11,6 +11,7 @@ public protocol WebAdministrationServerPort: AnyObject {
 public protocol WebSurfacePort: AnyObject {
   func create(_ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy)
   func load(_ address: String, token: OperationToken) -> Bool
+  func loadHTML(_ html: String, token: OperationToken) async -> Bool
   func control(_ control: ExternalWebControl, token: OperationToken) async
   func releaseSurface()
   func stop()

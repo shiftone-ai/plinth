@@ -1,9 +1,14 @@
 import Foundation
 
 public enum Event: Equatable, Sendable {
+  case watchPhoneStartRequested
+  case remoteDeviceVisibilityRequested(UUID, hidden: Bool)
+  case watchPhoneConnectionChanged(OperationToken, active: Bool, reachable: Bool)
+  case watchPhoneRequestReceived(OperationToken, receiptID: UUID, WatchRequest, receivedAt: Date)
   // Root requests and facts.
   case bootstrapped(profile: KioskProfile?, credentialsConfigured: Bool, displayCount: Int)
   case bootstrapRequested
+  case cloudEventObservationRequested
   case bootstrapFailed(
     OperationToken, displayCount: Int, credentialsConfigured: Bool, profileCorrupt: Bool)
   case applicationDeactivated
@@ -13,6 +18,29 @@ public enum Event: Equatable, Sendable {
   case systemDidWake
   case startExhibitionRequested
   case shortcutResetRequested
+  case sharedURLInputRequested([String], receivedAt: Date)
+  case sharedURLInputRejected(SharedURLInputFailure)
+  case sharedURLReadRequested
+  case sharedURLInboxLoaded(
+    OperationToken, SharedURLRequest?, receivedAt: Date, deviceName: String,
+    profileModifiedAt: Date?)
+  case sharedURLInboxStaged(
+    OperationToken, SharedURLStageResult, receivedAt: Date, metadata: SharedURLDeviceMetadata?)
+  case sharedURLInboxFailed(OperationToken)
+  case sharedURLRemovalCompleted(UUID, succeeded: Bool)
+  case sharedURLDeadlineReached(OperationToken)
+  case sharedURLReplacementConfirmed
+  case sharedURLCancelled
+  case sharedURLTargetSelected(SharedURLTarget)
+  case sharedURLTargetChangeConfirmed
+  case sharedURLTargetChangeCancelled
+  case sharedURLRemoteStatusRequested(UUID)
+  case sharedURLItemSelected(UUID)
+  case sharedURLExistingDraftReviewRequested
+  case sharedURLReviewResumed
+  case sharedURLApplyRequested
+  case applySharedURLToDraft(SharedURLRequest, itemID: UUID)
+  case sharedURLDraftApplied(UUID)
   case webRestartExhibitionRequested
   case webStopExhibitionRequested
   case webResumeExhibitionRequested
@@ -22,12 +50,14 @@ public enum Event: Equatable, Sendable {
   case terminateRequested
   case displayCountChanged(Int)
   case mobileDisplaysChanged(MobileDisplayAvailability)
+  case guidedAccessStatusChanged(Bool)
   case macDisplaysChanged([DisplayDescriptor])
   case prepareExternalSceneRequested
   case externalScenePrepared(OperationToken)
   case externalScenePreparationFailed(OperationToken)
   case nativeInput(NativeInput, InputScope)
   case externalWebControlRequested(ExternalWebControl, generation: UInt64)
+  case externalTrackpadInput(ExternalTrackpadInput, generation: UInt64)
   case externalWebControlExecutionRequested(OperationToken)
   case externalWebControlDeliveryFailed(OperationToken)
   case externalMouseAvailabilityChanged(Bool)
@@ -186,6 +216,10 @@ public enum Event: Equatable, Sendable {
   case webCapabilityRequested(WebCapability, generation: UInt64)
   case idleDeadlineReached(OperationToken)
   case retryDeadlineReached(OperationToken)
+  case itemReady(OperationToken)
+  case itemEnded(OperationToken)
+  case itemDeadlineReached(OperationToken)
+  case mediaReferenceRequested(url: String, generation: UInt64)
   // Administration controls and adapter facts.
   case openAdministration(KioskProfile?)
   case initializeWebDraft(KioskProfile?)
@@ -233,12 +267,21 @@ public enum Event: Equatable, Sendable {
 
   public var requiresReply: Bool {
     switch self {
+    case .sharedURLInputRequested, .sharedURLReadRequested, .sharedURLReplacementConfirmed,
+      .sharedURLCancelled, .sharedURLTargetSelected, .sharedURLTargetChangeConfirmed,
+      .sharedURLTargetChangeCancelled, .sharedURLRemoteStatusRequested,
+      .sharedURLItemSelected,
+      .sharedURLExistingDraftReviewRequested, .sharedURLReviewResumed, .sharedURLApplyRequested,
+      .applySharedURLToDraft:
+      true
     case .startExhibitionRequested, .shortcutResetRequested, .webRestartExhibitionRequested,
       .webStopExhibitionRequested, .webResumeExhibitionRequested,
       .unlockRequested, .unlockCancelled, .terminateRequested,
-      .nativeInput, .externalWebControlRequested, .externalWebControlExecutionRequested,
+      .nativeInput, .externalWebControlRequested, .externalTrackpadInput,
+      .externalWebControlExecutionRequested,
       .externalMouseInput,
-      .navigationRequested, .profileCommitRequested, .draftChanged, .draftEdited,
+      .navigationRequested, .mediaReferenceRequested, .profileCommitRequested, .draftChanged,
+      .draftEdited,
       .saveDraftRequested, .openInformationPageRequested, .openLicensesRequested,
       .closeLicensesRequested, .passcodeSubmitted,
       .cancelAuthentication, .configurePasscodeRequested,
@@ -286,10 +329,10 @@ public enum WebCapability: String, CaseIterable, Sendable {
 }
 
 public enum WebFailure: Equatable, Sendable {
-  case network, timeout, processTerminated, tls, policyDenied
+  case network, timeout, processTerminated, decoding, tls, policyDenied
   public var canRetry: Bool {
     switch self {
-    case .network, .timeout, .processTerminated: true
+    case .network, .timeout, .processTerminated, .decoding: true
     case .tls, .policyDenied: false
     }
   }

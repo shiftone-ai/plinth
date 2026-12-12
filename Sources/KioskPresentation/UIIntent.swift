@@ -12,6 +12,7 @@ public enum SettingsIntent: Sendable {
   case remoteTab(RemoteManagementTab)
   case remoteEnabled(Bool)
   case remoteSelectDevice(UUID?)
+  case remoteDeviceHidden(UUID, Bool)
   case remoteRefresh
   case remotePairingCode
   case remotePairingInput(String)

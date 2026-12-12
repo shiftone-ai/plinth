@@ -26,7 +26,16 @@ public enum Presenters {
       accountStatus: root.remote.status,
       selectedTab: root.remote.selectedTab,
       selectedDeviceID: root.remote.selectedDeviceID,
-      devices: root.remote.devices,
+      devices: root.remote.devices.filter {
+        root.remote.installation?.hiddenTargetIDs.contains($0.id) != true
+      },
+      hiddenDevices: root.remote.devices.filter {
+        root.remote.installation?.hiddenTargetIDs.contains($0.id) == true
+      },
+      canChangeDeviceVisibility: root.mode == .administration
+        && root.remote.preferenceOperation == nil && root.remote.editing?.hasChanges != true
+        && ![.sending, .waiting, .accepted, .applying].contains(
+          root.remote.outgoingCommand?.phase ?? .idle),
       canRefresh: root.remote.sessionOperation != nil
         || (root.remote.installation != nil && root.remote.accountOperation == nil),
       thisDeviceEnabled: root.remote.enabled,
@@ -79,6 +88,10 @@ public enum Presenters {
       canEditStartURL: paired && root.remote.selectedSnapshot?.savedProfile != nil
         && root.remote.outgoingCommand?.phase == .processed,
       editing: root.remote.editing?.targetID == selected?.id ? root.remote.editing : nil,
+      editingItems: root.remote.editing?.targetID == selected?.id
+        ? root.remote.editing.map { exhibitionItems($0.draft) } ?? [] : [],
+      editingAutomaticOrigins: root.remote.editing?.targetID == selected?.id
+        ? automaticOrigins(root.remote.editing?.draft.profile) : [],
       canReviewEdit: root.remote.editing?.targetID == selected?.id
         && root.remote.editing?.patch.edits.isEmpty == false
         && root.remote.outgoingCommand?.phase == .processed,
@@ -125,7 +138,11 @@ public enum Presenters {
   ) -> WebAdministrationProps {
     WebAdministrationProps(
       mode: root.mode, savedProfile: root.savedProfile,
-      draft: administration.draft, saving: administration.saving,
+      draft: administration.draft,
+      exhibitionItems: administration.draft.map { exhibitionItems($0) } ?? [],
+      automaticOrigins: automaticOrigins(administration.draft?.profile),
+      savedAutomaticOrigins: automaticOrigins(root.savedProfile),
+      saving: administration.saving,
       saveFailed: administration.saveFailed,
       canSave: [.administration, .exhibiting, .paused, .safeHold].contains(root.mode)
         && !administration.saving
@@ -147,6 +164,8 @@ public enum Presenters {
       mode: state.mode, showsAdministration: state.mode == .administration,
       showsUnlock: state.mode == .unlocking,
       exhibitionDestination: state.activeProfile?.exhibitionDestination ?? .device,
+      externalInputMode: state.activeProfile?.externalInputMode ?? .legacy,
+      externalControlStopReason: state.externalControlStopReason,
       administrationAvailable: state.mobileDisplays?.deviceAvailable ?? true,
       externalDisplayOnly: state.mobileDisplays?.externalDisplayOnly == true,
       externalDisplayRotation: state.activeProfile?.exhibitionDestination == .externalDisplay
@@ -166,6 +185,9 @@ public enum Presenters {
       catalog: catalog(root, administration),
       draft: administration.draft
         ?? ProfileDraft(profile: KioskProfile(startURL: "", navigation: .init(rules: []))),
+      exhibitionItems: exhibitionItems(
+        administration.draft
+          ?? ProfileDraft(profile: KioskProfile(startURL: "", navigation: .init(rules: [])))),
       passcode: administration.passcode,
       credentialsConfigured: root.credentialsConfigured,
       configuringCredential: root.credentialOperation != nil,
@@ -180,11 +202,7 @@ public enum Presenters {
       saveFailed: administration.saveFailed,
       validationMessages: settingsValidation(root, administration),
       startURL: administration.draft?.profile.startURL ?? "",
-      automaticallyAllowedAddress: administration.draft?.profile.automaticallyAllowedOrigin.map {
-        let defaultPort = $0.scheme == "https" ? 443 : 80
-        return $0.port == defaultPort
-          ? String($0.urlString.dropLast(":\($0.port)".count)) : $0.urlString
-      },
+      automaticOrigins: automaticOrigins(administration.draft?.profile),
       idleTimeout: administration.draft?.idleTimeoutText ?? "",
       canSave: root.mode == .administration && !administration.saving
         && ProfileRevision.next(after: root.savedProfile?.revision) != nil
@@ -194,11 +212,15 @@ public enum Presenters {
       catalogOutputUnavailable: administration.catalogRequiresAvailableOutput
         && administration.draft?.validatedProfile.map { !root.canPresent($0) } == true,
       canStart: root.mode == .administration && root.credentialsConfigured
-        && root.savedProfile.map(root.canPresent) == true
+        && root.savedProfile.map(root.canRun) == true
         && !administration.hasUnsavedDraft && root.saveOperation == nil
         && root.credentialOperation == nil && root.biometricOperation == nil
         && root.externalSceneOperation == nil
         && root.savedProfile?.validationIssues.isEmpty == true,
+      externalDisplayConnected: root.mobileDisplays?.externalConnected == true,
+      externalDisplayReady: root.mobileDisplays?.externalDisplayOnly == true
+        && root.mobileDisplays?.externalAvailable == true,
+      guidedAccessEnabled: root.guidedAccessEnabled == true,
       saving: administration.saving,
       canPrepareExternalScene: root.mode == .administration
         && root.mobileDisplays?.canPrepareExhibitionWindow == true
@@ -255,6 +277,7 @@ public enum Presenters {
     case .invalidIdleTimeout: "Enter an idle time greater than zero"
     case .invalidRecoveryPolicy: "Check retry count and interval"
     case .invalidDisplayMode: "Check the resolution"
+    case .invalidSequence: "Check the exhibition items and durations"
     }
   }
 

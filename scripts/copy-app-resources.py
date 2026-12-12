@@ -3,6 +3,7 @@
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +46,21 @@ def main() -> int:
             shutil.rmtree(stale)
     for name in names:
         shutil.copytree(products / name, destination / name)
+        # The native SwiftPM build engine copies catalogs without compiling them.
+        # SwiftBuild already emits .strings, so it has no catalogs to process here.
+        for catalog in (destination / name).rglob("*.xcstrings"):
+            subprocess.run(
+                [
+                    "xcrun",
+                    "xcstringstool",
+                    "compile",
+                    str(catalog),
+                    "--output-directory",
+                    str(catalog.parent),
+                ],
+                check=True,
+            )
+            catalog.unlink()
     print(f"Copied {len(names)} app resource bundles")
     return 0
 

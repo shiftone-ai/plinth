@@ -102,7 +102,7 @@ extension RootMediator {
     guard let profile = state.savedProfile, profile.validationIssues.isEmpty else {
       return .invalidProfile
     }
-    guard state.canPresent(profile) else { return .unsupportedDisplays }
+    guard state.canRun(profile) else { return .unsupportedDisplays }
     return nil
   }
 }

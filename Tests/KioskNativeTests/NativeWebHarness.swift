@@ -2,6 +2,7 @@ import Foundation
 import KioskCore
 import KioskMacApp
 import KioskRuntime
+import KioskRuntimeSupport
 
 @MainActor
 final class NativeWebHarness: EffectExecuting {
@@ -10,7 +11,8 @@ final class NativeWebHarness: EffectExecuting {
   let events: AsyncStream<Event>
   private let continuation: AsyncStream<Event>.Continuation
   private(set) var runtime: RootRuntime!
-  let controls = EffectTaskRegistry()
+  let controls = EffectTaskRegistry<Event>()
+  private(set) var effects: [Effect] = []
   init(clock: any ClockPort = MonotonicClock()) {
     let stream = AsyncStream<Event>.makeStream()
     events = stream.stream
@@ -25,8 +27,10 @@ final class NativeWebHarness: EffectExecuting {
   }
 
   func execute(_ effect: Effect) {
+    effects.append(effect)
     switch effect.kind {
     case .applyPresentation: resultSink?(.presentationApplied(effect.token), .platform)
+    case .releasePresentation: resultSink?(.presentationReleased(effect.token), .platform)
     case .createSurface(let mode, let interaction):
       adapter.create(effect.token, mode: mode, interaction: interaction)
       resultSink?(.surfaceCreated(effect.token), .webSurface)
@@ -37,12 +41,25 @@ final class NativeWebHarness: EffectExecuting {
       if !adapter.load(address, token: effect.token) {
         resultSink?(.webFailed(effect.token, .network), .webSurface)
       }
+    case .loadItem(let item, _):
+      controls.start(
+        effect.token,
+        operation: { [adapter] in
+          let succeeded =
+            item.kind == .html
+            ? await adapter.loadHTML(item.content, token: effect.token) : false
+          return AsyncStream { continuation in
+            if !succeeded { continuation.yield(.webFailed(effect.token, .policyDenied)) }
+            continuation.finish()
+          }
+        }, completion: { [weak self] event in self?.resultSink?(event, .webSurface) })
+    case .cancelOperation(let token): controls.cancel(token)
     case .controlExternalWeb(let control):
       controls.start(
         effect.token,
         operation: { [adapter] in
           await adapter.control(control, token: effect.token)
-          return nil
+          return AsyncStream { $0.finish() }
         }, completion: { _ in })
     default: break
     }

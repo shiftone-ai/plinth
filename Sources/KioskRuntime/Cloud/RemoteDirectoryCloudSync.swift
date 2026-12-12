@@ -12,6 +12,8 @@ public protocol RemoteDirectoryPort: Sendable {
   func stop(command: OperationToken?) async
   func refresh(session: OperationToken) async
   func setEnabled(_ enabled: Bool, accountIdentifier: String) async throws -> RemoteInstallation
+  func setDeviceHidden(_ id: UUID, hidden: Bool, accountIdentifier: String) async throws
+    -> RemoteInstallation
   func sendPairingRequest(
     target: RemoteDevice, code: String, requestID: UUID,
     accountIdentifier: String, command: OperationToken
@@ -28,6 +30,10 @@ public protocol RemoteDirectoryPort: Sendable {
   func sendCommand(
     target: RemotePeerGrant, command: RemoteCommandPayload,
     requestID: UUID, accountIdentifier: String, operation: OperationToken
+  ) async throws
+  func sendImmediateCommand(
+    target: RemotePeerGrant, command: RemoteCommandPayload,
+    requestID: UUID, expiresAt: Date, operation: OperationToken
   ) async throws
   func claimCommand(_ request: RemoteCommandRequest) async throws -> RemoteInstallation
   func sendResult(
@@ -47,7 +53,7 @@ public actor RemoteDirectoryCloudSync: RemoteDirectoryPort, CKSyncEngineDelegate
   nonisolated static let maximumMessageDataBytes = 1_000_000
 
   private let stateURL: URL
-  private let containerIdentifier: String
+  let containerIdentifier: String
   private let engineHost: CloudSyncEngineHost
   private let cloudAvailable: Bool
   let displayName: String

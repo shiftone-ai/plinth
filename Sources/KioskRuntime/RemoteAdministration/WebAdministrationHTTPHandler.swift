@@ -251,7 +251,10 @@ private struct WebDraftEditInput: Decodable {
     let field = try values.decode(String.self, forKey: .field)
     let allKeys = try decoder.container(keyedBy: AnyCodingKey.self)
     let expected: Set<String> =
-      field == "originAddress"
+      [
+        "originAddress", "itemContent", "itemKind", "itemAdvance", "itemDurationText", "moveItem",
+        "removeItem",
+      ].contains(field)
       ? ["field", "value", "id"] : ["field", "value"]
     guard Set(allKeys.allKeys.map(\.stringValue)) == expected else {
       throw DecodingError.dataCorruptedError(
@@ -260,6 +263,34 @@ private struct WebDraftEditInput: Decodable {
     }
     switch field {
     case "startURL": edit = .startURL(try values.decode(String.self, forKey: .value))
+    case "itemContent":
+      edit = .itemContent(
+        try values.decode(UUID.self, forKey: .id), try values.decode(String.self, forKey: .value))
+    case "itemKind":
+      edit = .itemKind(
+        try values.decode(UUID.self, forKey: .id),
+        try values.decode(ExhibitionItem.Kind.self, forKey: .value))
+    case "itemAdvance":
+      edit = .itemAdvance(
+        try values.decode(UUID.self, forKey: .id),
+        try values.decode(ExhibitionAdvance.self, forKey: .value))
+    case "itemDurationText":
+      edit = .itemDurationText(
+        try values.decode(UUID.self, forKey: .id), try values.decode(String.self, forKey: .value))
+    case "addItem":
+      edit = .addItem(
+        ExhibitionItem(
+          kind: try values.decode(ExhibitionItem.Kind.self, forKey: .value), content: ""))
+    case "moveItem":
+      edit = .moveItem(
+        try values.decode(UUID.self, forKey: .id),
+        toIndex: try values.decode(Int.self, forKey: .value))
+    case "removeItem":
+      guard try values.decodeNil(forKey: .value) else {
+        throw DecodingError.dataCorruptedError(
+          forKey: .value, in: values, debugDescription: "Removal has no value")
+      }
+      edit = .removeItem(try values.decode(UUID.self, forKey: .id))
     case "navigationMode":
       edit = .navigationMode(
         try values.decode(NavigationPolicy.Mode.self, forKey: .value))
@@ -279,6 +310,8 @@ private struct WebDraftEditInput: Decodable {
     case "exhibitionDestination":
       let destination = try values.decode(ExhibitionDestination.self, forKey: .value)
       edit = .exhibitionDestination(destination == .device ? nil : destination)
+    case "externalInputMode":
+      edit = .externalInputMode(try values.decode(ExternalInputMode.self, forKey: .value))
     case "externalDisplayMode":
       edit = .externalDisplayMode(
         try values.decodeIfPresent(ExternalDisplayMode.self, forKey: .value))

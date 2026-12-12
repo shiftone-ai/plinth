@@ -5,7 +5,7 @@ enum CatalogComparison {
     -> [CatalogDifference]
   {
     var values: [CatalogDifference] = []
-    append(&values, "Start URL", current?.startURL, selected.startURL) { .text($0) }
+    append(&values, "Exhibition items", current?.items, selected.items) { .items($0) }
     append(&values, "Navigation", current?.navigation.mode, selected.navigation.mode) {
       .localized($0 == .allowlist ? "Allowlist" : "Blocklist")
     }
@@ -53,6 +53,10 @@ enum CatalogComparison {
       "Display destination", current.map { $0.exhibitionDestination ?? .device },
       selected.exhibitionDestination ?? .device
     ) { .localized($0 == .device ? "Device" : "External display") }
+    append(
+      &values,
+      "Input", current.map(\.externalInputMode), selected.externalInputMode ?? .legacy
+    ) { .localized($0 == .deviceTrackpad ? "Use device as trackpad" : "Standard input") }
     append(
       &values,
       "Mode", current.map { $0.macOutput?.mode ?? .fixedFullscreen },
