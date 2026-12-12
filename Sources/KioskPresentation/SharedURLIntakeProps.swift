@@ -87,7 +87,8 @@ extension Presenters {
       root.mode)
     return SharedURLIntakeProps(
       presented: eligibleMode
-        && (state.request != nil || stagingURL != nil || state.failure != nil),
+        && (state.request != nil || stagingURL != nil
+          || (state.failure != nil && root.mode == .administration)),
       reviewingExistingDraft: state.reviewingExistingDraft, url: state.request?.url ?? stagingURL,
       replacementRequired: state.replacementID != nil, working: state.operation != nil,
       failure: state.failure, needsAuthentication: root.mode != .administration,

@@ -1,3 +1,4 @@
+import Foundation
 import KioskCore
 import KioskPresentation
 import Testing
@@ -88,6 +89,20 @@ struct PresentersTests {
     root.mode = mode
     root.pointerCaptureFailed = failed
     #expect(Presenters.root(root).showsPointerSetupHelp == (mode == .safeHold && failed))
+  }
+
+  @Test(arguments: [AppMode.exhibiting, .safeHold, .administration])
+  func sharedURLFailureWithoutRequestWaitsForAdministration(mode: AppMode) throws {
+    var root = RootState()
+    root.mode = mode
+    root.sharedURL.failure = .expired
+    #expect(
+      Presenters.sharedURLIntake(root, AdministrationState(), now: 0).presented
+        == (mode == .administration))
+    root.sharedURL.failure = nil
+    root.sharedURL.request = try SharedURLRequest(
+      urls: ["https://example.com/shared"], at: Date(timeIntervalSince1970: 0))
+    #expect(Presenters.sharedURLIntake(root, AdministrationState(), now: 0).presented)
   }
 
   @Test(arguments: [false, true], [false, true])
