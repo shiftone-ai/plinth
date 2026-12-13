@@ -10763,6 +10763,36 @@
           }
         }
       }
+    },
+    "Return to the exhibition when another app comes to the front": {
+      "comment": "Mac setting that brings Plinth back to the front when another app takes it during an exhibition.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリが前面に出たら展示に戻る"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to the exhibition when another app comes to the front"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱이 앞에 표시되면 전시로 돌아가기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他应用显示在最前面时返回展示"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

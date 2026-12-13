@@ -24,6 +24,7 @@ extension RootMediator {
   private static func recoversForeground(_ state: RootState) -> Bool {
     state.mobileDisplays == nil && !state.administratorSession
       && [.enteringKiosk, .exhibiting].contains(state.mode)
+      && state.activeProfile?.returnsToFront == true
   }
 
   private static func recoverForeground(

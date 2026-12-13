@@ -49,8 +49,8 @@ struct CameraAndMicrophoneAccessTests {
     #expect(back.effects.contains { $0.kind == .requestMediaCaptureAccess })
   }
 
-  @Test func webAndOtherDeviceEditingOfferTheSettingOnlyForMacs() throws {
-    let edit = ProfileDraftEdit.allowsCameraAndMicrophone(true)
+  @Test(arguments: [ProfileDraftEdit.allowsCameraAndMicrophone(true), .returnsToFront(false)])
+  func webAndOtherDeviceEditingOfferMacDeviceSettingsOnlyForMacs(edit: ProfileDraftEdit) throws {
     var administration = AdministrationState()
     administration.draft = ProfileDraft(profile: try fixtureProfile())
     for (options, permitted) in [

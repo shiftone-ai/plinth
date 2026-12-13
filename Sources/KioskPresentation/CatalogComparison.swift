@@ -104,6 +104,10 @@ enum CatalogComparison {
       &values, "Allow camera and microphone", current.allowsCameraAndMicrophone,
       selected.allowsCameraAndMicrophone
     ) { .localized($0 ? "On" : "Off") }
+    append(
+      &values, "Return to the exhibition when another app comes to the front",
+      current.returnsToFront, selected.returnsToFront
+    ) { .localized($0 ? "On" : "Off") }
     return values
   }
 

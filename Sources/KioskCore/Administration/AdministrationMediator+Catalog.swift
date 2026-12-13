@@ -117,6 +117,7 @@ extension AdministrationMediator {
       var profile = entry.snapshot.profile(revision: state.savedProfile?.revision ?? 1)
       profile.webAdministrationEnabled = state.savedProfile?.webAdministrationEnabled ?? false
       profile.allowsCameraAndMicrophone = state.savedProfile?.allowsCameraAndMicrophone ?? false
+      profile.returnsToFront = state.savedProfile?.returnsToFront ?? true
       next.draft = ProfileDraft(profile: profile)
       next.catalogRequiresAvailableOutput = true
       next.catalogSelection = nil

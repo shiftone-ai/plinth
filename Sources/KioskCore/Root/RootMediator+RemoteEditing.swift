@@ -51,7 +51,7 @@ extension RootMediator {
         guard value.utf8.count <= 64 else { return .reject(state, .invalidState) }
       case .originAddress(_, let value):
         guard value.utf8.count <= 512 else { return .reject(state, .invalidState) }
-      case .allowsCameraAndMicrophone:
+      case .allowsCameraAndMicrophone, .returnsToFront:
         guard state.remote.selectedSnapshot?.macDisplays != nil else {
           return .reject(state, .invalidState)
         }

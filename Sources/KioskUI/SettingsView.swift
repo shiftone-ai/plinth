@@ -109,7 +109,7 @@ public struct SettingsView: View {
           )
           .accessibilityIdentifier("allow-drag")
           if props.macDisplays != nil {
-            SettingsCameraAndMicrophoneRows(props: props, send: send)
+            SettingsMacDeviceRows(props: props, send: send)
           }
           #if os(iOS)
             Text(L10n.string("Seconds until idle return", locale: locale)).font(.caption)

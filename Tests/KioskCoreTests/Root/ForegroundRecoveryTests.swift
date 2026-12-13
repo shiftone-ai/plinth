@@ -18,6 +18,21 @@ struct ForegroundRecoveryTests {
     #expect(left.state.exhibitionStopReason == nil)
   }
 
+  @Test(arguments: [(true, false, true), (false, true, false)])
+  func theRunningExhibitionSettingDecidesWhetherPlinthReturnsToTheFront(
+    running: Bool, saved: Bool, returns: Bool
+  ) throws {
+    var state = try macExhibition()
+    state.activeProfile?.returnsToFront = running
+    state.savedProfile = state.activeProfile
+    state.savedProfile?.returnsToFront = saved
+    let left = try step(state, .applicationDeactivated, id: 7)
+    #expect(left.state.mode == (returns ? .exhibiting : .safeHold))
+    #expect(left.effects.contains { $0.kind == .reactivateApplication } == returns)
+    #expect(left.state.foregroundResume == (returns ? .none : .awaitingShortcut))
+    #expect(left.state.exhibitionStopReason == nil)
+  }
+
   @Test func losingTheForegroundRepeatedlyStopsWithTheReason() throws {
     var state = try macExhibition()
     let interval = ForegroundRecovery.window / Double(ForegroundRecovery.lossLimit)

@@ -3,12 +3,18 @@ import KioskLocalization
 import KioskPresentation
 import SwiftUI
 
-struct SettingsCameraAndMicrophoneRows: View {
+struct SettingsMacDeviceRows: View {
   let props: SettingsProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
 
   var body: some View {
+    Toggle(
+      L10n.string("Return to the exhibition when another app comes to the front", locale: locale),
+      isOn: Binding(
+        get: { props.draft.profile.returnsToFront }, set: { send(.edit(.returnsToFront($0))) })
+    )
+    .accessibilityIdentifier("return-to-front")
     Toggle(
       L10n.string("Allow camera and microphone", locale: locale),
       isOn: Binding(

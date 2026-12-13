@@ -88,6 +88,7 @@ enum WebAdministrationPage {
               <div><dt>\(label("Allow HTTP"))</dt><dd id="http"></dd></div>
               <div><dt>\(label("Allow scrolling"))</dt><dd id="scroll"></dd></div>
               <div><dt>\(label("Allow dragging"))</dt><dd id="drag"></dd></div>
+              <div id="saved-return-to-front"><dt>\(label("Return to the exhibition when another app comes to the front"))</dt><dd id="return-to-front"></dd></div>
               <div id="saved-camera"><dt>\(label("Allow camera and microphone"))</dt><dd id="camera"></dd></div>
               <div><dt>\(label("Seconds until idle return"))</dt><dd id="idle"></dd></div>
               <div><dt>\(label("Site data on return"))</dt><dd id="reset"></dd></div>
@@ -136,7 +137,9 @@ enum WebAdministrationPage {
                   \(label("Allow scrolling"))</label>
                 <label class="check"><input id="edit-drag" data-field="allowsDrag" type="checkbox">
                   \(label("Allow dragging"))</label>
-                <div id="camera-editor" hidden>
+                <div id="mac-device-editor" hidden>
+                  <label class="check"><input id="edit-return-to-front" data-field="returnsToFront" type="checkbox">
+                    \(label("Return to the exhibition when another app comes to the front"))</label>
                   <label class="check"><input id="edit-camera" data-field="allowsCameraAndMicrophone" type="checkbox">
                     \(label("Allow camera and microphone"))</label>
                   <p id="camera-note" hidden>\(label("Works after macOS on the exhibition Mac allows access"))</p>

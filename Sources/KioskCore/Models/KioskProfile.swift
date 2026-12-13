@@ -16,6 +16,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
   public var externalDisplayRotation: ExternalDisplayRotation?
   public var webAdministrationEnabled: Bool
   public var allowsCameraAndMicrophone: Bool
+  public var returnsToFront: Bool
 
   public init(
     schemaVersion: Int = 2, revision: UInt64 = 1, items: [ExhibitionItem],
@@ -25,7 +26,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     externalInputMode: ExternalInputMode = .legacy,
     macOutput: MacOutputSettings? = nil, externalDisplayMode: ExternalDisplayMode? = nil,
     externalDisplayRotation: ExternalDisplayRotation? = nil,
-    webAdministrationEnabled: Bool = false, allowsCameraAndMicrophone: Bool = false
+    webAdministrationEnabled: Bool = false, allowsCameraAndMicrophone: Bool = false,
+    returnsToFront: Bool = true
   ) {
     self.schemaVersion = schemaVersion
     self.revision = revision
@@ -42,6 +44,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     self.externalDisplayRotation = externalDisplayRotation
     self.webAdministrationEnabled = webAdministrationEnabled
     self.allowsCameraAndMicrophone = allowsCameraAndMicrophone
+    self.returnsToFront = returnsToFront
   }
 
   public init(
@@ -91,7 +94,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     case schemaVersion, revision, startURL, items, navigation, interaction, idleTimeout, resetMode
     case recovery, exhibitionDestination, externalInputMode, macOutput, externalDisplayMode,
       externalDisplayRotation
-    case webAdministrationEnabled, allowsCameraAndMicrophone
+    case webAdministrationEnabled, allowsCameraAndMicrophone, returnsToFront
   }
 
   public init(from decoder: any Decoder) throws {
@@ -127,7 +130,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
       webAdministrationEnabled: try values.decodeIfPresent(
         Bool.self, forKey: .webAdministrationEnabled) ?? false,
       allowsCameraAndMicrophone: try values.decodeIfPresent(
-        Bool.self, forKey: .allowsCameraAndMicrophone) ?? false)
+        Bool.self, forKey: .allowsCameraAndMicrophone) ?? false,
+      returnsToFront: try values.decodeIfPresent(Bool.self, forKey: .returnsToFront) ?? true)
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -147,6 +151,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     try values.encodeIfPresent(externalDisplayRotation, forKey: .externalDisplayRotation)
     try values.encode(webAdministrationEnabled, forKey: .webAdministrationEnabled)
     try values.encode(allowsCameraAndMicrophone, forKey: .allowsCameraAndMicrophone)
+    try values.encode(returnsToFront, forKey: .returnsToFront)
   }
 
   public var automaticallyAllowedOrigin: Origin? {
