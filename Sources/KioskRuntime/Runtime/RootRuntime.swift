@@ -147,6 +147,9 @@ public final class RootRuntime {
       store.root.presentationAcquired
         && [.enteringKiosk, .exhibiting, .unlocking].contains(store.root.mode)
     case .applyPresentation, .releasePresentation: store.root.presentationOperation == effect.token
+    case .reactivateApplication:
+      store.root.epoch == effect.token.ownerEpoch
+        && [.enteringKiosk, .exhibiting].contains(store.root.mode)
     case .saveProfile, .recoverProfile: store.root.saveOperation == effect.token
     case .loadRemoteConfiguration: store.root.remote.loadOperation == effect.token
     case .checkRemoteAccount: store.root.remote.accountOperation == effect.token
@@ -218,6 +221,7 @@ public final class RootRuntime {
         || store.administration.webVerification == effect.token
     case .configurePasscode: store.root.credentialOperation == effect.token
     case .readBiometricStatus: store.root.biometricStatusOperation == effect.token
+    case .requestMediaCaptureAccess: store.root.mediaCaptureAccessOperation == effect.token
     case .changeBiometricUnlock: store.root.biometricOperation == effect.token
     case .performBiometricUnlock: store.root.biometricUnlockOperation == effect.token
     case .cancelOperation: true

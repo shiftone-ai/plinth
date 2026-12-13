@@ -108,6 +108,9 @@ public struct SettingsView: View {
             isOn: value(\.profile.interaction.allowsDrag, edit: ProfileDraftEdit.allowsDrag)
           )
           .accessibilityIdentifier("allow-drag")
+          if props.macDisplays != nil {
+            SettingsMacDeviceRows(props: props, send: send)
+          }
           #if os(iOS)
             Text(L10n.string("Seconds until idle return", locale: locale)).font(.caption)
               .foregroundStyle(

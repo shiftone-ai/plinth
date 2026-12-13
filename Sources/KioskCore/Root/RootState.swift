@@ -19,6 +19,8 @@ public struct RootState: Equatable, Sendable {
   public var biometricStatus: BiometricStatus?
   public var biometricStatusOperation: OperationToken?
   public var biometricOperation: OperationToken?
+  public var mediaCaptureAccess: MediaCaptureAccess?
+  public var mediaCaptureAccessOperation: OperationToken?
   public var biometricChangeFailed = false
   public var biometricUnlockOperation: OperationToken?
   public var biometricUnlockFailed = false
@@ -87,7 +89,7 @@ public struct RootState: Equatable, Sendable {
   public var mobileDisplays: MobileDisplayAvailability?
   public var mobileForeground = true
   public var guidedAccessEnabled: Bool?
-  public var externalControlStopReason: ExternalControlStopReason?
+  public var exhibitionStopReason: ExhibitionStopReason?
   public var macDisplays: [DisplayDescriptor]?
   public var externalSceneOperation: OperationToken?
   public var externalScenePreparationFailed = false
@@ -98,6 +100,7 @@ public struct RootState: Equatable, Sendable {
   public var externalPointerLocked = false
   public var pointerCaptureFailed = false
   public var foregroundResume: ForegroundResumeState = .none
+  public var foregroundLosses: [Double] = []
   public var mobileExhibitionResumePending = false
   public var shortcutResetAcceptedDuringResume = false
   public var pointerCaptureOperation: OperationToken?
@@ -189,9 +192,10 @@ public struct RootState: Equatable, Sendable {
   public init() {}
 }
 
-public enum ExternalControlStopReason: Equatable, Sendable {
+public enum ExhibitionStopReason: String, Equatable, Sendable {
   case guidedAccessEnded
   case inputDeliveryFailed
+  case foregroundRepeatedlyLost
 }
 
 public enum WebServerFailure: Error, Equatable, Sendable {

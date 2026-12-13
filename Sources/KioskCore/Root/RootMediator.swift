@@ -89,6 +89,8 @@ public enum RootMediator {
       .biometricChangeCompleted, .biometricChangeCancelled,
       .biometricUnlockRequested, .biometricUnlockCancelled, .biometricUnlockCompleted:
       return reduceBiometric(state, envelope)
+    case .mediaCaptureAccessResolved:
+      return mediaCaptureAccessResolved(state, envelope)
     case .applicationDeactivated, .mobileLastSceneDisconnected, .systemWillSleep,
       .unlockDeadlineReached,
       .unlockCancelled, .authenticationVerified:
@@ -153,17 +155,7 @@ public enum RootMediator {
           ]))
 
     case .applicationDeactivated:
-      guard envelope.source == .platform else { return .reject(state, .wrongSource) }
-      var next = state
-      if state.mobileDisplays != nil { next.mobileForeground = false }
-      let interruptedExhibition =
-        !state.administratorSession
-        && (state.mode == .exhibiting || state.mode == .enteringKiosk
-          || state.foregroundResume != .none)
-      return hold(
-        next, token: token,
-        resumeOnActivation: state.mobileDisplays != nil && interruptedExhibition,
-        resumeFromShortcut: interruptedExhibition)
+      return applicationDeactivated(state, envelope, token: token)
 
     case .systemWillSleep:
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
@@ -313,7 +305,7 @@ public enum RootMediator {
       guard state.mode == .administration else { return .reject(state, .invalidState) }
       guard state.credentialsConfigured else { return .reject(state, .unauthenticated) }
       guard !context.hasUnsavedDraft, state.saveOperation == nil, state.credentialOperation == nil,
-        state.biometricOperation == nil,
+        state.biometricOperation == nil, state.mediaCaptureAccessOperation == nil,
         state.externalSceneOperation == nil
       else {
         return .reject(state, .unsavedDraft)
@@ -517,7 +509,8 @@ public enum RootMediator {
     next.pointerCaptureFailed = false
     next.foregroundResume = .none
     next.activeProfile = profile
-    next.externalControlStopReason = nil
+    next.exhibitionStopReason = nil
+    next.foregroundLosses = []
     next.externalPointer = nil
     next.presentationOperation = token
     next.presentationAcquisition = token
@@ -562,9 +555,10 @@ public enum RootMediator {
     let statusToken = OperationToken(
       owner: .credentials, ownerEpoch: token.ownerEpoch, operationID: token.operationID)
     next.biometricStatusOperation = statusToken
+    let access = requestMediaCaptureAccess(&next, for: state.savedProfile, token: token)
     return .handled(
       .init(
-        next, effects: [Effect(statusToken, .readBiometricStatus)],
+        next, effects: [Effect(statusToken, .readBiometricStatus)] + access,
         childControls: [.init(.administration, .openAdministration(state.savedProfile))]))
   }
 

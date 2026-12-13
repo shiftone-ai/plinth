@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "管理员允许摄像头和麦克风后，展示中的网页会使用摄像头。";
+"NSMicrophoneUsageDescription" = "管理员允许摄像头和麦克风后，展示中的网页会使用麦克风。";

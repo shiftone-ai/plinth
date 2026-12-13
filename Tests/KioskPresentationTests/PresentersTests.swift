@@ -205,4 +205,20 @@ struct PresentersTests {
     #expect(!changing.canStart)
     #expect(!changing.canChangeBiometric)
   }
+
+  @Test func remoteReviewListsMacDeviceSettingChanges() {
+    let base = KioskProfile(startURL: "https://example.com", navigation: .init(rules: []))
+    var root = RootState()
+    var editing = RemoteEditingState(targetID: UUID(), baseProfile: base)
+    _ = editing.draft.apply(.allowsCameraAndMicrophone(true))
+    _ = editing.draft.apply(.returnsToFront(false))
+    root.remote.editing = editing
+    let differences = Presenters.remoteManagement(root).reviewDifferences
+    #expect(
+      differences.map(\.labelKey) == [
+        "Allow camera and microphone",
+        "Return to the exhibition when another app comes to the front",
+      ])
+    #expect(differences.map(\.selected) == [.localized("On"), .localized("Off")])
+  }
 }

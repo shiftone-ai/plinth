@@ -18,6 +18,8 @@ URLのパスは制限条件に含めない．`https://example.com/path` を入�
 
 自動許可でもHTTPの許可設定，危険なscheme，資格情報付きURLと壊れたルールの検証を省略しない．サブドメインや異なるport，リダイレクト先を自動で追加しない．
 
+Macで「カメラとマイクを許可」をオンにすると，WebKitのカメラ・マイク要求をoriginで評価する．要求したページのoriginと，要求を送信したフレームのoriginの両方が許可される場合に限り許可する．許可リストでは現在のWeb項目のoriginと追加したドメイン，拒否リストでは現在のWeb項目のoriginだけが対象になる．HTTPのoriginには，「HTTPを許可」の設定にかかわらず許可しない．埋め込み先のフレームも，このときはoriginルールで評価する．設定がオフの場合，macOSがPlinthに許可していない場合，HTML・画像・動画・HLS項目では拒否する．iPad・iPhoneでは設定を表示せず，常に拒否する．
+
 通常の操作で許可されない主ページへ移動すると，WebKitのnavigationをcancelして現在のページに留まる．別の警告バナーは表示しない．開始ページや復帰先のリダイレクトが拒否先へ進む場合は展示を停止し，その拒否に対して再試行しない．
 
 `*.example.co.jp` は `https://events.example.co.jp/exhibitions/1` を許可する．`example.co.jp.attacker.invalid` と `notexample.co.jp` は含めない．期待値付きのケースは `Tests/KioskCoreTests/Policies/OriginRuleDraftTests.swift` にある．

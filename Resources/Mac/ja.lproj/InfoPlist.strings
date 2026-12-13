@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "管理者がカメラとマイクを許可すると、展示中のWebページがカメラを使います。";
+"NSMicrophoneUsageDescription" = "管理者がカメラとマイクを許可すると、展示中のWebページがマイクを使います。";

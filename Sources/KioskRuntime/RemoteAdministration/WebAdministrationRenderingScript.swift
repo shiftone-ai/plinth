@@ -73,6 +73,8 @@ let webAdministrationRenderingScript = #"""
       setText('http', yesNo(profile.navigation.allowsHTTP));
       setText('scroll', yesNo(profile.interaction.allowsScroll));
       setText('drag', yesNo(profile.interaction.allowsDrag));
+      setText('return-to-front', yesNo(profile.returnsToFront ?? true));
+      setText('camera', yesNo(profile.allowsCameraAndMicrophone ?? false));
       setText('idle', profile.idleTimeout);
       setText('reset', localValue(profile.resetMode));
       setText('destination', localValue(profile.exhibitionDestination ?? 'device'));
@@ -96,6 +98,8 @@ let webAdministrationRenderingScript = #"""
     document.querySelector('#saved-rotation').hidden =
       !mobileOutput || profile?.exhibitionDestination !== 'externalDisplay';
     document.querySelector('#saved-mac-output').hidden = !macOutput;
+    document.querySelector('#saved-return-to-front').hidden = !macOutput;
+    document.querySelector('#saved-camera').hidden = !macOutput;
     document.querySelector('#saved-mac-display').hidden =
       !macOutput || profile?.macOutput?.mode === 'projectionWindow';
     editor.hidden = !['administration', 'exhibiting', 'paused', 'safeHold']
@@ -116,6 +120,11 @@ let webAdministrationRenderingScript = #"""
       setChecked('#edit-http', 'allowsHTTP', draft.profile.navigation.allowsHTTP);
       setChecked('#edit-scroll', 'allowsScroll', draft.profile.interaction.allowsScroll);
       setChecked('#edit-drag', 'allowsDrag', draft.profile.interaction.allowsDrag);
+      document.querySelector('#mac-device-editor').hidden = !Array.isArray(state.macDisplays);
+      setChecked('#edit-return-to-front', 'returnsToFront', draft.profile.returnsToFront ?? true);
+      const camera = draft.profile.allowsCameraAndMicrophone ?? false;
+      setChecked('#edit-camera', 'allowsCameraAndMicrophone', camera);
+      document.querySelector('#camera-note').hidden = !camera;
       setValue('#edit-idle', 'idleTimeoutText', draft.idleTimeoutText);
       setValue('#edit-reset', 'resetMode', draft.profile.resetMode);
       renderRules(draft.rules || []);

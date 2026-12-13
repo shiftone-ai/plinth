@@ -33,8 +33,8 @@ public final class EffectExecutor: EffectExecuting {
       source = .watchConnectivity
     case .readSharedURL, .stageSharedURL, .removeSharedURL:
       source = .sharedURLInbox
-    case .applyPresentation, .releasePresentation, .prepareExternalScene, .captureExternalPointer,
-      .openInformationPage:
+    case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
+      .captureExternalPointer, .openInformationPage, .requestMediaCaptureAccess:
       source = .platform
     case .releaseExternalPointer, .confineNativePointer: return
     case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:

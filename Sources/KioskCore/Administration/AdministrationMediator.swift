@@ -13,7 +13,8 @@ public struct WebOutputOptions: Equatable, Sendable {
 
   public func permits(_ edit: ProfileDraftEdit, draft: ProfileDraft?) -> Bool {
     switch edit {
-    case .macOutputMode: return macDisplays != nil && mobileDisplays == nil
+    case .macOutputMode, .allowsCameraAndMicrophone, .returnsToFront:
+      return macDisplays != nil && mobileDisplays == nil
     case .macDisplayID(let id):
       return macDisplays != nil && mobileDisplays == nil
         && draft?.macOutput.mode == .fixedFullscreen

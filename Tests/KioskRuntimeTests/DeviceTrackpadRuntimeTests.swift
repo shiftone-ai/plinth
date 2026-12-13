@@ -52,7 +52,7 @@ struct DeviceTrackpadRuntimeTests {
 
     fixture.runtime.send(.guidedAccessStatusChanged(false), from: .platform)
     #expect(fixture.runtime.snapshot.root.mode == .safeHold)
-    #expect(fixture.runtime.rootProps.props.externalControlStopReason == .guidedAccessEnded)
+    #expect(fixture.runtime.rootProps.props.exhibitionStopReason == .guidedAccessEnded)
     let delivered = fixture.port.effects.count
     #expect(
       fixture.runtime.send(

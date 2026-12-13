@@ -321,6 +321,25 @@ mac_privacy_build = obj("MacPrivacyBuild", "PBXBuildFile", fileRef=privacy)
 mac_shortcut_strings_build = obj(
     "MacShortcutStringsBuild", "PBXBuildFile", fileRef=identifier("MobileShortcutStrings")
 )
+mac_info_strings = obj(
+    "MacInfoPlistStrings",
+    "PBXVariantGroup",
+    name="InfoPlist.strings",
+    sourceTree="<group>",
+    children=[
+        obj(
+            f"MacInfoPlistStrings{language}",
+            "PBXFileReference",
+            lastKnownFileType="text.plist.strings",
+            name=language,
+            path=f"Resources/Mac/{language}.lproj/InfoPlist.strings",
+            sourceTree="SOURCE_ROOT",
+        )
+        for language in ("en", "ja", "ko", "zh-Hans")
+    ],
+)
+objects[group]["children"].append(mac_info_strings)
+mac_info_strings_build = obj("MacInfoPlistStringsBuild", "PBXBuildFile", fileRef=mac_info_strings)
 # Keep the wrapper's target name distinct from the package's Plinth executable.
 if options.mac_test_bundle_id:
     app_settings["PLINTH_APPLICATION_BUNDLE_IDENTIFIER"] = options.mac_test_bundle_id
@@ -348,7 +367,12 @@ app_target = obj(
         phase(
             "AppResources",
             "PBXResourcesBuildPhase",
-            [mac_assets_build, mac_privacy_build, mac_shortcut_strings_build],
+            [
+                mac_assets_build,
+                mac_privacy_build,
+                mac_shortcut_strings_build,
+                mac_info_strings_build,
+            ],
         ),
     ],
 )

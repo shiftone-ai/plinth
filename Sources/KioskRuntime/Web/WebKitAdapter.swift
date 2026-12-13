@@ -24,6 +24,11 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
     keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
   private var decisions = DecisionRegistry()
   private let externalInput = ExternalInputGate()
+  private let mediaCaptureAccess: (any MediaCaptureAccessPort)?
+
+  public init(mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil) {
+    self.mediaCaptureAccess = mediaCaptureAccess
+  }
 
   public func create(
     _ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy = .init()
@@ -353,8 +358,14 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
     decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
   ) {
-    restricted(.mediaCapture)
-    decisionHandler(.deny)
+    let request = MediaCaptureRequest(
+      origin: origin.address, frameOrigin: frame.securityOrigin.address,
+      systemAuthorized: mediaCaptureAccess?.allows(
+        camera: type != .microphone, microphone: type != .camera) == true)
+    let granted =
+      webView === self.webView
+      && send?(.mediaCaptureRequested(request, generation: generation)) == .accepted
+    decisionHandler(granted ? .grant : .deny)
   }
 
   @available(macOS 27.0, iOS 27.0, *)

@@ -14,7 +14,7 @@ extension RootMediator {
       else { return .reject(state, .staleOperation) }
       var next = state
       if state.activeProfile?.externalInputMode == .deviceTrackpad {
-        next.externalControlStopReason = .inputDeliveryFailed
+        next.exhibitionStopReason = .inputDeliveryFailed
       }
       return hold(next, token: envelope.token(owner: .root, epoch: state.epoch))
 

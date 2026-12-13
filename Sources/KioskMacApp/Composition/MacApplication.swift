@@ -56,7 +56,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let window = makeWindow()
     let clock = MonotonicClock()
     let displays = DisplayAdapter(exhibitionInset: exhibitionInset)
-    let web = WebKitAdapter()
+    let mediaCaptureAccess = MediaCaptureAccessAdapter()
+    let web = WebKitAdapter(mediaCaptureAccess: mediaCaptureAccess)
     let media = NativeMediaAdapter(host: web.host)
     let presentation = PresentationAdapter(
       window: window, preview: preview, displays: displays,
@@ -68,7 +69,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let webServer = WebAdministrationServer()
     let port = makeEffectPort(
       web: web, media: media, presentation: presentation, clock: clock, displays: displays,
-      cloudBridge: cloudBridge, remoteBridge: remoteBridge, webServer: webServer)
+      cloudBridge: cloudBridge, remoteBridge: remoteBridge, webServer: webServer,
+      mediaCaptureAccess: mediaCaptureAccess)
     let executor = EffectExecutor(port: port)
     let runtime = RootRuntime(clock: clock, executor: executor, diagnostics: DiagnosticLogAdapter())
     runtime.send(.cloudEventObservationRequested, from: .root)
@@ -126,7 +128,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     clock: MonotonicClock,
     displays: DisplayAdapter, cloudBridge: CatalogCloudEventBridge,
     remoteBridge: RemoteCloudEventBridge,
-    webServer: WebAdministrationServer
+    webServer: WebAdministrationServer, mediaCaptureAccess: MediaCaptureAccessAdapter
   ) -> NativeEffectPort {
     let cloudEngineHost = CloudSyncEngineHost.shared
     let location =
@@ -183,7 +185,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         engineHost: cloudEngineHost
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
       catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
-      webServer: webServer, media: media, sharedURLInbox: sharedURLInbox)
+      webServer: webServer, media: media, sharedURLInbox: sharedURLInbox,
+      mediaCaptureAccess: mediaCaptureAccess)
   }
 
   private func makeWindow() -> ExhibitionWindow {

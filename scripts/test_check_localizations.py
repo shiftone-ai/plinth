@@ -80,7 +80,31 @@ class CheckLocalizationsTests(unittest.TestCase):
         )
         result = self.run_check()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("InfoPlist.strings: missing ja Face ID usage description", result.stdout)
+        self.assertIn(
+            "Resources/ja.lproj/InfoPlist.strings: missing NSFaceIDUsageDescription", result.stdout
+        )
+
+    def test_mac_usage_description_needs_every_language(self) -> None:
+        mac = self.root / "Resources/Info.plist"
+        mac.write_bytes(
+            plistlib.dumps(
+                {
+                    "CFBundleDevelopmentRegion": "en",
+                    "CFBundleLocalizations": ["en", "ja"],
+                    "NSCameraUsageDescription": "English description",
+                }
+            )
+        )
+        english = self.root / "Resources/Mac/en.lproj/InfoPlist.strings"
+        english.parent.mkdir(parents=True)
+        english.write_text('"NSCameraUsageDescription" = "English description";\n')
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(
+            "Resources/Mac/ja.lproj/InfoPlist.strings: missing NSCameraUsageDescription",
+            result.stdout,
+        )
+        self.assertNotIn("en.lproj", result.stdout)
 
     def test_shortcuts_catalog_checks_action_name_and_languages(self) -> None:
         action = self.root / "Sources/PlinthMobile/ResetExhibitionIntent.swift"

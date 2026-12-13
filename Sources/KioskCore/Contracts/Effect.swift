@@ -16,6 +16,7 @@ public struct Effect: Equatable, Sendable {
     case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)
     case releasePresentation
+    case reactivateApplication
     case prepareExternalScene
     case createSurface(ResetMode, interaction: InteractionPolicy = .init())
     case releaseSurface(generation: UInt64)
@@ -32,6 +33,7 @@ public struct Effect: Equatable, Sendable {
     case verifyPasscode(String)
     case configurePasscode(String)
     case readBiometricStatus
+    case requestMediaCaptureAccess
     case changeBiometricUnlock(Bool)
     case performBiometricUnlock
     case saveProfile(KioskProfile)

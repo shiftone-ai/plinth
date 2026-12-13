@@ -114,9 +114,10 @@ public struct KioskRootView<WebHost: View>: View {
   }
 
   private var exhibitionStopTitle: String {
-    switch root.props.externalControlStopReason {
+    switch root.props.exhibitionStopReason {
     case .guidedAccessEnded: "Guided Access ended"
     case .inputDeliveryFailed: "External input failed"
+    case .foregroundRepeatedlyLost: "Another app repeatedly came to the front"
     case nil: "Exhibition stopped"
     }
   }

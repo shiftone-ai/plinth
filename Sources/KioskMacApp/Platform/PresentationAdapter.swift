@@ -42,9 +42,7 @@ public final class PresentationAdapter: PresentationPort {
     previousMovable = window.isMovable
     if !preview && request.mode == .fixedFullscreen {
       previousOptions = NSApplication.shared.presentationOptions
-      NSApplication.shared.presentationOptions = [
-        .hideDock, .hideMenuBar, .disableProcessSwitching,
-      ]
+      NSApplication.shared.presentationOptions = Self.fixedFullscreenOptions
       window.styleMask = [.borderless]
       window.isMovable = false
       window.setFrame(frame, display: true)
@@ -63,6 +61,22 @@ public final class PresentationAdapter: PresentationPort {
     window.acceptsMouseMovedEvents = true
     appliedPresentation = (request, frame)
     return true
+  }
+
+  public func reactivate() {
+    guard !preview else { return }
+    NSApplication.shared.activate(ignoringOtherApps: true)
+    window.makeKeyAndOrderFront(nil)
+    for shield in shields { shield.orderFrontRegardless() }
+  }
+
+  private static var fixedFullscreenOptions: NSApplication.PresentationOptions {
+    var options: NSApplication.PresentationOptions = [
+      .hideDock, .hideMenuBar, .disableAppleMenu, .disableProcessSwitching, .disableForceQuit,
+      .disableSessionTermination, .disableHideApplication,
+    ]
+    if #available(macOS 27.0, *) { options.insert(.disableScreenCornerInteractions) }
+    return options
   }
 
   public func prepareExternalScene(_ token: OperationToken) async -> Bool { false }

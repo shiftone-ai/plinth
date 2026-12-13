@@ -214,6 +214,7 @@ public enum Event: Equatable, Sendable {
   case webFailed(OperationToken, WebFailure)
   case webProcessTerminated(generation: UInt64)
   case webCapabilityRequested(WebCapability, generation: UInt64)
+  case mediaCaptureRequested(MediaCaptureRequest, generation: UInt64)
   case idleDeadlineReached(OperationToken)
   case retryDeadlineReached(OperationToken)
   case itemReady(OperationToken)
@@ -252,6 +253,7 @@ public enum Event: Equatable, Sendable {
   case credentialConfigured(OperationToken, succeeded: Bool)
   case biometricStatusRequested
   case biometricStatusRead(OperationToken, BiometricStatus)
+  case mediaCaptureAccessResolved(OperationToken, MediaCaptureAccess)
   case biometricChangeRequested(Bool)
   case biometricChangeCompleted(OperationToken, BiometricStatus, BiometricChangeOutcome)
   case biometricChangeCancelled
@@ -285,7 +287,8 @@ public enum Event: Equatable, Sendable {
       .saveDraftRequested, .openInformationPageRequested, .openLicensesRequested,
       .closeLicensesRequested, .passcodeSubmitted,
       .cancelAuthentication, .configurePasscodeRequested,
-      .passcodeEdited, .discardDraftRequested, .webCapabilityRequested, .addOriginRuleRequested,
+      .passcodeEdited, .discardDraftRequested, .webCapabilityRequested, .mediaCaptureRequested,
+      .addOriginRuleRequested,
       .removeOriginRuleRequested, .prepareExternalSceneRequested, .credentialConfigurationRequested,
       .biometricStatusRequested, .biometricChangeRequested, .biometricChangeCancelled,
       .biometricUnlockRequested, .biometricUnlockCancelled,
@@ -324,8 +327,23 @@ public enum Event: Equatable, Sendable {
 }
 
 public enum WebCapability: String, CaseIterable, Sendable {
-  case download, fileSelection, mediaCapture, geolocation, alert, confirm, prompt,
-    httpAuthentication
+  case download, fileSelection, geolocation, alert, confirm, prompt, httpAuthentication
+}
+
+public struct MediaCaptureRequest: Equatable, Sendable {
+  public let origin: String
+  public let frameOrigin: String
+  public let systemAuthorized: Bool
+
+  public init(origin: String, frameOrigin: String, systemAuthorized: Bool) {
+    self.origin = origin
+    self.frameOrigin = frameOrigin
+    self.systemAuthorized = systemAuthorized
+  }
+}
+
+public enum MediaCaptureAccess: String, Equatable, Sendable {
+  case allowed, denied
 }
 
 public enum WebFailure: Equatable, Sendable {

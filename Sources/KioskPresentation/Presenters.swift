@@ -115,6 +115,7 @@ public enum Presenters {
           let selected = CatalogSnapshot(validated)
         else { return nil }
         return CatalogComparison.differences(current: base, selected: selected)
+          + CatalogComparison.devicePermissionDifferences(current: base, selected: validated)
       } ?? [],
       availableExhibitionActions: {
         guard paired, root.remote.status == .ready,
@@ -165,7 +166,7 @@ public enum Presenters {
       showsUnlock: state.mode == .unlocking,
       exhibitionDestination: state.activeProfile?.exhibitionDestination ?? .device,
       externalInputMode: state.activeProfile?.externalInputMode ?? .legacy,
-      externalControlStopReason: state.externalControlStopReason,
+      exhibitionStopReason: state.exhibitionStopReason,
       administrationAvailable: state.mobileDisplays?.deviceAvailable ?? true,
       externalDisplayOnly: state.mobileDisplays?.externalDisplayOnly == true,
       externalDisplayRotation: state.activeProfile?.exhibitionDestination == .externalDisplay
@@ -215,7 +216,7 @@ public enum Presenters {
         && root.savedProfile.map(root.canRun) == true
         && !administration.hasUnsavedDraft && root.saveOperation == nil
         && root.credentialOperation == nil && root.biometricOperation == nil
-        && root.externalSceneOperation == nil
+        && root.mediaCaptureAccessOperation == nil && root.externalSceneOperation == nil
         && root.savedProfile?.validationIssues.isEmpty == true,
       externalDisplayConnected: root.mobileDisplays?.externalConnected == true,
       externalDisplayReady: root.mobileDisplays?.externalDisplayOnly == true
@@ -233,7 +234,8 @@ public enum Presenters {
       externalDisplayCurrentMode: root.mobileDisplays?.currentMode,
       webServerURL: root.webServerURL,
       webServerFailure: root.webServerFailure,
-      licenseSheetPresented: root.licenseSheetPresented
+      licenseSheetPresented: root.licenseSheetPresented,
+      cameraAndMicrophoneStatus: cameraAndMicrophoneStatus(root, administration.draft)
     )
   }
 

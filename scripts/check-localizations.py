@@ -80,6 +80,28 @@ def shortcut_keys(root: Path) -> tuple[set[str], list[str]]:
     return keys, errors
 
 
+USAGE_DESCRIPTION_FOLDERS = {
+    Path("Resources/Info.plist"): Path("Resources/Mac"),
+    Path("Resources/Mobile-Info.plist"): Path("Resources"),
+}
+
+
+def missing_usage_descriptions(root: Path, languages: set[str]) -> list[str]:
+    errors: list[str] = []
+    for info_path, folder in USAGE_DESCRIPTION_FOLDERS.items():
+        with (root / info_path).open("rb") as file:
+            info = plistlib.load(file)
+        for key in sorted(name for name in info if name.endswith("UsageDescription")):
+            for language in sorted(languages):
+                strings = folder / f"{language}.lproj" / "InfoPlist.strings"
+                path = root / strings
+                if not path.exists() or not re.search(
+                    rf'"{key}"\s*=\s*"[^"\n]+"\s*;', path.read_text()
+                ):
+                    errors.append(f"{strings}: missing {key}")
+    return errors
+
+
 def check(root: Path) -> list[str]:
     errors: list[str] = []
     catalog = json.loads((root / "Sources/KioskLocalization/Localizable.xcstrings").read_text())
@@ -104,16 +126,7 @@ def check(root: Path) -> list[str]:
         errors.append("Package.swift: defaultLocalization must be en")
 
     languages = declared or set()
-    with (root / "Resources/Mobile-Info.plist").open("rb") as file:
-        mobile_info = plistlib.load(file)
-    if "NSFaceIDUsageDescription" in mobile_info:
-        for language in sorted(languages):
-            path = root / "Resources" / f"{language}.lproj" / "InfoPlist.strings"
-            if not path.exists() or not re.search(
-                r'"NSFaceIDUsageDescription"\s*=\s*"[^"\n]+"\s*;',
-                path.read_text(),
-            ):
-                errors.append(f"InfoPlist.strings: missing {language} Face ID usage description")
+    errors.extend(missing_usage_descriptions(root, languages))
     strings = catalog.get("strings", {})
     for key, entry in strings.items():
         for language in sorted(languages):

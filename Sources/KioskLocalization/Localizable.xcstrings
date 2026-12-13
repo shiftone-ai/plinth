@@ -10553,6 +10553,246 @@
           }
         }
       }
+    },
+    "Another app repeatedly came to the front": {
+      "comment": "Reason the Mac exhibition stopped after other apps kept taking the foreground.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリが繰り返し前面に表示されました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app repeatedly came to the front"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱이 반복해서 앞에 표시되었습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他应用反复显示在最前面"
+          }
+        }
+      }
+    },
+    "Allow camera and microphone": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラとマイクを許可"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow camera and microphone"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라 및 마이크 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许摄像头和麦克风"
+          }
+        }
+      }
+    },
+    "Answer the macOS access request": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSのアクセス確認に応答してください"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer the macOS access request"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 접근 요청에 응답하세요"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请回应 macOS 的访问请求"
+          }
+        }
+      }
+    },
+    "Allowed in macOS": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSで許可済み"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed in macOS"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 허용됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 macOS 中允许"
+          }
+        }
+      }
+    },
+    "Blocked in macOS": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSで拒否されています"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked in macOS"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 차단됨"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已被 macOS 阻止"
+          }
+        }
+      }
+    },
+    "Open Privacy & Security": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーとセキュリティを開く"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Privacy & Security"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인정보 보호 및 보안 열기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开隐私与安全性"
+          }
+        }
+      }
+    },
+    "Works after macOS on the exhibition Mac allows access": {
+      "comment": "Mac setting that lets allowed web pages use the camera and microphone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示用MacのmacOSでアクセスを許可すると有効になります"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works after macOS on the exhibition Mac allows access"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전시용 Mac의 macOS에서 접근을 허용하면 적용됩니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在展示用 Mac 的 macOS 中允许访问后生效"
+          }
+        }
+      }
+    },
+    "Return to the exhibition when another app comes to the front": {
+      "comment": "Mac setting that brings Plinth back to the front when another app takes it during an exhibition.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリが前面に出たら展示に戻る"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to the exhibition when another app comes to the front"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱이 앞에 표시되면 전시로 돌아가기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他应用显示在最前面时返回展示"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

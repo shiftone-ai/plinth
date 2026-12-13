@@ -50,11 +50,14 @@ extension RootMediator {
       if !profile.webAdministrationEnabled { next.webSession = nil }
       next.saveOperation = nil
       next.pendingProfile = nil
+      let access = requestMediaCaptureAccess(&next, for: profile, token: token)
       if state.remote.remoteSaveOperation == completed {
         next.remote.remoteSaveOperation = nil
         guard let request = state.remote.incomingCommand else {
           return .handled(
-            .init(next, childControls: [.init(.administration, .remoteProfileSaved(profile))]))
+            .init(
+              next, effects: access,
+              childControls: [.init(.administration, .remoteProfileSaved(profile))]))
         }
         let result = RemoteStatusSnapshot(
           reportedAt: Int64(envelope.timestamp), mode: state.mode,
@@ -69,11 +72,13 @@ extension RootMediator {
               Effect(
                 reply,
                 .sendRemoteCommandResult(request, .succeeded(result)))
-            ],
+            ] + access,
             childControls: [.init(.administration, .remoteProfileSaved(profile))]))
       }
       return .handled(
-        .init(next, childControls: [.init(.administration, .draftSaveSucceeded(profile))]))
+        .init(
+          next, effects: access,
+          childControls: [.init(.administration, .draftSaveSucceeded(profile))]))
 
     case .profileSaveFailed(let completed):
       guard envelope.source == .profileRepository else { return .reject(state, .wrongSource) }

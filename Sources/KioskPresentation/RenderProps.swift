@@ -7,7 +7,7 @@ public struct RootProps: Equatable, Sendable {
   public let showsUnlock: Bool
   public let exhibitionDestination: ExhibitionDestination
   public let externalInputMode: ExternalInputMode
-  public let externalControlStopReason: ExternalControlStopReason?
+  public let exhibitionStopReason: ExhibitionStopReason?
   public let administrationAvailable: Bool
   public let externalDisplayOnly: Bool
   public let externalDisplayRotation: ExternalDisplayRotation
@@ -97,6 +97,11 @@ public struct SettingsProps: Equatable, Sendable {
   public let webServerURL: String?
   public let webServerFailure: WebServerFailure?
   public let licenseSheetPresented: Bool
+  public let cameraAndMicrophoneStatus: CameraAndMicrophoneStatus?
+}
+
+public enum CameraAndMicrophoneStatus: Equatable, Sendable {
+  case waiting, allowed, denied
 }
 
 public enum CatalogDisplayValue: Equatable, Sendable {

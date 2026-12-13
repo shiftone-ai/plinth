@@ -25,6 +25,7 @@ extension WebSurfacePort {
 public protocol PresentationPort: AnyObject {
   func apply(_ request: PresentationRequest) -> Bool
   func release()
+  func reactivate()
   func prepareExternalScene(_ token: OperationToken) async -> Bool
   func cancelScenePreparation(_ token: OperationToken)
   func prepareExternalDisplayMode(_ mode: ExternalDisplayMode?, token: OperationToken) async -> Bool
@@ -36,6 +37,7 @@ public protocol PresentationPort: AnyObject {
 }
 
 extension PresentationPort {
+  public func reactivate() {}
   public func prepareExternalDisplayMode(_ mode: ExternalDisplayMode?, token: OperationToken) async
     -> Bool
   { false }
@@ -44,6 +46,12 @@ extension PresentationPort {
   public func releasePointer() {}
   public func cancelPointerCapture(_ token: OperationToken) {}
   public func confinePointer(_ point: SurfacePoint) -> Bool { false }
+}
+
+@MainActor
+public protocol MediaCaptureAccessPort: AnyObject {
+  func requestAccess() async -> MediaCaptureAccess
+  func allows(camera: Bool, microphone: Bool) -> Bool
 }
 
 @MainActor

@@ -186,7 +186,9 @@ struct NativeRuntimeTests {
     #expect(runtime.snapshot.exhibition.currentURL == server.origin + "/home")
     #expect(runtime.snapshot.root.mode == .exhibiting)
     let beforeSwitch = try #require(web.webView)
-    runtime.send(.applicationDeactivated, from: .platform)
+    for _ in 1...ForegroundRecovery.lossLimit {
+      runtime.send(.applicationDeactivated, from: .platform)
+    }
     if let release = runtime.snapshot.exhibition.releaseOperation {
       await executor.registry.waitForOperation(release)
     }
