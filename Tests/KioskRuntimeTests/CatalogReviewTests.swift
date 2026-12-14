@@ -124,6 +124,7 @@ struct CatalogReviewTests {
     profile.webAdministrationEnabled = true
     profile.allowsCameraAndMicrophone = true
     profile.returnsToFront = false
+    profile.launchesAtLogin = true
     try openAdministration(fixture, profile: profile)
     var selected = profile
     selected.items[0].content = "https://example.com/selected"
@@ -140,6 +141,7 @@ struct CatalogReviewTests {
     #expect(fixture.runtime.snapshot.administration.draft?.profile.webAdministrationEnabled == true)
     #expect(
       fixture.runtime.snapshot.administration.draft?.profile.allowsCameraAndMicrophone == true)
+    #expect(fixture.runtime.snapshot.administration.draft?.profile.launchesAtLogin == true)
     #expect(fixture.runtime.snapshot.administration.draft?.profile.returnsToFront == false)
     #expect(fixture.runtime.send(.saveDraftRequested, from: .settings).reply == .accepted)
     let save = try #require(fixture.runtime.snapshot.root.saveOperation)

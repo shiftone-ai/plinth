@@ -253,6 +253,8 @@ public enum Event: Equatable, Sendable {
   case credentialConfigured(OperationToken, succeeded: Bool)
   case biometricStatusRequested
   case biometricStatusRead(OperationToken, BiometricStatus)
+  case loginItemStatusRequested
+  case loginItemResolved(OperationToken, LoginItemStatus)
   case mediaCaptureAccessResolved(OperationToken, MediaCaptureAccess)
   case biometricChangeRequested(Bool)
   case biometricChangeCompleted(OperationToken, BiometricStatus, BiometricChangeOutcome)

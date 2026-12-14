@@ -16,6 +16,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
   public var externalDisplayRotation: ExternalDisplayRotation?
   public var webAdministrationEnabled: Bool
   public var allowsCameraAndMicrophone: Bool
+  public var launchesAtLogin: Bool
   public var returnsToFront: Bool
 
   public init(
@@ -27,6 +28,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     macOutput: MacOutputSettings? = nil, externalDisplayMode: ExternalDisplayMode? = nil,
     externalDisplayRotation: ExternalDisplayRotation? = nil,
     webAdministrationEnabled: Bool = false, allowsCameraAndMicrophone: Bool = false,
+    launchesAtLogin: Bool = false,
     returnsToFront: Bool = true
   ) {
     self.schemaVersion = schemaVersion
@@ -44,6 +46,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     self.externalDisplayRotation = externalDisplayRotation
     self.webAdministrationEnabled = webAdministrationEnabled
     self.allowsCameraAndMicrophone = allowsCameraAndMicrophone
+    self.launchesAtLogin = launchesAtLogin
     self.returnsToFront = returnsToFront
   }
 
@@ -94,7 +97,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     case schemaVersion, revision, startURL, items, navigation, interaction, idleTimeout, resetMode
     case recovery, exhibitionDestination, externalInputMode, macOutput, externalDisplayMode,
       externalDisplayRotation
-    case webAdministrationEnabled, allowsCameraAndMicrophone, returnsToFront
+    case webAdministrationEnabled, allowsCameraAndMicrophone, launchesAtLogin, returnsToFront
   }
 
   public init(from decoder: any Decoder) throws {
@@ -131,6 +134,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
         Bool.self, forKey: .webAdministrationEnabled) ?? false,
       allowsCameraAndMicrophone: try values.decodeIfPresent(
         Bool.self, forKey: .allowsCameraAndMicrophone) ?? false,
+      launchesAtLogin: try values.decodeIfPresent(Bool.self, forKey: .launchesAtLogin) ?? false,
       returnsToFront: try values.decodeIfPresent(Bool.self, forKey: .returnsToFront) ?? true)
   }
 
@@ -151,6 +155,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     try values.encodeIfPresent(externalDisplayRotation, forKey: .externalDisplayRotation)
     try values.encode(webAdministrationEnabled, forKey: .webAdministrationEnabled)
     try values.encode(allowsCameraAndMicrophone, forKey: .allowsCameraAndMicrophone)
+    try values.encode(launchesAtLogin, forKey: .launchesAtLogin)
     try values.encode(returnsToFront, forKey: .returnsToFront)
   }
 

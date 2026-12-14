@@ -152,6 +152,7 @@ public enum Presenters {
       validationMessages: settingsValidation(root, administration),
       hasUnsavedDraft: administration.hasUnsavedDraft,
       webRestartFailed: root.webRestartFailed,
+      loginItemStatus: root.loginItemStatus,
       macDisplays: root.macDisplays,
       mobileOutputAvailable: root.mobileDisplays != nil,
       supportsExternalDisplay: root.mobileDisplays?.supportsExternalDisplay == true,
@@ -227,6 +228,7 @@ public enum Presenters {
         && root.mobileDisplays?.canPrepareExhibitionWindow == true
         && root.externalSceneOperation == nil,
       externalScenePreparationFailed: root.externalScenePreparationFailed,
+      loginItemStatus: root.loginItemStatus,
       macDisplays: root.macDisplays,
       showsExhibitionWindowPreparation: root.mobileDisplays?.canPrepareExhibitionWindow == true,
       supportsExternalDisplay: root.mobileDisplays?.supportsExternalDisplay == true,

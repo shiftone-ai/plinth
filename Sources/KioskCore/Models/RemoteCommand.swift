@@ -30,6 +30,7 @@ public enum RemoteProfileEdit: Codable, Equatable, Sendable {
   case allowsScroll(Bool)
   case allowsDrag(Bool)
   case allowsCameraAndMicrophone(Bool)
+  case launchesAtLogin(Bool)
   case returnsToFront(Bool)
   case idleTimeout(Double)
   case resetMode(ResetMode)
@@ -80,6 +81,7 @@ public struct RemoteProfilePatch: Codable, Equatable, Sendable {
       case .allowsScroll(let value): result.interaction.allowsScroll = value
       case .allowsDrag(let value): result.interaction.allowsDrag = value
       case .allowsCameraAndMicrophone(let value): result.allowsCameraAndMicrophone = value
+      case .launchesAtLogin(let value): result.launchesAtLogin = value
       case .returnsToFront(let value): result.returnsToFront = value
       case .idleTimeout(let value): result.idleTimeout = value
       case .resetMode(let value): result.resetMode = value
@@ -117,6 +119,7 @@ public struct RemoteEditingState: Equatable, Sendable {
       || draft.profile.navigation.allowsHTTP != baseProfile.navigation.allowsHTTP
       || draft.profile.interaction != baseProfile.interaction
       || draft.profile.allowsCameraAndMicrophone != baseProfile.allowsCameraAndMicrophone
+      || draft.profile.launchesAtLogin != baseProfile.launchesAtLogin
       || draft.profile.returnsToFront != baseProfile.returnsToFront
       || draft.idleTimeoutText != String(baseProfile.idleTimeout)
       || draft.profile.resetMode != baseProfile.resetMode
@@ -154,6 +157,9 @@ public struct RemoteEditingState: Equatable, Sendable {
     }
     if validated.allowsCameraAndMicrophone != baseProfile.allowsCameraAndMicrophone {
       edits.append(.allowsCameraAndMicrophone(validated.allowsCameraAndMicrophone))
+    }
+    if validated.launchesAtLogin != baseProfile.launchesAtLogin {
+      edits.append(.launchesAtLogin(validated.launchesAtLogin))
     }
     if validated.returnsToFront != baseProfile.returnsToFront {
       edits.append(.returnsToFront(validated.returnsToFront))

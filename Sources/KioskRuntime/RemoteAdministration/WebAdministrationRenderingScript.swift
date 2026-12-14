@@ -74,6 +74,7 @@ let webAdministrationRenderingScript = #"""
       setText('autoplay', yesNo(profile.interaction.allowsAudioAutoplay));
       setText('scroll', yesNo(profile.interaction.allowsScroll));
       setText('drag', yesNo(profile.interaction.allowsDrag));
+      setText('launch-at-login', yesNo(profile.launchesAtLogin ?? false));
       setText('return-to-front', yesNo(profile.returnsToFront ?? true));
       setText('camera', yesNo(profile.allowsCameraAndMicrophone ?? false));
       setText('idle', profile.idleTimeout);
@@ -99,6 +100,7 @@ let webAdministrationRenderingScript = #"""
     document.querySelector('#saved-rotation').hidden =
       !mobileOutput || profile?.exhibitionDestination !== 'externalDisplay';
     document.querySelector('#saved-mac-output').hidden = !macOutput;
+    document.querySelector('#saved-launch-at-login').hidden = !macOutput;
     document.querySelector('#saved-return-to-front').hidden = !macOutput;
     document.querySelector('#saved-camera').hidden = !macOutput;
     document.querySelector('#saved-mac-display').hidden =
@@ -123,6 +125,9 @@ let webAdministrationRenderingScript = #"""
       setChecked('#edit-scroll', 'allowsScroll', draft.profile.interaction.allowsScroll);
       setChecked('#edit-drag', 'allowsDrag', draft.profile.interaction.allowsDrag);
       document.querySelector('#mac-device-editor').hidden = !Array.isArray(state.macDisplays);
+      const loginStatus = document.querySelector('#login-item-status');
+      loginStatus.textContent = loginStatus.dataset[state.loginItemStatus] ?? '';
+      setChecked('#edit-launch-at-login', 'launchesAtLogin', draft.profile.launchesAtLogin ?? false);
       setChecked('#edit-return-to-front', 'returnsToFront', draft.profile.returnsToFront ?? true);
       const camera = draft.profile.allowsCameraAndMicrophone ?? false;
       setChecked('#edit-camera', 'allowsCameraAndMicrophone', camera);

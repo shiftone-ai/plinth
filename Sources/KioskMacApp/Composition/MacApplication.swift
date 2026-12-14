@@ -100,6 +100,9 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       requestTermination: { NSApplication.shared.terminate(nil) })
     lifecycle = LifecycleAdapter(displays: displays) { [weak runtime, sharedURLInbox] event in
       runtime?.send(event, from: .platform)
+      if event == .applicationActivated {
+        runtime?.send(.loginItemStatusRequested, from: .platform)
+      }
       if event == .applicationActivated, sharedURLInbox != nil {
         runtime?.send(.sharedURLReadRequested, from: .platform)
       }
@@ -112,6 +115,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     runtime.send(.macDisplaysChanged(displays.availableDisplays), from: .platform)
     initializeCatalog(runtime)
     runtime.send(.remoteLoadRequested, from: .root)
+    runtime.send(.loginItemStatusRequested, from: .platform)
     runtime.send(.bootstrapRequested, from: .root)
     if sharedURLInbox != nil { runtime.send(.sharedURLReadRequested, from: .root) }
   }
@@ -160,6 +164,7 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
         },
         presentation: biometricDisplay)
     #endif
+    let loginItem = LoginItemAdapter()
     return NativeEffectPort(
       web: web, presentation: presentation,
       repository: ProfileRepository(fileURL: location),
@@ -186,7 +191,11 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       ) { [weak remoteBridge] event in remoteBridge?.send(event) },
       catalogEvents: cloudBridge.source, remoteEvents: remoteBridge.source,
       webServer: webServer, media: media, sharedURLInbox: sharedURLInbox,
-      mediaCaptureAccess: mediaCaptureAccess)
+      mediaCaptureAccess: mediaCaptureAccess,
+      loginItem: { [preview] action in
+        if preview, case .setEnabled = action { return .unavailable }
+        return loginItem.perform(action)
+      })
   }
 
   private func makeWindow() -> ExhibitionWindow {

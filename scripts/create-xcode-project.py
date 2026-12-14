@@ -346,6 +346,14 @@ if options.mac_test_bundle_id:
 if options.mac_test_sandbox:
     app_settings["ENABLE_APP_SANDBOX"] = "YES"
     app_settings["CODE_SIGN_ENTITLEMENTS"] = "Resources/MacSandboxUITests.entitlements"
+launch_agent = obj(
+    "LaunchAgent",
+    "PBXFileReference",
+    lastKnownFileType="text.plist.xml",
+    path="Resources/ai.shiftone.plinth.launch.plist",
+    sourceTree="SOURCE_ROOT",
+)
+objects[group]["children"].append(launch_agent)
 app_target = obj(
     "AppTarget",
     "PBXNativeTarget",
@@ -362,6 +370,16 @@ app_target = obj(
             "AppSources",
             "PBXSourcesBuildPhase",
             [main_build, mac_shortcut_build, mac_url_shortcut_build],
+        ),
+        obj(
+            "EmbedLaunchAgent",
+            "PBXCopyFilesBuildPhase",
+            buildActionMask="2147483647",
+            dstPath="Contents/Library/LaunchAgents",
+            dstSubfolderSpec="1",
+            files=[obj("LaunchAgentBuild", "PBXBuildFile", fileRef=launch_agent)],
+            name="Embed LaunchAgent",
+            runOnlyForDeploymentPostprocessing="0",
         ),
         phase("AppFrameworks", "PBXFrameworksBuildPhase", [library_build]),
         phase(

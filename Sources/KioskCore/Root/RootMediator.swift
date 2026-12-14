@@ -89,6 +89,8 @@ public enum RootMediator {
       .biometricChangeCompleted, .biometricChangeCancelled,
       .biometricUnlockRequested, .biometricUnlockCancelled, .biometricUnlockCompleted:
       return reduceBiometric(state, envelope)
+    case .loginItemStatusRequested, .loginItemResolved:
+      return reduceLoginItem(state, envelope)
     case .mediaCaptureAccessResolved:
       return mediaCaptureAccessResolved(state, envelope)
     case .applicationDeactivated, .mobileLastSceneDisconnected, .systemWillSleep,

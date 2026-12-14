@@ -301,6 +301,7 @@ private struct WebDraftEditInput: Decodable {
     case "allowsDrag": edit = .allowsDrag(try values.decode(Bool.self, forKey: .value))
     case "allowsCameraAndMicrophone":
       edit = .allowsCameraAndMicrophone(try values.decode(Bool.self, forKey: .value))
+    case "launchesAtLogin": edit = .launchesAtLogin(try values.decode(Bool.self, forKey: .value))
     case "returnsToFront": edit = .returnsToFront(try values.decode(Bool.self, forKey: .value))
     case "idleTimeoutText":
       edit = .idleTimeoutText(

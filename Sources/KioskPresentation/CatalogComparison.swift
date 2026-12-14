@@ -114,6 +114,10 @@ enum CatalogComparison {
       &values, "Return to the exhibition when another app comes to the front",
       current.returnsToFront, selected.returnsToFront
     ) { .localized($0 ? "On" : "Off") }
+    append(
+      &values, "Start at login and restart after a crash",
+      current.launchesAtLogin, selected.launchesAtLogin
+    ) { .localized($0 ? "On" : "Off") }
     return values
   }
 

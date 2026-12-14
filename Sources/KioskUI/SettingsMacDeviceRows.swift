@@ -10,6 +10,24 @@ struct SettingsMacDeviceRows: View {
 
   var body: some View {
     Toggle(
+      L10n.string("Start at login and restart after a crash", locale: locale),
+      isOn: Binding(
+        get: { props.draft.profile.launchesAtLogin }, set: { send(.edit(.launchesAtLogin($0))) })
+    )
+    .accessibilityIdentifier("launch-at-login")
+    if let status = props.loginItemStatus {
+      Group {
+        switch status {
+        case .enabled: Text(L10n.string("Login item enabled", locale: locale))
+        case .requiresApproval:
+          Text(L10n.string("Awaiting approval in System Settings", locale: locale))
+        case .notRegistered: Text(L10n.string("Login item not registered", locale: locale))
+        case .unavailable: Text(L10n.string("Could not access login items", locale: locale))
+        }
+      }
+      .font(.caption).foregroundStyle(.secondary)
+    }
+    Toggle(
       L10n.string("Return to the exhibition when another app comes to the front", locale: locale),
       isOn: Binding(
         get: { props.draft.profile.returnsToFront }, set: { send(.edit(.returnsToFront($0))) })
