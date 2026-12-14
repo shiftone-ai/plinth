@@ -176,6 +176,9 @@ public final class NativeEffectPort: EffectPort {
     case .releaseExternalPointer:
       presentation.releasePointer()
       return nil
+    case .setIdleSleepDisabled(let disabled):
+      setIdleSleepDisabled(disabled)
+      return nil
     case .confineNativePointer(let point):
       return presentation.confinePointer(point) ? nil : .nativePointerConstraintFailed
     case .scheduleIdle(let deadline), .scheduleRetry(let deadline), .scheduleItem(let deadline),
@@ -488,6 +491,9 @@ public final class NativeEffectPort: EffectPort {
   }
 
   public func releasePointer() { presentation.releasePointer() }
+  public func setIdleSleepDisabled(_ disabled: Bool) {
+    presentation.setIdleSleepDisabled(disabled)
+  }
   public func confinePointer(_ point: SurfacePoint) -> Bool { presentation.confinePointer(point) }
   public func stopWebServer() { webServer?.stop() }
 

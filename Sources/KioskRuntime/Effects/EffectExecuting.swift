@@ -14,6 +14,7 @@ public protocol EffectPort: AnyObject {
   func cancel(_ token: OperationToken)
   func stop()
   func releasePointer()
+  func setIdleSleepDisabled(_ disabled: Bool)
   func confinePointer(_ point: SurfacePoint) -> Bool
   func stopWebServer()
 }
@@ -33,6 +34,7 @@ extension EffectPort {
 
   public func cancel(_ token: OperationToken) {}
   public func releasePointer() {}
+  public func setIdleSleepDisabled(_ disabled: Bool) {}
   public func confinePointer(_ point: SurfacePoint) -> Bool { false }
   public func stopWebServer() {}
 }

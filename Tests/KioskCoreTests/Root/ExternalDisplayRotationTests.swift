@@ -60,10 +60,10 @@ struct ExternalDisplayRotationTests {
     let started = try #require(
       handled(RootMediator.reduce(root, envelope(.startExhibitionRequested, source: .settings))))
     #expect(started.reply == .accepted)
-    #expect(
-      started.effects.map(\.kind) == [
-        .applyPresentation(.init(displayID: mac ? "portrait-display" : nil))
-      ])
+    let presentation = Effect.Kind.applyPresentation(
+      .init(displayID: mac ? "portrait-display" : nil))
+    let expected = mac ? [presentation, .setIdleSleepDisabled(true)] : [presentation]
+    #expect(started.effects.map(\.kind) == expected)
   }
 
   @Test func profilesWithoutRotationKeepTheOriginalOrientation() throws {

@@ -15,6 +15,7 @@ public final class PresentationAdapter: PresentationPort {
   private var previousMovable: Bool?
   private var appliedPresentation: (request: PresentationRequest, frame: NSRect)?
   private var shields: [DisplayShieldWindow] = []
+  private var idleSleepActivity: NSObjectProtocol?
   private let pointer = MacPointerAdapter()
   public var pointerEvents: ((Event) -> Void)? {
     didSet { pointer.send = pointerEvents }
@@ -83,7 +84,20 @@ public final class PresentationAdapter: PresentationPort {
   public func cancelScenePreparation(_ token: OperationToken) {}
   public func confinePointer(_ point: SurfacePoint) -> Bool { pointer.confine(point) }
 
+  public func setIdleSleepDisabled(_ disabled: Bool) {
+    if disabled {
+      guard idleSleepActivity == nil else { return }
+      idleSleepActivity = ProcessInfo.processInfo.beginActivity(
+        options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled],
+        reason: "Plinth exhibition")
+    } else if let idleSleepActivity {
+      ProcessInfo.processInfo.endActivity(idleSleepActivity)
+      self.idleSleepActivity = nil
+    }
+  }
+
   public func release() {
+    setIdleSleepDisabled(false)
     pointer.stop()
     for shield in shields {
       shield.orderOut(nil)
