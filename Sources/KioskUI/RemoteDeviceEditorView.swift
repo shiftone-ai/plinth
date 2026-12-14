@@ -164,16 +164,9 @@ struct RemoteDeviceEditorView: View {
               set: { send(.remoteEditDraft(.allowsHTTP($0))) }))
         }
         Section(L10n.string("Interaction and return", locale: locale)) {
-          Toggle(
-            L10n.string("Allow scrolling", locale: locale),
-            isOn: Binding(
-              get: { editing.draft.profile.interaction.allowsScroll },
-              set: { send(.remoteEditDraft(.allowsScroll($0))) }))
-          Toggle(
-            L10n.string("Allow dragging", locale: locale),
-            isOn: Binding(
-              get: { editing.draft.profile.interaction.allowsDrag },
-              set: { send(.remoteEditDraft(.allowsDrag($0))) }))
+          InteractionRows(interaction: editing.draft.profile.interaction) {
+            send(.remoteEditDraft($0))
+          }
           if props.selectedSnapshot?.macDisplays != nil {
             RemoteMacDeviceSettingsRows(
               profile: editing.draft.profile, send: { send(.remoteEditDraft($0)) })

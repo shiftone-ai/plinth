@@ -29,7 +29,6 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
   public init(mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil) {
     self.mediaCaptureAccess = mediaCaptureAccess
   }
-
   public func create(
     _ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy = .init()
   ) {
@@ -39,7 +38,8 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore ?? .nonPersistent()
     configuration.preferences.isElementFullscreenEnabled = false
-    configuration.mediaTypesRequiringUserActionForPlayback = .audio
+    configuration.mediaTypesRequiringUserActionForPlayback =
+      interaction.allowsAudioAutoplay ? [] : .audio
     #if os(iOS)
       configuration.allowsInlineMediaPlayback = true
     #endif

@@ -1,7 +1,19 @@
 public struct InteractionPolicy: Equatable, Codable, Sendable {
   public var allowsScroll: Bool
   public var allowsDrag: Bool
-  public init(allowsScroll: Bool = false, allowsDrag: Bool = false) {
+  public var allowsAudioAutoplay: Bool
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    allowsScroll = try values.decode(Bool.self, forKey: .allowsScroll)
+    allowsDrag = try values.decode(Bool.self, forKey: .allowsDrag)
+    allowsAudioAutoplay =
+      try values.decodeIfPresent(Bool.self, forKey: .allowsAudioAutoplay) ?? false
+  }
+
+  public init(
+    allowsScroll: Bool = false, allowsDrag: Bool = false, allowsAudioAutoplay: Bool = false
+  ) {
+    self.allowsAudioAutoplay = allowsAudioAutoplay
     self.allowsScroll = allowsScroll
     self.allowsDrag = allowsDrag
   }

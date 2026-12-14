@@ -71,6 +71,7 @@ let webAdministrationRenderingScript = #"""
       setText('domains', [...(state.savedAutomaticOrigins || []).map(automaticOriginText),
         ...(profile.navigation.rules || []).map(ruleAddress)].join(', '));
       setText('http', yesNo(profile.navigation.allowsHTTP));
+      setText('autoplay', yesNo(profile.interaction.allowsAudioAutoplay));
       setText('scroll', yesNo(profile.interaction.allowsScroll));
       setText('drag', yesNo(profile.interaction.allowsDrag));
       setText('return-to-front', yesNo(profile.returnsToFront ?? true));
@@ -118,6 +119,7 @@ let webAdministrationRenderingScript = #"""
       renderAutomaticOrigins(state.automaticOrigins || []);
       setValue('#edit-navigation', 'navigationMode', draft.profile.navigation.mode);
       setChecked('#edit-http', 'allowsHTTP', draft.profile.navigation.allowsHTTP);
+      setChecked('#edit-autoplay', 'allowsAudioAutoplay', draft.profile.interaction.allowsAudioAutoplay);
       setChecked('#edit-scroll', 'allowsScroll', draft.profile.interaction.allowsScroll);
       setChecked('#edit-drag', 'allowsDrag', draft.profile.interaction.allowsDrag);
       document.querySelector('#mac-device-editor').hidden = !Array.isArray(state.macDisplays);

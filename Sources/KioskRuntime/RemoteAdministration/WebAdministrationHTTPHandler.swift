@@ -295,6 +295,8 @@ private struct WebDraftEditInput: Decodable {
       edit = .navigationMode(
         try values.decode(NavigationPolicy.Mode.self, forKey: .value))
     case "allowsHTTP": edit = .allowsHTTP(try values.decode(Bool.self, forKey: .value))
+    case "allowsAudioAutoplay":
+      edit = .allowsAudioAutoplay(try values.decode(Bool.self, forKey: .value))
     case "allowsScroll": edit = .allowsScroll(try values.decode(Bool.self, forKey: .value))
     case "allowsDrag": edit = .allowsDrag(try values.decode(Bool.self, forKey: .value))
     case "allowsCameraAndMicrophone":

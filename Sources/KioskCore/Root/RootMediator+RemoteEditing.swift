@@ -45,7 +45,8 @@ extension RootMediator {
       case .itemContent, .itemKind, .itemAdvance, .itemDurationText,
         .addItem, .removeItem, .moveItem:
         break
-      case .navigationMode, .allowsHTTP, .allowsScroll, .allowsDrag, .resetMode:
+      case .navigationMode, .allowsHTTP, .allowsAudioAutoplay, .allowsScroll, .allowsDrag,
+        .resetMode:
         break
       case .idleTimeoutText(let value):
         guard value.utf8.count <= 64 else { return .reject(state, .invalidState) }

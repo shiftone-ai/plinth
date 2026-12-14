@@ -16,6 +16,12 @@ enum CatalogComparison {
       .localized($0 ? "On" : "Off")
     }
     append(
+      &values, "Autoplay media with sound", current?.interaction.allowsAudioAutoplay,
+      selected.interaction.allowsAudioAutoplay
+    ) {
+      .localized($0 ? "On" : "Off")
+    }
+    append(
       &values, "Allow scrolling", current?.interaction.allowsScroll,
       selected.interaction.allowsScroll
     ) {

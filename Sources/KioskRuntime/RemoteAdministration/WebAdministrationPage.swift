@@ -86,6 +86,7 @@ enum WebAdministrationPage {
               <div><dt>\(label("Navigation"))</dt><dd id="navigation"></dd></div>
               <div><dt>\(label("Domain"))</dt><dd id="domains"></dd></div>
               <div><dt>\(label("Allow HTTP"))</dt><dd id="http"></dd></div>
+              <div><dt>\(label("Autoplay media with sound"))</dt><dd id="autoplay"></dd></div>
               <div><dt>\(label("Allow scrolling"))</dt><dd id="scroll"></dd></div>
               <div><dt>\(label("Allow dragging"))</dt><dd id="drag"></dd></div>
               <div id="saved-return-to-front"><dt>\(label("Return to the exhibition when another app comes to the front"))</dt><dd id="return-to-front"></dd></div>
@@ -133,6 +134,7 @@ enum WebAdministrationPage {
                 <button id="add-rule" type="button" class="secondary">\(label("Add domain"))</button>
                 <label class="check"><input id="edit-http" data-field="allowsHTTP" type="checkbox">
                   \(label("Allow HTTP"))</label>
+                <label class="check"><input id="edit-autoplay" data-field="allowsAudioAutoplay" type="checkbox">\(label("Autoplay media with sound"))</label>
                 <label class="check"><input id="edit-scroll" data-field="allowsScroll" type="checkbox">
                   \(label("Allow scrolling"))</label>
                 <label class="check"><input id="edit-drag" data-field="allowsDrag" type="checkbox">

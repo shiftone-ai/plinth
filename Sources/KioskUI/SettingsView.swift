@@ -98,16 +98,7 @@ public struct SettingsView: View {
           .font(.caption).foregroundStyle(.secondary)
         }
         Section(L10n.string("Interaction and return", locale: locale)) {
-          Toggle(
-            L10n.string("Allow scrolling", locale: locale),
-            isOn: value(\.profile.interaction.allowsScroll, edit: ProfileDraftEdit.allowsScroll)
-          )
-          .accessibilityIdentifier("allow-scroll")
-          Toggle(
-            L10n.string("Allow dragging", locale: locale),
-            isOn: value(\.profile.interaction.allowsDrag, edit: ProfileDraftEdit.allowsDrag)
-          )
-          .accessibilityIdentifier("allow-drag")
+          InteractionRows(interaction: props.draft.profile.interaction) { send(.edit($0)) }
           if props.macDisplays != nil {
             SettingsMacDeviceRows(props: props, send: send)
           }
