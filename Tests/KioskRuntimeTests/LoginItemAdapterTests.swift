@@ -21,10 +21,16 @@ struct LoginItemAdapterTests {
     let service = TestLoginService()
     service.status = .notFound
     let adapter = LoginItemAdapter(service: service)
-    #expect(adapter.perform(.readStatus) == .unavailable)
+    #expect(adapter.perform(.readStatus) == .notRegistered)
     #expect(service.registrations == 0)
     #expect(adapter.perform(.setEnabled(true)) == .requiresApproval)
     #expect(service.registrations == 1)
+  }
+
+  @Test func missingBundledAgentCannotBeEnabled() {
+    let adapter = LoginItemAdapter(service: nil)
+    #expect(adapter.perform(.readStatus) == .unavailable)
+    #expect(adapter.perform(.setEnabled(true)) == .unavailable)
   }
 
   @Test func disabledLoginItemIsNotRegisteredAgain() {
