@@ -3,10 +3,18 @@ public enum RootMediator {
     _ state: RootState, _ envelope: EventEnvelope,
     context: ReadonlyContext = .init()
   ) -> Mediation<RootState> {
-    withWatchPhoneLifecycle(
+    let result = withWatchPhoneLifecycle(
       withSharedURLLifecycle(
         reduceEvent(state, envelope, context: context), before: state, envelope),
       before: state, envelope)
+    guard case .handled(var transition) = result,
+      state.preventsIdleSleep != transition.state.preventsIdleSleep
+    else { return result }
+    let effect = Effect(
+      envelope.token(owner: .root, epoch: transition.state.epoch),
+      .setIdleSleepDisabled(transition.state.preventsIdleSleep))
+    if !transition.effects.contains(effect) { transition.effects.append(effect) }
+    return .handled(transition)
   }
 
   private static func reduceEvent(
