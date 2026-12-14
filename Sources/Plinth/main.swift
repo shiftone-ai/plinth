@@ -38,6 +38,14 @@ let testDirectory = environment["PLINTH_TEST_PROFILE_DIRECTORY"]
 let usesFixture =
   (preview || dedicatedOSTest) && testService?.hasPrefix("ai.shiftone.plinth.tests.") == true
   && testDirectory?.hasPrefix("/") == true
+let instance: ApplicationInstance?
+if preview || usesFixture {
+  instance = nil
+} else {
+  let lockFile = URL.applicationSupportDirectory.appending(path: "Plinth/application.lock")
+  instance = try ApplicationInstance(lockFile: lockFile)
+  guard instance != nil else { exit(EXIT_SUCCESS) }
+}
 let storeBundle = Bundle.main.bundleIdentifier == "ai.shiftone.plinth.mobile"
 #if DEBUG
   let fixtureInset =
@@ -58,4 +66,4 @@ let delegate = MacApplication(
     ? testService : (storeBundle && !usesFixture ? "ai.shiftone.plinth" : nil))
 application.delegate = delegate
 application.setActivationPolicy(.regular)
-application.run()
+withExtendedLifetime(instance) { application.run() }

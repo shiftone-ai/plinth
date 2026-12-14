@@ -34,7 +34,7 @@ public final class EffectExecutor: EffectExecuting {
     case .readSharedURL, .stageSharedURL, .removeSharedURL:
       source = .sharedURLInbox
     case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
-      .captureExternalPointer, .openInformationPage, .requestMediaCaptureAccess:
+      .captureExternalPointer, .openInformationPage, .loginItem, .requestMediaCaptureAccess:
       source = .platform
     case .setIdleSleepDisabled(let disabled):
       port.setIdleSleepDisabled(disabled)

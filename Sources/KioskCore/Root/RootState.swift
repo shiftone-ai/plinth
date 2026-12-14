@@ -19,6 +19,8 @@ public struct RootState: Equatable, Sendable {
   public var biometricStatus: BiometricStatus?
   public var biometricStatusOperation: OperationToken?
   public var biometricOperation: OperationToken?
+  public var loginItemStatus: LoginItemStatus?
+  public var loginItemOperation: OperationToken?
   public var mediaCaptureAccess: MediaCaptureAccess?
   public var mediaCaptureAccessOperation: OperationToken?
   public var biometricChangeFailed = false

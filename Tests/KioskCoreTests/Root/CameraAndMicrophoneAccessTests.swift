@@ -49,7 +49,27 @@ struct CameraAndMicrophoneAccessTests {
     #expect(back.effects.contains { $0.kind == .requestMediaCaptureAccess })
   }
 
-  @Test(arguments: [ProfileDraftEdit.allowsCameraAndMicrophone(true), .returnsToFront(false)])
+  @Test func loginItemChangesOnlyWhenTheSavedMacPreferenceChanges() throws {
+    var profile = try fixtureProfile()
+    profile.launchesAtLogin = true
+    let enabled = try save(profile, in: administration(mac: true))
+    let request = try #require(enabled.effects.first { $0.kind == .loginItem(.setEnabled(true)) })
+    let resolved = try step(
+      enabled.state, .loginItemResolved(request.token, .requiresApproval), source: .platform, id: 3)
+    #expect(resolved.state.loginItemStatus == .requiresApproval)
+    let unchanged = try save(profile, in: resolved.state)
+    #expect(unchanged.effects.isEmpty)
+    profile.launchesAtLogin = false
+    let disabled = try save(profile, in: unchanged.state)
+    #expect(disabled.effects.contains { $0.kind == .loginItem(.setEnabled(false)) })
+    let mobile = try save(try #require(enabled.state.savedProfile), in: administration(mac: false))
+    #expect(mobile.effects.isEmpty)
+  }
+
+  @Test(arguments: [
+    ProfileDraftEdit.allowsCameraAndMicrophone(true), .returnsToFront(false),
+    .launchesAtLogin(true),
+  ])
   func webAndOtherDeviceEditingOfferMacDeviceSettingsOnlyForMacs(edit: ProfileDraftEdit) throws {
     var administration = AdministrationState()
     administration.draft = ProfileDraft(profile: try fixtureProfile())

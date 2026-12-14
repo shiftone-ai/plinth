@@ -92,6 +92,18 @@ struct ExhibitionProfileTests {
     #expect(remote.patch.apply(to: saved)?.allowsCameraAndMicrophone == true)
   }
 
+  @Test func audioAutoplayRequiresOptInAndSurvivesRemoteEditing() throws {
+    var saved = profile()
+    saved.interaction = try JSONDecoder().decode(
+      InteractionPolicy.self, from: Data(#"{"allowsScroll":false,"allowsDrag":true}"#.utf8))
+    #expect(!saved.interaction.allowsAudioAutoplay)
+    var remote = RemoteEditingState(targetID: UUID(), baseProfile: saved)
+    #expect(remote.draft.apply(.allowsAudioAutoplay(true)) == true)
+    let updated = try #require(remote.patch.apply(to: saved))
+    let reloaded = try JSONDecoder().decode(KioskProfile.self, from: JSONEncoder().encode(updated))
+    #expect(reloaded.interaction.allowsAudioAutoplay)
+  }
+
   @Test func returningToTheFrontStaysOnUntilAnAdministratorTurnsItOff() throws {
     var json = try #require(
       JSONSerialization.jsonObject(with: JSONEncoder().encode(profile())) as? [String: Any])

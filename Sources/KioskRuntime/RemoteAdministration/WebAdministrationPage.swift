@@ -86,8 +86,10 @@ enum WebAdministrationPage {
               <div><dt>\(label("Navigation"))</dt><dd id="navigation"></dd></div>
               <div><dt>\(label("Domain"))</dt><dd id="domains"></dd></div>
               <div><dt>\(label("Allow HTTP"))</dt><dd id="http"></dd></div>
+              <div><dt>\(label("Autoplay media with sound"))</dt><dd id="autoplay"></dd></div>
               <div><dt>\(label("Allow scrolling"))</dt><dd id="scroll"></dd></div>
               <div><dt>\(label("Allow dragging"))</dt><dd id="drag"></dd></div>
+              <div id="saved-launch-at-login"><dt>\(label("Start at login and restart after a crash"))</dt><dd id="launch-at-login"></dd></div>
               <div id="saved-return-to-front"><dt>\(label("Return to the exhibition when another app comes to the front"))</dt><dd id="return-to-front"></dd></div>
               <div id="saved-camera"><dt>\(label("Allow camera and microphone"))</dt><dd id="camera"></dd></div>
               <div><dt>\(label("Seconds until idle return"))</dt><dd id="idle"></dd></div>
@@ -133,17 +135,12 @@ enum WebAdministrationPage {
                 <button id="add-rule" type="button" class="secondary">\(label("Add domain"))</button>
                 <label class="check"><input id="edit-http" data-field="allowsHTTP" type="checkbox">
                   \(label("Allow HTTP"))</label>
+                <label class="check"><input id="edit-autoplay" data-field="allowsAudioAutoplay" type="checkbox">\(label("Autoplay media with sound"))</label>
                 <label class="check"><input id="edit-scroll" data-field="allowsScroll" type="checkbox">
                   \(label("Allow scrolling"))</label>
                 <label class="check"><input id="edit-drag" data-field="allowsDrag" type="checkbox">
                   \(label("Allow dragging"))</label>
-                <div id="mac-device-editor" hidden>
-                  <label class="check"><input id="edit-return-to-front" data-field="returnsToFront" type="checkbox">
-                    \(label("Return to the exhibition when another app comes to the front"))</label>
-                  <label class="check"><input id="edit-camera" data-field="allowsCameraAndMicrophone" type="checkbox">
-                    \(label("Allow camera and microphone"))</label>
-                  <p id="camera-note" hidden>\(label("Works after macOS on the exhibition Mac allows access"))</p>
-                </div>
+                \(macDeviceEditor(label: label))
                 <label for="edit-idle">\(label("Seconds until idle return"))</label>
                 <input id="edit-idle" data-field="idleTimeoutText" inputmode="decimal">
                 <label for="edit-reset">\(label("Site data on return"))</label>
@@ -316,4 +313,25 @@ enum WebAdministrationPage {
     #exhibition-actions { margin-top: 32px; }
     @media (max-width: 540px) { dl div { grid-template-columns: 1fr; gap: 4px; } }
     """
+}
+
+extension WebAdministrationPage {
+  private static func macDeviceEditor(label: (String) -> String) -> String {
+    """
+                <div id="mac-device-editor" hidden>
+                  <label class="check"><input id="edit-launch-at-login" data-field="launchesAtLogin" type="checkbox">
+                    \(label("Start at login and restart after a crash"))</label>
+                  <p id="login-item-status"
+                    data-enabled="\(label("Login item enabled"))"
+                    data-requires-approval="\(label("Awaiting approval in System Settings"))"
+                    data-not-registered="\(label("Login item not registered"))"
+                    data-unavailable="\(label("Could not access login items"))"></p>
+                  <label class="check"><input id="edit-return-to-front" data-field="returnsToFront" type="checkbox">
+                    \(label("Return to the exhibition when another app comes to the front"))</label>
+                  <label class="check"><input id="edit-camera" data-field="allowsCameraAndMicrophone" type="checkbox">
+                    \(label("Allow camera and microphone"))</label>
+                  <p id="camera-note" hidden>\(label("Works after macOS on the exhibition Mac allows access"))</p>
+                </div>
+    """
+  }
 }

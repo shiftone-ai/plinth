@@ -31,6 +31,7 @@ public final class NativeEffectPort: EffectPort {
   private let displays: any DisplayReadingPort
   private let webServer: (any WebAdministrationServerPort)?
   private let displayModePreparationTimeout: Duration
+  private let loginItem: @MainActor (LoginItemAction) -> LoginItemStatus
   private let mediaCaptureAccess: (any MediaCaptureAccessPort)?
   public init(
     web: any WebSurfacePort, presentation: any PresentationPort, repository: ProfileRepository,
@@ -42,7 +43,8 @@ public final class NativeEffectPort: EffectPort {
     webServer: (any WebAdministrationServerPort)? = nil,
     displayModePreparationTimeout: Duration = .seconds(10), media: NativeMediaAdapter? = nil,
     sharedURLInbox: SharedURLInbox? = nil, watchPhone: (any WatchPhonePort)? = nil,
-    mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil
+    mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil,
+    loginItem: @escaping @MainActor (LoginItemAction) -> LoginItemStatus = { _ in .unavailable }
   ) {
     self.web = web
     self.watchPhone = watchPhone
@@ -61,6 +63,7 @@ public final class NativeEffectPort: EffectPort {
     self.displays = displays
     self.webServer = webServer
     self.displayModePreparationTimeout = displayModePreparationTimeout
+    self.loginItem = loginItem
     self.mediaCaptureAccess = mediaCaptureAccess
   }
 
@@ -216,6 +219,8 @@ public final class NativeEffectPort: EffectPort {
       } catch { return .credentialConfigured(effect.token, succeeded: false) }
     case .readBiometricStatus:
       return .biometricStatusRead(effect.token, biometrics.status())
+    case .loginItem(let action):
+      return .loginItemResolved(effect.token, loginItem(action))
     case .requestMediaCaptureAccess:
       return .mediaCaptureAccessResolved(
         effect.token, await mediaCaptureAccess?.requestAccess() ?? .denied)

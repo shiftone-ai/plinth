@@ -34,6 +34,7 @@ public struct Effect: Equatable, Sendable {
     case verifyPasscode(String)
     case configurePasscode(String)
     case readBiometricStatus
+    case loginItem(LoginItemAction)
     case requestMediaCaptureAccess
     case changeBiometricUnlock(Bool)
     case performBiometricUnlock

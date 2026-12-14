@@ -286,7 +286,7 @@ struct CatalogPersistenceTests {
     mac.navigation = .init(
       mode: .denylist, rules: [.init(id: 2, origin: blocked, includeSubdomains: true)],
       allowsHTTP: true)
-    mac.interaction = .init(allowsScroll: true, allowsDrag: true)
+    mac.interaction = .init(allowsScroll: true, allowsDrag: true, allowsAudioAutoplay: true)
     mac.resetMode = .retainWebsiteData
     mac.recovery = .init(maximumAttempts: 5, delay: 3)
     mac.macOutput = .init(mode: .projectionWindow, displayID: "second-display")

@@ -89,6 +89,7 @@ public struct SettingsProps: Equatable, Sendable {
   public let saving: Bool
   public let canPrepareExternalScene: Bool
   public let externalScenePreparationFailed: Bool
+  public let loginItemStatus: LoginItemStatus?
   public let macDisplays: [DisplayDescriptor]?
   public let showsExhibitionWindowPreparation: Bool
   public let supportsExternalDisplay: Bool
@@ -213,6 +214,7 @@ public struct WebAdministrationProps: Encodable, Equatable, Sendable {
   public let validationMessages: [SettingsValidationMessage]
   public let hasUnsavedDraft: Bool
   public let webRestartFailed: Bool
+  public let loginItemStatus: LoginItemStatus?
   public let macDisplays: [DisplayDescriptor]?
   public let mobileOutputAvailable: Bool
   public let supportsExternalDisplay: Bool

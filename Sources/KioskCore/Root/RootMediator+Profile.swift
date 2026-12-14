@@ -50,7 +50,9 @@ extension RootMediator {
       if !profile.webAdministrationEnabled { next.webSession = nil }
       next.saveOperation = nil
       next.pendingProfile = nil
-      let access = requestMediaCaptureAccess(&next, for: profile, token: token)
+      let access =
+        requestMediaCaptureAccess(&next, for: profile, token: token)
+        + updateLoginItem(&next, previous: state.savedProfile, profile: profile, token: token)
       if state.remote.remoteSaveOperation == completed {
         next.remote.remoteSaveOperation = nil
         guard let request = state.remote.incomingCommand else {

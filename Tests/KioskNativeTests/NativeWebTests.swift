@@ -207,8 +207,9 @@ struct NativeWebTests {
     #expect(original.configuration.mediaTypesRequiringUserActionForPlayback == .audio)
     adapter.create(
       .init(owner: .exhibition, ownerEpoch: 1, operationID: 2, webGeneration: 2),
-      mode: .retainWebsiteData)
+      mode: .retainWebsiteData, interaction: .init(allowsAudioAutoplay: true))
     let retained = try #require(adapter.webView)
+    #expect(retained.configuration.mediaTypesRequiringUserActionForPlayback.isEmpty)
     #expect(retained !== original)
     #expect(retained.configuration.websiteDataStore === originalData)
     #expect(original.superview == nil)

@@ -166,7 +166,8 @@ nonisolated public enum EncryptedCatalogFile {
         hasKeys(navigation, required: ["mode", "rules", "allowsHTTP"]),
         let rules = navigation["rules"] as? [Any],
         let interaction = snapshot["interaction"] as? [String: Any],
-        hasKeys(interaction, required: ["allowsScroll", "allowsDrag"]),
+        hasKeys(
+          interaction, required: ["allowsScroll", "allowsDrag"], optional: ["allowsAudioAutoplay"]),
         let recovery = snapshot["recovery"] as? [String: Any],
         hasKeys(recovery, required: ["maximumAttempts", "delay"])
       else { return false }
