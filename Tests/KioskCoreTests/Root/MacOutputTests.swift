@@ -35,7 +35,10 @@ struct MacOutputTests {
           root,
           envelope(.startExhibitionRequested, source: .settings))))
     #expect(started.state.mode == .enteringKiosk)
-    #expect(started.effects.map(\.kind) == [.applyPresentation(.init(displayID: "external-2"))])
+    #expect(
+      started.effects.map(\.kind) == [
+        .applyPresentation(.init(displayID: "external-2")), .setIdleSleepDisabled(true),
+      ])
     root.macDisplays = Array(screens.prefix(2))
     let rejected = try #require(
       handled(
@@ -52,8 +55,34 @@ struct MacOutputTests {
           envelope(.startExhibitionRequested, source: .settings))))
     #expect(
       window.effects.map(\.kind) == [
-        .applyPresentation(.init(mode: .projectionWindow, displayID: "internal"))
+        .applyPresentation(.init(mode: .projectionWindow, displayID: "internal")),
+        .setIdleSleepDisabled(true),
       ])
+  }
+
+  @Test func systemSleepStopsTheExhibitionAndReleasesIdleSleepPrevention() throws {
+    var root = RootState()
+    root.mode = .exhibiting
+    root.macDisplays = screens
+    root.presentationAcquired = true
+    let stopped = try #require(
+      handled(RootMediator.reduce(root, envelope(.systemWillSleep, source: .platform))))
+    #expect(stopped.state.mode == .safeHold)
+    #expect(stopped.effects.map(\.kind) == [.setIdleSleepDisabled(false)])
+  }
+
+  @Test func administratorUnlockAllowsIdleSleepUntilCancelled() throws {
+    var root = RootState()
+    root.mode = .exhibiting
+    root.macDisplays = screens
+    root.presentationAcquired = true
+    let opened = try #require(
+      handled(RootMediator.reduce(root, envelope(.unlockRequested, source: .platform))))
+    #expect(opened.effects.map(\.kind).contains(.setIdleSleepDisabled(false)))
+    let cancelled = try #require(
+      handled(RootMediator.reduce(opened.state, envelope(.unlockCancelled, source: .unlock, id: 2)))
+    )
+    #expect(cancelled.effects.map(\.kind).contains(.setIdleSleepDisabled(true)))
   }
 
   @Test func legacyProfileDecodesWithoutMacOutputAndExplicitSelectionRoundTrips() throws {

@@ -36,6 +36,9 @@ public final class EffectExecutor: EffectExecuting {
     case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
       .captureExternalPointer, .openInformationPage, .loginItem, .requestMediaCaptureAccess:
       source = .platform
+    case .setIdleSleepDisabled(let disabled):
+      port.setIdleSleepDisabled(disabled)
+      return
     case .releaseExternalPointer, .confineNativePointer: return
     case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:
       source = .webSurface

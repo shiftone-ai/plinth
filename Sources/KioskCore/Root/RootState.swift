@@ -107,6 +107,10 @@ public struct RootState: Equatable, Sendable {
   public var shortcutResetAcceptedDuringResume = false
   public var pointerCaptureOperation: OperationToken?
 
+  public var preventsIdleSleep: Bool {
+    macDisplays != nil && (mode == .enteringKiosk || mode == .exhibiting)
+  }
+
   public func canPresent(_ profile: KioskProfile) -> Bool {
     if let macDisplays {
       return DisplaySelection.select(profile.macOutput ?? .init(), from: macDisplays) != nil

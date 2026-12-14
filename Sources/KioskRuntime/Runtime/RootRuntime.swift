@@ -143,6 +143,8 @@ public final class RootRuntime {
     case .prepareExternalScene: store.root.externalSceneOperation == effect.token
     case .captureExternalPointer: store.root.pointerCaptureOperation == effect.token
     case .releaseExternalPointer: !store.root.externalPointerLocked
+    case .setIdleSleepDisabled(let disabled):
+      store.root.preventsIdleSleep == disabled
     case .confineNativePointer:
       store.root.presentationAcquired
         && [.enteringKiosk, .exhibiting, .unlocking].contains(store.root.mode)
