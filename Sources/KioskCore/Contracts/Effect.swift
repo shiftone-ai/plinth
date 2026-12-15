@@ -1,5 +1,9 @@
 import Foundation
 
+public enum SurfaceDataMode: Equatable, Sendable {
+  case newVisitorSession, retainWebsiteData, openPersistentStore, resetPersistentStore
+}
+
 public struct Effect: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
     case bootstrap
@@ -21,7 +25,7 @@ public struct Effect: Equatable, Sendable {
     case scheduleDisplayRecovery(deadline: Double)
     case reactivateApplication
     case prepareExternalScene
-    case createSurface(ResetMode, interaction: InteractionPolicy = .init())
+    case createSurface(SurfaceDataMode, interaction: InteractionPolicy = .init())
     case releaseSurface(generation: UInt64)
     case load(String)
     case loadItem(ExhibitionItem, navigation: NavigationPolicy)

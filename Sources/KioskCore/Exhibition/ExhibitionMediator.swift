@@ -48,12 +48,12 @@ public enum ExhibitionMediator {
       let token = envelope.token(
         owner: .exhibition, epoch: state.epoch, generation: next.generation)
       next.operation = token
+      let mode: SurfaceDataMode =
+        profile.resetMode == .retainWebsiteData ? .openPersistentStore : .newVisitorSession
       return .handled(
         .init(
           next,
-          effects: [
-            Effect(token, .createSurface(profile.resetMode, interaction: profile.interaction))
-          ]))
+          effects: [Effect(token, .createSurface(mode, interaction: profile.interaction))]))
 
     case .surfaceCreated(let completed):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
@@ -252,9 +252,7 @@ public enum ExhibitionMediator {
         .init(
           next,
           effects: [
-            Effect(
-              token,
-              .createSurface(state.resetMode, interaction: state.profile?.interaction ?? .init()))
+            recreateSurface(state, token: token, mode: state.resetMode)
           ]))
 
     case .webFailed(let completed, let failure):
@@ -359,8 +357,7 @@ public enum ExhibitionMediator {
     } else {
       next.phase = .recreatingSurface
       next.operation = token
-      effects.append(
-        Effect(token, .createSurface(mode, interaction: state.profile?.interaction ?? .init())))
+      effects.append(recreateSurface(state, token: token, mode: mode))
     }
     return .handled(.init(next, effects: effects))
   }
@@ -438,9 +435,20 @@ public enum ExhibitionMediator {
       .init(
         next,
         effects: [
-          Effect(
-            token,
-            .createSurface(state.resetMode, interaction: state.profile?.interaction ?? .init()))
+          recreateSurface(state, token: token, mode: state.resetMode)
         ]))
+  }
+
+  private static func recreateSurface(
+    _ state: ExhibitionState, token: OperationToken, mode: ResetMode
+  ) -> Effect {
+    let dataMode: SurfaceDataMode
+    switch (mode, state.profile?.resetMode) {
+    case (.retainWebsiteData, _): dataMode = .retainWebsiteData
+    case (.newVisitorSession, .retainWebsiteData): dataMode = .resetPersistentStore
+    case (.newVisitorSession, _): dataMode = .newVisitorSession
+    }
+    return Effect(
+      token, .createSurface(dataMode, interaction: state.profile?.interaction ?? .init()))
   }
 }

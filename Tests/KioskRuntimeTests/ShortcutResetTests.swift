@@ -32,7 +32,9 @@ struct ShortcutResetTests {
 
     let release = try #require(runtime.snapshot.exhibition.releaseOperation)
     fixture.port.deliver(.surfaceReleased(release), source: .webSurface)
-    #expect(fixture.port.effects.last?.kind == .createSurface(mode))
+    let dataMode: SurfaceDataMode =
+      mode == .retainWebsiteData ? .retainWebsiteData : .newVisitorSession
+    #expect(fixture.port.effects.last?.kind == .createSurface(dataMode))
     let create = try #require(runtime.snapshot.exhibition.operation)
     fixture.port.deliver(.surfaceCreated(create), source: .webSurface)
     #expect(fixture.port.effects.last?.kind == .load("https://example.com/home"))
@@ -91,7 +93,7 @@ struct ShortcutResetTests {
 
     let presentation = try #require(runtime.snapshot.root.presentationOperation)
     fixture.port.deliver(.presentationApplied(presentation), source: .platform)
-    #expect(fixture.port.effects.last?.kind == .createSurface(.retainWebsiteData))
+    #expect(fixture.port.effects.last?.kind == .createSurface(.openPersistentStore))
     let create = try #require(runtime.snapshot.exhibition.operation)
     fixture.port.deliver(.surfaceCreated(create), source: .webSurface)
     #expect(fixture.port.effects.last?.kind == .load("https://example.com/home"))
@@ -140,7 +142,7 @@ struct ShortcutResetTests {
     let presentation = try #require(runtime.snapshot.root.presentationOperation)
     fixture.port.deliver(.presentationApplied(presentation), source: .platform)
     let create = try #require(runtime.snapshot.exhibition.operation)
-    #expect(fixture.port.effects.last?.kind == .createSurface(.retainWebsiteData))
+    #expect(fixture.port.effects.last?.kind == .createSurface(.openPersistentStore))
     fixture.port.deliver(.surfaceCreated(create), source: .webSurface)
     #expect(fixture.port.effects.last?.kind == .load("https://example.com/home"))
     let load = try #require(runtime.snapshot.exhibition.operation)

@@ -78,8 +78,8 @@ struct NativeIframeNavigationTests {
       .bootstrapped(
         profile: profile, credentialsConfigured: true,
         displayCount: 1), from: .root)
-    let view = try #require(harness.adapter.webView)
     try await finished(&events)
+    let view = try #require(harness.adapter.webView)
     let start = try #require(harness.runtime.snapshot.root.webServerOperation)
     harness.runtime.send(
       .webServerStarted(

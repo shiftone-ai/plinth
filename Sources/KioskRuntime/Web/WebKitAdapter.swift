@@ -16,7 +16,7 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
   #endif
   public var send: (@MainActor (Event) -> Reply?)?
   public private(set) var webView: WKWebView?
-  private var dataStore: WKWebsiteDataStore?
+  private let websiteData: ExhibitionWebsiteData
   private var generation: UInt64 = 0
   private var loadToken: OperationToken?
   private(set) var navigation: WKNavigation?
@@ -26,51 +26,28 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
   private let externalInput = ExternalInputGate()
   private let mediaCaptureAccess: (any MediaCaptureAccessPort)?
 
-  public init(mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil) {
-    self.mediaCaptureAccess = mediaCaptureAccess
-  }
-  public func create(
-    _ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy = .init()
+  public init(
+    mediaCaptureAccess: (any MediaCaptureAccessPort)? = nil,
+    persistentDataStore: @escaping @MainActor () -> WKWebsiteDataStore = { .default() }
   ) {
+    self.mediaCaptureAccess = mediaCaptureAccess
+    websiteData = ExhibitionWebsiteData(persistentStore: persistentDataStore)
+  }
+
+  public func create(
+    _ token: OperationToken, mode: SurfaceDataMode, interaction: InteractionPolicy = .init()
+  ) async {
+    guard !Task.isCancelled else { return }
     releaseSurface()
-    generation = token.webGeneration ?? 0
-    if mode == .newVisitorSession || dataStore == nil { dataStore = .nonPersistent() }
-    let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = dataStore ?? .nonPersistent()
-    configuration.preferences.isElementFullscreenEnabled = false
-    configuration.mediaTypesRequiringUserActionForPlayback =
-      interaction.allowsAudioAutoplay ? [] : .audio
-    #if os(iOS)
-      configuration.allowsInlineMediaPlayback = true
-    #endif
-    let view = ExhibitionWebView(frame: host.bounds, configuration: configuration)
-    #if os(macOS)
-      view.autoresizingMask = [.width, .height]
-    #else
-      view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    #endif
-    #if os(macOS)
-      view.allowsMagnification = false
-    #else
-      view.allowsLinkPreview = false
-      view.scrollView.isScrollEnabled = interaction.allowsScroll
-      view.scrollView.pinchGestureRecognizer?.isEnabled = false
-      view.scrollView.bounces = false
-      view.scrollView.contentInsetAdjustmentBehavior = .never
-      if #available(iOS 26.0, *) {
-        // Exhibition content has no native bars for the system's edge effects to blend beneath.
-        for edge in [
-          view.scrollView.topEdgeEffect, view.scrollView.bottomEdgeEffect,
-          view.scrollView.leftEdgeEffect, view.scrollView.rightEdgeEffect,
-        ] {
-          edge.isHidden = true
-        }
-      }
-    #endif
-    view.allowsBackForwardNavigationGestures = false
+    let nextGeneration = token.webGeneration ?? 0
+    generation = nextGeneration
+    guard let store = await websiteData.store(for: mode), !Task.isCancelled,
+      generation == nextGeneration
+    else { return }
+    websiteData.current = store
+    let view = ExhibitionWebView(frame: host.bounds, store: store, interaction: interaction)
     view.navigationDelegate = self
     view.uiDelegate = self
-    view.isInspectable = false
     #if os(iOS)
       view.accessibilityIdentifier = "exhibition-web-\(generation)"
     #endif
@@ -179,7 +156,7 @@ public final class WebKitAdapter: NSObject, WebSurfacePort, WKNavigationDelegate
 
   public func stop() {
     releaseSurface()
-    dataStore = nil
+    websiteData.current = nil
     send = nil
   }
 
