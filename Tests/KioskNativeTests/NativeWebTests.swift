@@ -113,7 +113,7 @@ struct NativeWebTests {
     try await server.start()
     let adapter = WebKitAdapter()
     defer { adapter.stop() }
-    adapter.create(
+    await adapter.create(
       .init(owner: .exhibition, operationID: 1, webGeneration: 1), mode: .newVisitorSession)
     var delivered: [Event] = []
     adapter.send = { event in
@@ -193,19 +193,19 @@ struct NativeWebTests {
   }
   private enum NativeFailure: Error { case load }
 
-  @Test func surfaceRecreationHonorsWebsiteDataModeWithoutActivatingWindow() throws {
+  @Test func surfaceRecreationHonorsWebsiteDataModeWithoutActivatingWindow() async throws {
     _ = NSApplication.shared
     let adapter = WebKitAdapter()
     defer { adapter.stop() }
     let token = OperationToken(owner: .exhibition, ownerEpoch: 1, operationID: 1, webGeneration: 1)
-    adapter.create(token, mode: .newVisitorSession)
+    await adapter.create(token, mode: .newVisitorSession)
     let original = try #require(adapter.webView)
     let originalData = original.configuration.websiteDataStore
     #expect(!originalData.isPersistent)
     #expect(!original.allowsMagnification)
     #expect(!original.allowsBackForwardNavigationGestures)
     #expect(original.configuration.mediaTypesRequiringUserActionForPlayback == .audio)
-    adapter.create(
+    await adapter.create(
       .init(owner: .exhibition, ownerEpoch: 1, operationID: 2, webGeneration: 2),
       mode: .retainWebsiteData, interaction: .init(allowsAudioAutoplay: true))
     let retained = try #require(adapter.webView)
@@ -214,7 +214,7 @@ struct NativeWebTests {
     #expect(retained.configuration.websiteDataStore === originalData)
     #expect(original.superview == nil)
     #expect(original.navigationDelegate == nil)
-    adapter.create(
+    await adapter.create(
       .init(owner: .exhibition, ownerEpoch: 1, operationID: 3, webGeneration: 3),
       mode: .newVisitorSession)
     let fresh = try #require(adapter.webView)

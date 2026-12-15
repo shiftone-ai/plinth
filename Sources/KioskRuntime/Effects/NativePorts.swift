@@ -9,7 +9,7 @@ public protocol WebAdministrationServerPort: AnyObject {
 
 @MainActor
 public protocol WebSurfacePort: AnyObject {
-  func create(_ token: OperationToken, mode: ResetMode, interaction: InteractionPolicy)
+  func create(_ token: OperationToken, mode: SurfaceDataMode, interaction: InteractionPolicy) async
   func load(_ address: String, token: OperationToken) -> Bool
   func loadHTML(_ html: String, token: OperationToken) async -> Bool
   func control(_ control: ExternalWebControl, token: OperationToken) async

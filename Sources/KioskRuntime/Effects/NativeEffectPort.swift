@@ -158,8 +158,8 @@ public final class NativeEffectPort: EffectPort {
       return nil
     case .createSurface(let mode, let interaction):
       media?.releaseSurface()
-      web.create(effect.token, mode: mode, interaction: interaction)
-      return .surfaceCreated(effect.token)
+      await web.create(effect.token, mode: mode, interaction: interaction)
+      return Task.isCancelled ? nil : .surfaceCreated(effect.token)
     case .releaseSurface:
       media?.releaseSurface()
       web.releaseSurface()

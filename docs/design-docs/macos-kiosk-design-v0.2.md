@@ -334,10 +334,10 @@ Timerは発火の通知のみ行う．期限切れの判定はMediatorが，注�
 
 | モード | 実装方針 | 保持・破棄 |
 |---|---|---|
-| RetainWebsiteData | WebViewを作り直し，同じWebsiteDataStoreを利用する | DOM・WebView履歴は作り直す．Cookie等のサイトデータは保持 |
+| RetainWebsiteData | 展示開始時に永続WebsiteDataStoreを開く．復帰時は同じストアを利用する | DOM・WebView履歴は作り直す．localStorage・IndexedDB・有効期限内の永続Cookieを展示停止・アプリ終了後も保持 |
 | NewVisitorSession | WebViewと非永続WebsiteDataStoreの両方を新しくする | 新しい閲覧セッションへ切り替える |
 
-非永続WebsiteDataStoreはメモリー上にWebデータを置くAPIである．非永続に設定しただけで，時間経過による消去が実装されるわけではない．[A4]
+非永続WebsiteDataStoreはWebデータをメモリーに保存する．無操作復帰での初期化はストアの作り直しで行う．保持モードで管理者解除を取り消す場合は，永続ストアのサイトデータを消去してから新しいWebViewを作る．[A4]
 
 サーバーに保存された状態やサーバー側セッションの無効化までは，いずれのモードも保証しない．保持モードでは，サイトが保存データから表示位置や入力を復元する可能性もあるため，「必ず完全な初期画面になる」とは表現しない．
 

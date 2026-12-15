@@ -3,17 +3,22 @@ import KioskCore
 import KioskMacApp
 import KioskRuntime
 import KioskRuntimeSupport
+import WebKit
 
 @MainActor
 final class NativeWebHarness: EffectExecuting {
   var resultSink: (@MainActor (Event, NodeID) -> Void)?
-  let adapter = WebKitAdapter()
+  let adapter: WebKitAdapter
   let events: AsyncStream<Event>
   private let continuation: AsyncStream<Event>.Continuation
   private(set) var runtime: RootRuntime!
   let controls = EffectTaskRegistry<Event>()
   private(set) var effects: [Effect] = []
-  init(clock: any ClockPort = MonotonicClock()) {
+  init(
+    clock: any ClockPort = MonotonicClock(),
+    persistentDataStore: @escaping @MainActor () -> WKWebsiteDataStore = { .nonPersistent() }
+  ) {
+    adapter = WebKitAdapter(persistentDataStore: persistentDataStore)
     let stream = AsyncStream<Event>.makeStream()
     events = stream.stream
     continuation = stream.continuation
@@ -32,8 +37,15 @@ final class NativeWebHarness: EffectExecuting {
     case .applyPresentation: resultSink?(.presentationApplied(effect.token), .platform)
     case .releasePresentation: resultSink?(.presentationReleased(effect.token), .platform)
     case .createSurface(let mode, let interaction):
-      adapter.create(effect.token, mode: mode, interaction: interaction)
-      resultSink?(.surfaceCreated(effect.token), .webSurface)
+      controls.start(
+        effect.token,
+        operation: { [adapter] in
+          await adapter.create(effect.token, mode: mode, interaction: interaction)
+          return AsyncStream { continuation in
+            if !Task.isCancelled { continuation.yield(.surfaceCreated(effect.token)) }
+            continuation.finish()
+          }
+        }, completion: { [weak self] event in self?.resultSink?(event, .webSurface) })
     case .releaseSurface:
       adapter.releaseSurface()
       resultSink?(.surfaceReleased(effect.token), .webSurface)
