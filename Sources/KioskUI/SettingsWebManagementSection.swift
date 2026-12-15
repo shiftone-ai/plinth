@@ -20,6 +20,9 @@ struct SettingsWebManagementRows: View {
       )
       .accessibilityIdentifier("web-management-enabled")
       .disabled(!props.credentialsConfigured)
+      #if os(macOS)
+        .accessibilityLabel(L10n.string("Allow management from a web browser", locale: locale))
+      #endif
       if props.draft.profile.webAdministrationEnabled {
         Label(
           L10n.string("Use a separate network. Web management uses HTTP.", locale: locale),

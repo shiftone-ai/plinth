@@ -5455,6 +5455,156 @@
         }
       }
     },
+    "Allow management from a web browser": {
+      "comment": "Mac settings accessibility label or confirmation for turning off remote management.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webブラウザからの管理を許可"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow management from a web browser"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "웹 브라우저에서 관리 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许通过网页浏览器管理"
+          }
+        }
+      }
+    },
+    "Allow management from another Plinth app": {
+      "comment": "Mac settings accessibility label or confirmation for turning off remote management.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のPlinthアプリからの管理を許可"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow management from another Plinth app"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 Plinth 앱에서 관리 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许从另一台设备上的 Plinth 应用管理"
+          }
+        }
+      }
+    },
+    "Turn off management from other Plinth apps?": {
+      "comment": "Mac settings accessibility label or confirmation for turning off remote management.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のPlinthアプリからの管理をオフにしますか？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off management from other Plinth apps?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 Plinth 앱에서 관리를 끄겠습니까?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭从其他 Plinth 应用进行管理？"
+          }
+        }
+      }
+    },
+    "Revoke access and turn off": {
+      "comment": "Mac settings accessibility label or confirmation for turning off remote management.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認を解除してオフにする"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoke access and turn off"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인을 취소하고 끄기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销授权并关闭"
+          }
+        }
+      }
+    },
+    "Approved devices must be approved again.": {
+      "comment": "Mac settings accessibility label or confirmation for turning off remote management.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認済みの端末は、再度承認が必要になります。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved devices must be approved again."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인된 기기는 다시 승인해야 합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已获授权的设备需要重新授权。"
+          }
+        }
+      }
+    },
     "Allow web management": {
       "comment": "Remote administration setting and status.",
       "extractionState": "manual",

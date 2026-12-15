@@ -8,17 +8,13 @@ struct SettingsRemoteManagementRows: View {
   let props: RemoteManagementProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
+  #if os(macOS)
+    @State private var confirmingDisable = false
+  #endif
 
   var body: some View {
     Group {
-      Toggle(
-        title,
-        isOn: Binding(
-          get: { props.thisDeviceEnabled },
-          set: { send(.remoteEnabled($0)) })
-      )
-      .disabled(!props.canChangeThisDevice)
-      .accessibilityIdentifier("remote-management-enabled")
+      enabledToggle
       if props.preferenceFailed {
         Label(
           L10n.string("Could not change remote management", locale: locale),
@@ -83,6 +79,39 @@ struct SettingsRemoteManagementRows: View {
         }
       }
     }
+  }
+
+  private var enabledToggle: some View {
+    Toggle(
+      title,
+      isOn: Binding(get: { props.thisDeviceEnabled }, set: setEnabled)
+    )
+    .disabled(!props.canChangeThisDevice)
+    .accessibilityIdentifier("remote-management-enabled")
+    #if os(macOS)
+      .accessibilityLabel(L10n.string("Allow management from another Plinth app", locale: locale))
+      .confirmationDialog(
+        L10n.string("Turn off management from other Plinth apps?", locale: locale),
+        isPresented: $confirmingDisable, titleVisibility: .visible
+      ) {
+        Button(L10n.string("Revoke access and turn off", locale: locale), role: .destructive) {
+          send(.remoteEnabled(false))
+        }
+        Button(L10n.string("Cancel", locale: locale), role: .cancel) {}
+      } message: {
+        Text(L10n.string("Approved devices must be approved again.", locale: locale))
+      }
+    #endif
+  }
+
+  private func setEnabled(_ enabled: Bool) {
+    #if os(macOS)
+      if !enabled && !props.approvedControllers.isEmpty {
+        confirmingDisable = true
+        return
+      }
+    #endif
+    send(.remoteEnabled(enabled))
   }
 }
 
