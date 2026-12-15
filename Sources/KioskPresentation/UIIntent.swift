@@ -11,6 +11,7 @@ public enum SettingsIntent: Sendable {
   case start, quit
   case remoteTab(RemoteManagementTab)
   case remoteEnabled(Bool)
+  case remoteDisableConfirmation(Bool)
   case remoteSelectDevice(UUID?)
   case remoteDeviceHidden(UUID, Bool)
   case remoteRefresh

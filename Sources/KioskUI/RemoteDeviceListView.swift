@@ -8,9 +8,6 @@ struct SettingsRemoteManagementRows: View {
   let props: RemoteManagementProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
-  #if os(macOS)
-    @State private var confirmingDisable = false
-  #endif
 
   var body: some View {
     Group {
@@ -84,7 +81,8 @@ struct SettingsRemoteManagementRows: View {
   private var enabledToggle: some View {
     Toggle(
       title,
-      isOn: Binding(get: { props.thisDeviceEnabled }, set: setEnabled)
+      isOn: Binding(
+        get: { props.thisDeviceEnabled }, set: { send(.remoteEnabled($0)) })
     )
     .disabled(!props.canChangeThisDevice)
     .accessibilityIdentifier("remote-management-enabled")
@@ -92,27 +90,23 @@ struct SettingsRemoteManagementRows: View {
       .accessibilityLabel(L10n.string("Allow management from another Plinth app", locale: locale))
       .confirmationDialog(
         L10n.string("Turn off management from other Plinth apps?", locale: locale),
-        isPresented: $confirmingDisable, titleVisibility: .visible
+        isPresented: Binding(
+          get: { props.disableConfirmationPending },
+          set: { if !$0 { send(.remoteDisableConfirmation(false)) } }
+        ), titleVisibility: .visible
       ) {
         Button(L10n.string("Revoke access and turn off", locale: locale), role: .destructive) {
-          send(.remoteEnabled(false))
+          send(.remoteDisableConfirmation(true))
         }
-        Button(L10n.string("Cancel", locale: locale), role: .cancel) {}
+        Button(L10n.string("Cancel", locale: locale), role: .cancel) {
+          send(.remoteDisableConfirmation(false))
+        }
       } message: {
         Text(L10n.string("Approved devices must be approved again.", locale: locale))
       }
     #endif
   }
 
-  private func setEnabled(_ enabled: Bool) {
-    #if os(macOS)
-      if !enabled && !props.approvedControllers.isEmpty {
-        confirmingDisable = true
-        return
-      }
-    #endif
-    send(.remoteEnabled(enabled))
-  }
 }
 
 struct RemoteDeviceListView: View {

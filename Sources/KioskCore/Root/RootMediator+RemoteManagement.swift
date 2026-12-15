@@ -211,27 +211,15 @@ extension RootMediator {
         .init(next, reply: .accepted, effects: [Effect(token, .checkRemoteAccount)]))
 
     case .remoteEnabledRequested(let enabled):
-      guard envelope.source == .settings, state.mode == .administration,
-        state.credentialsConfigured, state.administratorSession
-      else { return .reject(state, .unauthenticated) }
-      guard let accountIdentifier = state.remote.accountIdentifier,
-        state.remote.installation != nil, state.remote.preferenceOperation == nil
-      else { return .reject(state, .invalidState) }
-      next.remote.preferenceOperation = token
-      next.remote.preferenceFailed = false
-      if !enabled {
-        next.remote.pairing.code = nil
-        next.remote.pairing.codeExpiryOperation = nil
-        next.remote.pairing.incoming = nil
-        next.remote.pairing.incomingDeadline = nil
-        next.remote.pairing.incomingDeadlineOperation = nil
+      return setRemoteEnabled(state, envelope, enabled: enabled, confirmed: false, token: token)
+
+    case .remoteDisableConfirmationResolved(let confirmed):
+      guard envelope.source == .settings, state.remote.disableConfirmationPending else {
+        return .reject(state, .invalidState)
       }
-      return .handled(
-        .init(
-          next, reply: .accepted,
-          effects: [
-            Effect(token, .setRemoteEnabled(enabled, accountIdentifier: accountIdentifier))
-          ]))
+      next.remote.disableConfirmationPending = false
+      guard confirmed else { return .handled(.init(next, reply: .accepted)) }
+      return setRemoteEnabled(next, envelope, enabled: false, confirmed: true, token: token)
 
     case .remoteConfigurationUpdated(let completed, let installation):
       guard envelope.source == .cloudRemote, state.remote.preferenceOperation == completed,
@@ -315,5 +303,41 @@ extension RootMediator {
 
     default: return reduceRemotePairing(state, envelope)
     }
+  }
+
+  private static func setRemoteEnabled(
+    _ state: RootState, _ envelope: EventEnvelope, enabled: Bool, confirmed: Bool,
+    token: OperationToken
+  ) -> Mediation<RootState> {
+    guard envelope.source == .settings, state.mode == .administration,
+      state.credentialsConfigured, state.administratorSession
+    else { return .reject(state, .unauthenticated) }
+    guard let accountIdentifier = state.remote.accountIdentifier,
+      state.remote.installation != nil, state.remote.preferenceOperation == nil,
+      !state.remote.disableConfirmationPending
+    else { return .reject(state, .invalidState) }
+    var next = state
+    if state.mobileDisplays == nil && !enabled && state.remote.enabled {
+      guard state.remote.pairing.approvalOperation == nil else {
+        return .reject(state, .invalidState)
+      }
+      if !confirmed {
+        next.remote.disableConfirmationPending = true
+        return .handled(.init(next, reply: .accepted))
+      }
+    }
+    next.remote.preferenceOperation = token
+    next.remote.preferenceFailed = false
+    if !enabled {
+      next.remote.pairing.code = nil
+      next.remote.pairing.codeExpiryOperation = nil
+      next.remote.pairing.incoming = nil
+      next.remote.pairing.incomingDeadline = nil
+      next.remote.pairing.incomingDeadlineOperation = nil
+    }
+    return .handled(
+      .init(
+        next, reply: .accepted,
+        effects: [Effect(token, .setRemoteEnabled(enabled, accountIdentifier: accountIdentifier))]))
   }
 }

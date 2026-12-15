@@ -88,6 +88,7 @@ public enum Event: Equatable, Sendable {
   case remoteDirectoryStatusChanged(OperationToken, RemoteDirectoryStatus)
   case remoteRefreshRequested
   case remoteEnabledRequested(Bool)
+  case remoteDisableConfirmationResolved(Bool)
   case remoteConfigurationUpdated(OperationToken, RemoteInstallation)
   case remotePreferenceUpdateFailed(OperationToken)
   case remoteTabSelected(RemoteManagementTab)
@@ -314,6 +315,7 @@ public enum Event: Equatable, Sendable {
       .catalogImportConfirmed, .catalogImportCancelled:
       true
     case .remoteLoadRequested, .remoteRefreshRequested, .remoteEnabledRequested,
+      .remoteDisableConfirmationResolved,
       .remoteTabSelected, .remoteDeviceSelected,
       .remotePairingCodeRequested, .remotePairingCodeEdited,
       .remotePairingRequestRequested, .remotePairingApprovalRequested,

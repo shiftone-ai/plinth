@@ -28,6 +28,7 @@ public struct RemoteManagementProps: Equatable, Sendable {
   public let canRefresh: Bool
   public let thisDeviceEnabled: Bool
   public let canChangeThisDevice: Bool
+  public let disableConfirmationPending: Bool
   public let changingPreference: Bool
   public let preferenceFailed: Bool
   public let canGeneratePairingCode: Bool

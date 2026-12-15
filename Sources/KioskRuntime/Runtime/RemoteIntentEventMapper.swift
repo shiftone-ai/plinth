@@ -7,6 +7,7 @@ public enum RemoteIntentEventMapper {
     switch intent {
     case .remoteTab(let tab): .remoteTabSelected(tab)
     case .remoteEnabled(let enabled): .remoteEnabledRequested(enabled)
+    case .remoteDisableConfirmation(let confirmed): .remoteDisableConfirmationResolved(confirmed)
     case .remoteSelectDevice(let id): .remoteDeviceSelected(id)
     case .remoteDeviceHidden(let id, let hidden):
       .remoteDeviceVisibilityRequested(id, hidden: hidden)
