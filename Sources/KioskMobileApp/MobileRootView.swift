@@ -110,18 +110,11 @@ import KioskLocalization
       .overlay(alignment: .topLeading) {
         if !exhibitionWindow && !displayOnly,
           root.props.exhibitionDestination == .externalDisplay,
-          [.exhibiting, .paused, .safeHold].contains(root.props.mode),
-          let url = root.props.webServerURL
+          let url = root.props.standbyWebManagementURL
         {
-          VStack(spacing: 8) {
-            Text(L10n.string("Web management", locale: locale))
-              .font(.caption.weight(.semibold))
-            WebManagementQRCode(url: url, size: 168)
-          }
-          .foregroundStyle(.black)
-          .padding(12)
-          .background(.white, in: RoundedRectangle(cornerRadius: 14))
-          .padding()
+          WebManagementQRCard(url: url)
+            .environment(\.locale, locale)
+            .padding()
         }
       }
     }

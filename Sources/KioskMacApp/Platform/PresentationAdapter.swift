@@ -9,6 +9,7 @@ public final class PresentationAdapter: PresentationPort {
   private let preview: Bool
   private let displays: any DisplayReadingPort
   private let unlockTitle: @MainActor () -> String
+  private let makeShieldWebManagement: @MainActor () -> NSView?
   private var previousOptions: NSApplication.PresentationOptions?
   private var previousFrame: NSRect?
   private var previousStyle: NSWindow.StyleMask?
@@ -22,12 +23,14 @@ public final class PresentationAdapter: PresentationPort {
   }
   public init(
     window: NSWindow, preview: Bool, displays: any DisplayReadingPort = DisplayAdapter(),
-    unlockTitle: @escaping @MainActor () -> String = { L10n.string("Administrator unlock") }
+    unlockTitle: @escaping @MainActor () -> String = { L10n.string("Administrator unlock") },
+    makeShieldWebManagement: @escaping @MainActor () -> NSView? = { nil }
   ) {
     self.window = window
     self.preview = preview
     self.displays = displays
     self.unlockTitle = unlockTitle
+    self.makeShieldWebManagement = makeShieldWebManagement
   }
 
   public func apply(_ request: PresentationRequest) -> Bool {
@@ -83,7 +86,8 @@ public final class PresentationAdapter: PresentationPort {
         continue
       }
       let shield = DisplayShieldWindow(
-        frame: shieldFrame, unlockTitle: display.builtIn ? unlockTitle() : nil)
+        frame: shieldFrame, unlockTitle: display.builtIn ? unlockTitle() : nil,
+        webManagement: makeShieldWebManagement())
       shields.append(shield)
       shield.orderFrontRegardless()
     }

@@ -63,6 +63,11 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       window: window, preview: preview, displays: displays,
       unlockTitle: { [language] in
         L10n.string("Administrator unlock", locale: language.locale)
+      },
+      makeShieldWebManagement: { [weak self, language] in
+        guard let root = self?.runtime?.rootProps else { return nil }
+        return DisplayShieldWebManagementView(
+          rootView: DisplayShieldWebManagement(root: root, language: language))
       })
     let cloudBridge = CatalogCloudEventBridge()
     let remoteBridge = RemoteCloudEventBridge()

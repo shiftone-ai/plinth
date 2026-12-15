@@ -23,6 +23,7 @@ public struct WebManagementQRCode: View {
           .scaledToFit()
           .frame(width: size, height: size)
           .accessibilityIdentifier("web-management-qr")
+          .accessibilityValue(Text(verbatim: url))
       }
     }
     .onAppear { code = Self.image(for: url) }
