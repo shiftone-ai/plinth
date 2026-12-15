@@ -74,6 +74,46 @@ struct MacDisplayRecoveryTests {
     #expect(runtime.snapshot.exhibition.phase == .inactive)
   }
 
+  @Test func webResumeWhileWaitingUsesTheNewlySavedDisplay() throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    let runtime = fixture.runtime
+    var profile = try fixture.profile()
+    profile.macOutput = .init(displayID: monitor.id)
+    runtime.send(.macDisplaysChanged([laptop, dummy]), from: .platform)
+    runtime.send(
+      .bootstrapped(profile: profile, credentialsConfigured: true, displayCount: 2),
+      from: .root)
+    let standby = try #require(runtime.snapshot.root.presentationOperation)
+    fixture.port.deliver(.presentationApplied(standby), source: .platform)
+    try #require(runtime.snapshot.root.waitingForMacDisplay)
+    #expect(
+      runtime.send(.webResumeExhibitionRequested, from: .webAdministration).reply
+        == .rejected(.invalidState))
+
+    #expect(
+      runtime.send(.draftEdited(.macDisplayID(dummy.id)), from: .webAdministration).reply
+        == .accepted)
+    #expect(runtime.send(.saveDraftRequested, from: .webAdministration).reply == .accepted)
+    let save = try #require(
+      fixture.port.effects.last { effect in
+        if case .saveProfile = effect.kind { return true }
+        return false
+      })
+    guard case .saveProfile(let saved) = save.kind else { return }
+    fixture.port.deliver(.profileSaved(save.token, saved), source: .profileRepository)
+    #expect(runtime.snapshot.root.waitingForMacDisplay)
+    #expect(runtime.snapshot.root.canResumeExhibition)
+    try #require(
+      runtime.send(.webResumeExhibitionRequested, from: .webAdministration).reply == .accepted)
+    let release = try #require(runtime.snapshot.root.presentationOperation)
+    fixture.port.deliver(.presentationReleased(release), source: .platform)
+    #expect(runtime.snapshot.root.mode == .enteringKiosk)
+    #expect(runtime.snapshot.root.activeMacDisplayID == dummy.id)
+    #expect(
+      fixture.port.effects.map(\.kind).contains(.applyPresentation(.init(displayID: dummy.id))))
+  }
+
   @Test func anotherDisplayCanLeaveAndReturnWithoutReloadingTheExhibition() throws {
     let fixture = RuntimeFixture()
     defer { fixture.runtime.stop() }

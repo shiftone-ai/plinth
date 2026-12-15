@@ -115,7 +115,7 @@ let webAdministrationRenderingScript = #"""
         .includes(state.mode);
     document.querySelector('#stop-exhibition').hidden = state.mode !== 'exhibiting';
     document.querySelector('#resume-exhibition').hidden =
-      state.waitingForMacDisplay || !['paused', 'safeHold', 'unlocking'].includes(state.mode);
+      !state.canResumeExhibition && state.mode !== 'unlocking';
     if (!editor.hidden) {
       const draft = state.draft;
       renderExhibitionItems(state.exhibitionItems);

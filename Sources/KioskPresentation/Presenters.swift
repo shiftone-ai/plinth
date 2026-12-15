@@ -153,6 +153,7 @@ public enum Presenters {
       hasUnsavedDraft: administration.hasUnsavedDraft,
       webRestartFailed: root.webRestartFailed,
       waitingForMacDisplay: root.waitingForMacDisplay,
+      canResumeExhibition: root.canResumeExhibition,
       loginItemStatus: root.loginItemStatus,
       macDisplays: root.macDisplays,
       mobileOutputAvailable: root.mobileDisplays != nil,

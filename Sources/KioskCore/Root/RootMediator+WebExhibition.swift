@@ -64,7 +64,7 @@ extension RootMediator {
     guard [.webAdministration, .cloudRemote].contains(envelope.source) else {
       return .reject(state, .wrongSource)
     }
-    guard [.paused, .safeHold].contains(state.mode), !state.waitingForMacDisplay else {
+    guard state.canResumeExhibition else {
       return .reject(state, .invalidState)
     }
     if let reason = webStartRejectionReason(

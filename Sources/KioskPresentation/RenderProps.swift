@@ -224,6 +224,7 @@ public struct WebAdministrationProps: Encodable, Equatable, Sendable {
   public let hasUnsavedDraft: Bool
   public let webRestartFailed: Bool
   public let waitingForMacDisplay: Bool
+  public let canResumeExhibition: Bool
   public let loginItemStatus: LoginItemStatus?
   public let macDisplays: [DisplayDescriptor]?
   public let mobileOutputAvailable: Bool

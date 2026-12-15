@@ -174,6 +174,14 @@ public struct RootState: Equatable, Sendable {
     mode == .safeHold && macDisplayRecovery != nil
   }
 
+  public var canResumeExhibition: Bool {
+    guard mode == .paused || mode == .safeHold else { return false }
+    guard waitingForMacDisplay else { return true }
+    let savedOutput = savedProfile?.macOutput ?? .init()
+    let currentOutput = activeProfile?.macOutput ?? .init()
+    return savedOutput != currentOutput
+  }
+
   public func canStartExhibition(_ profile: KioskProfile) -> Bool {
     canRun(profile) || missingMacDisplayID(for: profile.macOutput ?? .init()) != nil
   }
