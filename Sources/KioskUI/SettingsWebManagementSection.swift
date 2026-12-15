@@ -3,15 +3,16 @@ import KioskLocalization
 import KioskPresentation
 import SwiftUI
 
-struct SettingsWebManagementSection: View {
+struct SettingsWebManagementRows: View {
+  let title: String
   let props: SettingsProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
 
   var body: some View {
-    Section(L10n.string("Web management", locale: locale)) {
+    Group {
       Toggle(
-        L10n.string("Allow web management", locale: locale),
+        title,
         isOn: Binding(
           get: { props.draft.profile.webAdministrationEnabled },
           set: { send(.edit(.webAdministrationEnabled($0))) }
@@ -26,8 +27,7 @@ struct SettingsWebManagementSection: View {
         )
         .font(.caption).foregroundStyle(.secondary)
         if let url = props.webServerURL {
-          Text(url).textSelection(.enabled).accessibilityIdentifier("web-management-url")
-          WebManagementQRCode(url: url)
+          connectionDetails(url)
         }
         if let failure = props.webServerFailure {
           Label(
@@ -43,4 +43,27 @@ struct SettingsWebManagementSection: View {
     }
   }
 
+  @ViewBuilder
+  private func connectionDetails(_ url: String) -> some View {
+    #if os(macOS)
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          address(url).fixedSize(horizontal: true, vertical: false)
+          Spacer(minLength: 12)
+          WebManagementQRCode(url: url, size: 120)
+        }
+        VStack(alignment: .leading, spacing: 8) {
+          address(url)
+          WebManagementQRCode(url: url, size: 120)
+        }
+      }
+    #else
+      address(url)
+      WebManagementQRCode(url: url)
+    #endif
+  }
+
+  private func address(_ url: String) -> some View {
+    Text(url).textSelection(.enabled).accessibilityIdentifier("web-management-url")
+  }
 }

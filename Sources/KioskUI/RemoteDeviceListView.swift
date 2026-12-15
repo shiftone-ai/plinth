@@ -3,15 +3,16 @@ import KioskLocalization
 import KioskPresentation
 import SwiftUI
 
-struct SettingsRemoteManagementSection: View {
+struct SettingsRemoteManagementRows: View {
+  let title: String
   let props: RemoteManagementProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
 
   var body: some View {
-    Section(L10n.string("Remote management", locale: locale)) {
+    Group {
       Toggle(
-        L10n.string("Allow remote management", locale: locale),
+        title,
         isOn: Binding(
           get: { props.thisDeviceEnabled },
           set: { send(.remoteEnabled($0)) })
