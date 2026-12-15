@@ -150,6 +150,9 @@ public final class NativeEffectPort: EffectPort {
         ? .externalScenePrepared(effect.token) : .externalScenePreparationFailed(effect.token)
     case .applyPresentation(let request):
       return await applyPresentation(request, token: effect.token)
+    case .applyMacDisplayWaitingPresentation(let request):
+      return presentation.applyMacDisplayWaiting(request)
+        ? .presentationApplied(effect.token) : .presentationFailed(effect.token)
     case .releasePresentation:
       presentation.release()
       return .presentationReleased(effect.token)

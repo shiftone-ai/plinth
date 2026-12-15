@@ -19,6 +19,7 @@ public struct Effect: Equatable, Sendable {
     case observeCatalogCloudEvents
     case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)
+    case applyMacDisplayWaitingPresentation(PresentationRequest)
     case releasePresentation
     case setIdleSleepPolicy(IdleSleepPolicy)
     case refreshMacPresentation

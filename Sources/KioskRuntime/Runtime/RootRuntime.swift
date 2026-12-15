@@ -150,7 +150,8 @@ public final class RootRuntime {
     case .confineNativePointer:
       store.root.presentationAcquired
         && [.enteringKiosk, .exhibiting, .unlocking].contains(store.root.mode)
-    case .applyPresentation, .releasePresentation: store.root.presentationOperation == effect.token
+    case .applyPresentation, .applyMacDisplayWaitingPresentation, .releasePresentation:
+      store.root.presentationOperation == effect.token
     case .reactivateApplication:
       store.root.epoch == effect.token.ownerEpoch
         && ([.enteringKiosk, .exhibiting].contains(store.root.mode)

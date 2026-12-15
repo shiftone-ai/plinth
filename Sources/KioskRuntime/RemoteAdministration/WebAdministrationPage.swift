@@ -33,6 +33,7 @@ enum WebAdministrationPage {
             data-leaving-kiosk="\(label("Exhibition stopping"))"
             data-unlocking="\(label("Administrator unlock"))"
             data-safe-hold="\(label("Exhibition stopped"))"
+            data-waiting-for-mac-display="\(label("Waiting for exhibition display"))"
             data-paused="\(label("Exhibition paused"))"
             data-bootstrapping="\(label("Starting Plinth"))"
             data-terminating="\(label("Exhibition stopping"))"

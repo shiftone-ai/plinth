@@ -24,6 +24,7 @@ extension WebSurfacePort {
 @MainActor
 public protocol PresentationPort: AnyObject {
   func apply(_ request: PresentationRequest) -> Bool
+  func applyMacDisplayWaiting(_ request: PresentationRequest) -> Bool
   func release()
   func reactivate()
   func prepareExternalScene(_ token: OperationToken) async -> Bool
@@ -39,6 +40,7 @@ public protocol PresentationPort: AnyObject {
 }
 
 extension PresentationPort {
+  public func applyMacDisplayWaiting(_ request: PresentationRequest) -> Bool { false }
   public func reactivate() {}
   public func prepareExternalDisplayMode(_ mode: ExternalDisplayMode?, token: OperationToken) async
     -> Bool

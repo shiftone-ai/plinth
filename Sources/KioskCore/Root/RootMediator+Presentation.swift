@@ -23,7 +23,11 @@ extension RootMediator {
       if state.presentationAcquisition == completed && state.mode != .enteringKiosk {
         next.presentationAcquisition = nil
         next.presentationAcquired = true
-        return .handled(.init(next))
+        if state.presentationOperation == completed { next.presentationOperation = nil }
+        let effects =
+          next.waitingForMacDisplay && next.canReactivateForMacDisplayLoss
+          ? [Effect(completed, .reactivateApplication)] : []
+        return .handled(.init(next, effects: effects))
       }
       guard state.mode == .enteringKiosk, state.presentationOperation == completed,
         let profile = state.activeProfile
@@ -36,12 +40,14 @@ extension RootMediator {
 
     case .presentationFailed(let completed):
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
-      guard state.mode == .enteringKiosk, state.presentationOperation == completed else {
+      guard state.presentationOperation == completed,
+        state.mode == .enteringKiosk || state.presentationAcquisition == completed
+      else {
         return .reject(state, .staleOperation)
       }
       next.presentationOperation = nil
       next.presentationAcquisition = nil
-      next.mode = .safeHold
+      if state.mode == .enteringKiosk { next.mode = .safeHold }
       next.mobileExhibitionResumePending = false
       next.shortcutResetAcceptedDuringResume = false
       next.failWebRestartIfInProgress()

@@ -81,7 +81,18 @@ public struct KioskRootView<WebHost: View>: View {
               .font(.title2).foregroundStyle(.white)
               .accessibilityIdentifier("exhibition-paused")
           } else if root.props.mode == .safeHold {
-            if root.props.showsPointerSetupHelp {
+            if root.props.waitingForMacDisplay {
+              VStack(spacing: 12) {
+                Text(L10n.string("Waiting for exhibition display", locale: locale))
+                  .font(.title2)
+                  .accessibilityIdentifier("waiting-for-exhibition-display")
+                Text("⌘ ⌥ ⇧ K")
+                  .font(.system(size: 30, weight: .semibold, design: .monospaced))
+                  .accessibilityLabel(
+                    L10n.string("Administrator unlock", locale: locale) + " ⌘ ⌥ ⇧ K")
+              }
+              .foregroundStyle(.white)
+            } else if root.props.showsPointerSetupHelp {
               PointerSetupHelpView(
                 instructions: pointerSetupGuidance
                   ?? "Switch Plinth to full screen.")
