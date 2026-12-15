@@ -5,10 +5,26 @@ import XCUIAutomation
 
 extension KioskWorkflowUITests {
   @MainActor func testBuiltInDisplayShowsAdministratorShortcut() async throws {
+    try await unlockExternalExhibition(disconnectDisplay: false)
+  }
+
+  @MainActor func testBuiltInDisplayAllowsUnlockAfterExhibitionDisplayIsDisconnected() async throws
+  {
+    guard ProcessInfo.processInfo.environment["PLINTH_PHYSICAL_DISCONNECT"] == "1" else {
+      throw XCTSkip("Requires an operator to unplug the exhibition display and press the shortcut.")
+    }
+    try await unlockExternalExhibition(disconnectDisplay: true)
+  }
+
+  @MainActor private func unlockExternalExhibition(disconnectDisplay: Bool) async throws {
     guard ProcessInfo.processInfo.environment["PLINTH_OS_PRESENTATION_TESTS"] == "1",
       NSScreen.screens.contains(where: Self.isBuiltIn),
       NSScreen.screens.contains(where: { !Self.isBuiltIn($0) })
     else { throw XCTSkip("Requires a Mac with built-in and external displays.") }
+    if disconnectDisplay, NSScreen.screens.count != 2 {
+      throw XCTSkip("The disconnect test requires exactly one external display.")
+    }
+    continueAfterFailure = false
 
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
       "plinth-shield-ui-\(UUID())")
@@ -41,13 +57,28 @@ extension KioskWorkflowUITests {
     XCTAssertEqual(shortcut.value as? String, "⌘ ⌥ ⇧ K")
     attach(app, name: "administrator-shortcut-on-built-in-display")
 
-    app.typeKey("k", modifierFlags: [.command, .option, .shift])
     let unlock = app.secureTextFields["unlock-passcode"]
-    await waitFor(unlock)
+    if disconnectDisplay {
+      await waitForPhysicalDisconnectUnlock(unlock, in: app)
+    } else {
+      app.typeKey("k", modifierFlags: [.command, .option, .shift])
+      await waitFor(unlock)
+    }
     replace(unlock, with: passcode)
     app.buttons["verify-passcode"].click()
     await waitFor(start)
     XCTAssertFalse(shortcut.exists)
+  }
+
+  @MainActor private func waitForPhysicalDisconnectUnlock(
+    _ unlock: XCUIElement, in app: XCUIApplication
+  ) async {
+    print("Disconnect the external display cable, then press ⌘⌥⇧K on the Mac.")
+    await waitFor(unlock, timeout: 90)
+    XCTAssertEqual(NSScreen.screens.count, 1)
+    XCTAssertTrue(NSScreen.screens.allSatisfy(Self.isBuiltIn))
+    XCTAssertTrue(unlock.isHittable)
+    attach(app, name: "administrator-unlock-after-display-disconnect")
   }
 
   @MainActor private func configureAndStart(

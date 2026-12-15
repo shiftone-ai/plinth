@@ -147,4 +147,35 @@ struct MacOutputTests {
     #expect(changed.effects.isEmpty)
     #expect(changed.childControls.isEmpty)
   }
+
+  @Test(arguments: [Event.applicationDeactivated, .unlockRequested])
+  func unpluggingAfterInterruptionRelocatesThePresentationForUnlock(interruption: Event) throws {
+    var profile = try fixtureProfile()
+    profile.returnsToFront = false
+    var root = RootState()
+    root.mode = .exhibiting
+    root.macDisplays = screens
+    root.activeProfile = profile
+    root.activeMacDisplayID = "external-1"
+    root.presentationAcquired = true
+    let interrupted = try #require(
+      handled(RootMediator.reduce(root, envelope(interruption, source: .platform))))
+
+    let disconnected = try #require(
+      handled(
+        RootMediator.reduce(
+          interrupted.state,
+          envelope(.macDisplaysChanged([screens[0]]), source: .platform, id: 2))))
+    #expect(disconnected.state.mode == .safeHold)
+    #expect(disconnected.state.macDisplayRecovery == nil)
+    #expect(disconnected.effects.map(\.kind).contains(.refreshMacPresentation))
+
+    let unlocked = try #require(
+      handled(
+        RootMediator.reduce(
+          disconnected.state, envelope(.unlockRequested, source: .platform, id: 3))))
+    #expect(unlocked.reply == .accepted)
+    #expect(unlocked.state.mode == .unlocking)
+    #expect(unlocked.childControls.contains(.init(.administration, .openUnlock(unlockID: 3))))
+  }
 }

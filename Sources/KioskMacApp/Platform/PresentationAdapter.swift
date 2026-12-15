@@ -67,6 +67,7 @@ public final class PresentationAdapter: PresentationPort {
       let statusDisplay = available.first(where: { $0.builtIn }) ?? available.first
       if let statusDisplay, let frame = displays.frame(for: statusDisplay.id) {
         arrangeWindows(frame: frame, displayID: nil)
+        window.makeKeyAndOrderFront(nil)
       } else {
         closeShields()
       }
