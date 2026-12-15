@@ -112,7 +112,9 @@ import KioskLocalization
           root.props.exhibitionDestination == .externalDisplay,
           let url = root.props.standbyWebManagementURL
         {
-          WebManagementQRCard(url: url).padding()
+          WebManagementQRCard(url: url)
+            .environment(\.locale, locale)
+            .padding()
         }
       }
     }

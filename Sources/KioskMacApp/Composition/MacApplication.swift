@@ -66,7 +66,8 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
       },
       makeShieldWebManagement: { [weak self, language] in
         guard let root = self?.runtime?.rootProps else { return nil }
-        return NSHostingView(rootView: DisplayShieldWebManagement(root: root, language: language))
+        return DisplayShieldWebManagementView(
+          rootView: DisplayShieldWebManagement(root: root, language: language))
       })
     let cloudBridge = CatalogCloudEventBridge()
     let remoteBridge = RemoteCloudEventBridge()
