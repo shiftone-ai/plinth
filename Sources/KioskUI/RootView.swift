@@ -108,6 +108,13 @@ public struct KioskRootView<WebHost: View>: View {
           }
         }
         .ignoresSafeArea()
+        .overlay(alignment: .topLeading) {
+          if root.props.showsMacStatusOnRemainingDisplay,
+            let url = root.props.standbyWebManagementURL
+          {
+            WebManagementQRCard(url: url).padding()
+          }
+        }
       }
     }
     .environment(\.locale, language.locale)
