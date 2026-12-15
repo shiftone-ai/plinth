@@ -1,18 +1,33 @@
 # Plinth Mac版 緊急停止と復旧
 
-## 画面共有から Plinth を緊急停止する
+## 画面共有でターミナルを起動する
+
+AnyDesk などで画面共有に接続します．接続直後に Spotlight を操作できる場合は，**⌘＋スペース** を押して **ターミナル** を検索して起動します．
+
+## 展示機セットアップ一式で停止・復旧する
+
+`Plinth-kiosk-setup.zip` の一式で起動している Mac では，次の手順を使用します．
+
+1. ターミナルで `kiosk-stop.sh` と `kiosk-start.sh` があるフォルダに移動します．
+2. `bash kiosk-stop.sh` を実行します．Plinth とスリープ防止の LaunchAgent が停止します．TouchMyMac は動作を継続します．Plinth の自動起動設定は保持されるため，次回ログイン時には再起動します．
+3. 更新が必要な場合は，停止後に `Plinth.app` を入れ替えます．展示を再開できる状態になったら，同じフォルダで `bash kiosk-start.sh` を実行します．Plinth とスリープ防止が起動し，一式で管理している TouchMyMac も再起動します．
+
+一式では `local.plinth-kiosk.app` が Plinth を監視し，TouchMyMac は `local.plinth-kiosk.touchmymac` が起動します．Plinth 自身の LaunchAgent `ai.shiftone.plinth.launch` を `bootout` しても，一式の監視は継続します．この状態で Plinth を強制終了すると，一式の LaunchAgent が Plinth を再起動します．
+
+一式で運用する場合は，Plinth 自身の **「ログイン時に起動し，異常終了したら再起動する」** をオフにします．
+
+## Plinth のログイン項目で起動している場合の緊急停止
 
 管理者解除が反応せず，通常の終了操作もできない場合は，展示用 Mac にログイン中のアカウントで作業します．Plinth の設定でログイン時の起動を有効にしていると，強制終了だけでは macOS が Plinth を再起動します．
 
-1. AnyDesk などで画面共有に接続します．接続直後に Spotlight を操作できる場合は，**⌘＋スペース** を押して **ターミナル** を検索し，開きます．
-2. ターミナルで次の行を実行します．現在のログインセッションから自動起動の LaunchAgent を取り外し，同じユーザーで動作中の Plinth を強制終了します．
+1. ターミナルで次の行を実行します．現在のログインセッションから自動起動の LaunchAgent を取り外し，同じユーザーで動作中の Plinth を強制終了します．
 
    ```sh
    launchctl bootout "gui/$(id -u)/ai.shiftone.plinth.launch"; pkill -9 -u "$(id -u)" -x Plinth
    ```
 
-3. 展示が終了したことを確認します．必要に応じて `pgrep -u "$(id -u)" -x Plinth` を実行し，PID が表示されないことを確かめます．Plinth が再起動する場合は，自動起動の管理方法を確認してください．別の起動スクリプトを導入している場合は，その停止手順を使用します．
-4. 更新のために停止した場合は，次のログインの前に `/Applications/Plinth.app` を更新します．
+2. 展示が終了したことを確認します．必要に応じて `pgrep -u "$(id -u)" -x Plinth` を実行し，PID が表示されないことを確かめます．Plinth が再起動する場合は，自動起動の管理方法を確認してください．別の起動スクリプトを導入している場合は，その停止手順を使用します．
+3. 更新のために停止した場合は，次のログインの前に `/Applications/Plinth.app` を更新します．
 
 ## ログイン時の起動と異常終了後の再起動を復旧する
 
@@ -22,3 +37,7 @@
 4. **「ログイン項目は有効です」** を確認します．展示を再開できる時間にログアウトして再ログインし，Plinth が自動起動することを確認します．手動で起動した Plinth は再起動の監視対象にならないためです．
 
 この LaunchAgent は Plinth の設定から macOS に登録します．アプリに同梱された plist を `launchctl bootstrap` に直接指定すると，`Bootstrap failed: 5: Input/output error` で失敗する場合があります．
+
+## 困ったとき
+
+- **タッチ操作が反応しない場合** は，TouchMyMac のメニューで **「Touchscreen」** に展示用のタッチパネル（例 `EK1080T4KHR`）が選択されているか確認します．**「dummy」** が選択されている場合は，展示用パネルを選択します．
