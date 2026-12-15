@@ -10,7 +10,7 @@ Issue #28 の公開文書と App Privacy を照合するための根拠．Web管
 | 生体認証 | OSの認証APIを使用．Keychainに認証で保護された有効フラグを保存し，生体情報そのものは扱わない | `BiometricCredentialAdapter` |
 | 表示言語 | 選択した言語を端末内のUserDefaultsに保存 | `LanguagePreference` |
 | 診断 | OSLogに状態遷移・拒否理由・識別子・revisionなどを記録．入力文字列，パスワード，URL全体，マウス座標は記録しない | `DiagnosticLogAdapter`，`DiagnosticRecord` |
-| 展示ページのサイトデータ | 「新しい閲覧セッション」では展示開始と無操作復帰のたびに非永続のWebKitストアを生成．「Cookieなどを保持」では永続ストアを使用し，展示停止・アプリ終了後も端末内に保存．管理者解除を取り消す場合は新しい閲覧セッションに切り替える | `ExhibitionMediator`，`WebKitAdapter.create` |
+| 展示ページのサイトデータ | 「新しい閲覧セッション」では展示開始と無操作復帰のたびに非永続のWebKitストアを生成．「Cookieなどを保持」では永続ストアを使用し，展示停止・アプリ終了後も端末内に保存．展示中に開始した管理者解除を取り消す場合は新しい閲覧セッションに切り替える | `ExhibitionMediator`，`WebKitAdapter.create` |
 | 展示ページへの通信 | 管理者が指定したURLをWebKitで読み込む．許可・拒否するドメイン規則は主画面の移動に適用し，埋め込み先には適用しない．埋め込み先にもURL形式とHTTP許可の条件は適用する．閲覧先サイトや埋め込み先のデータ取扱いは各サイトに従う | `WebKitAdapter.load`，`ExhibitionMediator`，`NavigationPolicy` |
 | カメラとマイク | 初期状態は無効．Macで管理者が有効にした場合だけ，展示項目のoriginと許可リストで追加したドメインのHTTPSページへWebKitを通じて提供する．アプリ自身は映像と音声を保存・送信しない．展示ページが取得した映像と音声の扱いは各サイトに従う | `WebKitAdapter`，`ExhibitionMediator+MediaCapture`，`MediaCaptureAccessAdapter` |
 | Web管理の待ち受け | 初期状態は無効．管理者が端末で有効にすると，固定ポート47623で同じローカルネットワークのブラウザからHTTP接続を受ける．HTTPSによる暗号化はない | `WebAdministrationServer`，`WebAdministrationHTTPHandler`，`KioskProfile` |
