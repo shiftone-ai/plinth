@@ -109,15 +109,15 @@ public final class PresentationAdapter: PresentationPort {
 
   public func prepareExternalScene(_ token: OperationToken) async -> Bool { false }
   public func cancelScenePreparation(_ token: OperationToken) {}
-  public func confinePointer(_ point: SurfacePoint) -> Bool {
-    if pointer.confine(point) { return true }
+  public func confinePointer(_ point: SurfacePoint) -> Event? {
+    if pointer.confine(point) { return nil }
     if let target = appliedPresentation?.displayID {
       let available = displays.availableDisplays
       if !available.contains(where: { $0.id == target }) {
-        pointerEvents?(.macDisplaysChanged(available))
+        return .macDisplaysChanged(available)
       }
     }
-    return false
+    return .nativePointerConstraintFailed
   }
 
   public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {

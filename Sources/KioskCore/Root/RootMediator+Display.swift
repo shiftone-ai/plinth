@@ -168,6 +168,7 @@ extension RootMediator {
       let controls: [ChildControl] =
         state.unlockReturnMode == .safeHold ? [] : [.init(.exhibition, .stopExhibition)]
       next.unlockReturnMode = .safeHold
+      next.failWebRestartIfInProgress()
       return .handled(.init(next, effects: [refresh], childControls: controls))
     case .enteringKiosk, .exhibiting, .safeHold, .paused:
       let shouldWait =

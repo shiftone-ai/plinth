@@ -132,6 +132,13 @@ public struct RootState: Equatable, Sendable {
     return !macDisplays.contains { $0.id == activeMacDisplayID }
   }
 
+  mutating func failWebRestartIfInProgress() {
+    if webRestartInProgress {
+      webRestartInProgress = false
+      webRestartFailed = true
+    }
+  }
+
   public var idleSleepPolicy: IdleSleepPolicy {
     guard macDisplays != nil else { return .unrestricted }
     if mode == .enteringKiosk || mode == .exhibiting { return .preventSystemAndDisplay }

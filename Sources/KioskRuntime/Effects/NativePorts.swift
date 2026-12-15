@@ -35,7 +35,7 @@ public protocol PresentationPort: AnyObject {
   func cancelPointerCapture(_ token: OperationToken)
   func setIdleSleepPolicy(_ policy: IdleSleepPolicy)
   func refreshMacPresentation()
-  func confinePointer(_ point: SurfacePoint) -> Bool
+  func confinePointer(_ point: SurfacePoint) -> Event?
 }
 
 extension PresentationPort {
@@ -49,7 +49,7 @@ extension PresentationPort {
   public func cancelPointerCapture(_ token: OperationToken) {}
   public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {}
   public func refreshMacPresentation() {}
-  public func confinePointer(_ point: SurfacePoint) -> Bool { false }
+  public func confinePointer(_ point: SurfacePoint) -> Event? { .nativePointerConstraintFailed }
 }
 
 @MainActor

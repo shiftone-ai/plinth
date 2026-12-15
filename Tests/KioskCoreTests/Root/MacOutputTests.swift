@@ -178,4 +178,24 @@ struct MacOutputTests {
     #expect(unlocked.state.mode == .unlocking)
     #expect(unlocked.childControls.contains(.init(.administration, .openUnlock(unlockID: 3))))
   }
+
+  @Test func unpluggingDuringUnlockReportsAnInterruptedWebRestart() throws {
+    var root = RootState()
+    root.mode = .enteringKiosk
+    root.macDisplays = screens
+    root.activeMacDisplayID = "external-1"
+    root.presentationAcquired = true
+    root.webRestartInProgress = true
+    let unlocking = try #require(
+      handled(RootMediator.reduce(root, envelope(.unlockRequested, source: .platform))))
+
+    let disconnected = try #require(
+      handled(
+        RootMediator.reduce(
+          unlocking.state, envelope(.macDisplaysChanged([screens[0]]), source: .platform, id: 2))))
+
+    #expect(disconnected.state.mode == .unlocking)
+    #expect(disconnected.state.webRestartFailed)
+    #expect(!disconnected.state.webRestartInProgress)
+  }
 }

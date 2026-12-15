@@ -458,10 +458,7 @@ public enum RootMediator {
       return .handled(.init(next))
     }
     next.mode = .safeHold
-    if state.webRestartInProgress {
-      next.webRestartInProgress = false
-      next.webRestartFailed = true
-    }
+    next.failWebRestartIfInProgress()
     next.input = .init()
     next.externalPointer = nil
     next.externalButtonDown = false

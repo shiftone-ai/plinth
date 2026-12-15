@@ -44,10 +44,7 @@ extension RootMediator {
       next.mode = .safeHold
       next.mobileExhibitionResumePending = false
       next.shortcutResetAcceptedDuringResume = false
-      if state.webRestartInProgress {
-        next.webRestartInProgress = false
-        next.webRestartFailed = true
-      }
+      next.failWebRestartIfInProgress()
       return .handled(.init(next))
 
     default: return .bubble

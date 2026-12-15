@@ -16,7 +16,7 @@ public protocol EffectPort: AnyObject {
   func releasePointer()
   func setIdleSleepPolicy(_ policy: IdleSleepPolicy)
   func refreshMacPresentation()
-  func confinePointer(_ point: SurfacePoint) -> Bool
+  func confinePointer(_ point: SurfacePoint) -> Event?
   func stopWebServer()
 }
 
@@ -37,6 +37,6 @@ extension EffectPort {
   public func releasePointer() {}
   public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {}
   public func refreshMacPresentation() {}
-  public func confinePointer(_ point: SurfacePoint) -> Bool { false }
+  public func confinePointer(_ point: SurfacePoint) -> Event? { .nativePointerConstraintFailed }
   public func stopWebServer() {}
 }
