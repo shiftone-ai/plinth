@@ -177,7 +177,18 @@ public enum Presenters {
       externalPointerLocked: state.externalPointerLocked,
       showsPointerSetupHelp: state.mode == .safeHold && state.pointerCaptureFailed,
       webServerURL: state.webServerRunning && state.savedProfile?.webAdministrationEnabled == true
-        ? state.webServerURL : nil)
+        ? state.webServerURL : nil,
+      showsMacStatusOnRemainingDisplay: showsMacStatusOnRemainingDisplay(state))
+  }
+
+  private static func showsMacStatusOnRemainingDisplay(_ state: RootState) -> Bool {
+    let profile = state.activeProfile ?? state.savedProfile
+    guard [.paused, .safeHold].contains(state.mode),
+      let displays = state.macDisplays, !displays.isEmpty,
+      profile?.macOutput?.mode != .projectionWindow,
+      let target = state.activeMacDisplayID ?? profile?.macOutput?.displayID
+    else { return false }
+    return !displays.contains { $0.id == target }
   }
 
   public static func settings(_ root: RootState, _ administration: AdministrationState)

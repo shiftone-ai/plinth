@@ -5,7 +5,7 @@ final class DisplayShieldWindow: NSWindow {
   override var canBecomeKey: Bool { false }
   override var canBecomeMain: Bool { false }
 
-  init(frame: CGRect, unlockTitle: String? = nil) {
+  init(frame: CGRect, unlockTitle: String? = nil, webManagement: NSView? = nil) {
     super.init(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
     isReleasedWhenClosed = false
     isMovable = false
@@ -14,6 +14,14 @@ final class DisplayShieldWindow: NSWindow {
     hasShadow = false
     level = .mainMenu
     if let unlockTitle { showUnlockHint(unlockTitle) }
+    if let webManagement, let contentView {
+      webManagement.translatesAutoresizingMaskIntoConstraints = false
+      contentView.addSubview(webManagement)
+      NSLayoutConstraint.activate([
+        webManagement.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+        webManagement.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 16),
+      ])
+    }
   }
 
   private func showUnlockHint(_ title: String) {

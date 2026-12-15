@@ -16,6 +16,14 @@ public struct RootProps: Equatable, Sendable {
   public let externalPointerLocked: Bool
   public let showsPointerSetupHelp: Bool
   public let webServerURL: String?
+  public let showsMacStatusOnRemainingDisplay: Bool
+
+  public var standbyWebManagementURL: String? {
+    switch mode {
+    case .exhibiting, .paused, .safeHold: webServerURL
+    default: nil
+    }
+  }
 }
 
 public struct RemoteManagementProps: Equatable, Sendable {
