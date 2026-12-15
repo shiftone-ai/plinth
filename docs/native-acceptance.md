@@ -11,7 +11,8 @@ Mac版は全画面固定とウィンドウ表示に対応する．全画面固�
 1. 展示先を接続したままダミープラグを抜き差しする．ページが維持され，展示が継続することを確認する．
 2. 展示先の電源を切り，再投入する．macOSが切断を認識した場合は再接続後に画面構成が2秒間安定すると，元の画面で最初の項目から再開する．切断を認識しなかった場合は展示が継続する．
 3. 展示先のケーブルを抜く．別の画面に展示が移らず，待機中は `pmset -g assertions` でPlinthが本体のアイドルスリープだけを抑止していることを確認する．ケーブルを再接続し，電源再投入と同じ条件で再開することを確認する．
-4. 再接続を待つ間に管理者解除を開始する．再接続後も認証画面が維持され，認証成功後に管理画面へ移行することを確認する．
+4. 再開した展示先のケーブルをもう一度抜く．ケーブルを外したまま `⌘ ⌥ ⇧ K` を押し，内蔵画面にパスワード欄が表示され，認証後に管理画面へ移行することを確認する．
+5. 展示先を再接続して展示を開始する．再度切断した状態で管理者解除を開始し，認証前にケーブルを接続する．認証画面が維持され，成功後に管理画面へ移行することを確認する．
 
 ## 展示中の通知
 
@@ -57,6 +58,17 @@ xcodebuild -project Plinth.xcodeproj -scheme Plinth \
 1画面の全領域への展示，アプリ切替・終了要求の抑制，管理者解除後のウィンドウ復元を確認する．Dock・メニューバーの端での操作やOSジェスチャなどは，自動試験だけで確認済みとは扱わず，次の手動試験で確認する．終了後はprojectを既定値で生成し直す．
 
 内蔵画面と外部画面があるMacでは，同じproject設定で `testBuiltInDisplayShowsAdministratorShortcut` を実行する．外部画面に試験用Webページを出し，内蔵画面の遮蔽に解除案内と `⌘ ⌥ ⇧ K` が見えること，ショートカットで認証画面へ進み，解除後に遮蔽が消えることを確かめる．XCTestの画像を結果bundleに保存する．この試験は画面間のカーソル制限や通知の抑制を検証しない．
+
+内蔵画面と外部画面が1台ずつある専用Macでは，ケーブル切断後の認証を次のコマンドで検証できる．試験が切断を指示したら90秒以内に外部画面の映像ケーブルを外し，内蔵キーボードで `⌘ ⌥ ⇧ K` を押す．試験が内蔵画面のパスワード欄を操作し，認証後の管理画面を確認する．
+
+```sh
+python3 scripts/create-xcode-project.py --enable-ui-tests --enable-os-tests
+TEST_RUNNER_PLINTH_PHYSICAL_DISCONNECT=1 xcodebuild -project Plinth.xcodeproj -scheme Plinth \
+  -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath .build/xcode \
+  -only-testing:KioskUITests/KioskWorkflowUITests/testBuiltInDisplayAllowsUnlockAfterExhibitionDisplayIsDisconnected \
+  -resultBundlePath .build/plinth-display-disconnect.xcresult test
+```
 
 ## 通常モードの手動試験
 

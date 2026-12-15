@@ -124,6 +124,14 @@ public struct RootState: Equatable, Sendable {
   public var shortcutResetAcceptedDuringResume = false
   public var pointerCaptureOperation: OperationToken?
 
+  public var canReactivateForMacDisplayLoss: Bool {
+    guard mode == .safeHold, presentationAcquired,
+      exhibitionStopReason != .foregroundRepeatedlyLost,
+      let activeMacDisplayID, let macDisplays, !macDisplays.isEmpty
+    else { return false }
+    return !macDisplays.contains { $0.id == activeMacDisplayID }
+  }
+
   public var idleSleepPolicy: IdleSleepPolicy {
     guard macDisplays != nil else { return .unrestricted }
     if mode == .enteringKiosk || mode == .exhibiting { return .preventSystemAndDisplay }

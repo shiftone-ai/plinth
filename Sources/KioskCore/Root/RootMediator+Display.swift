@@ -140,27 +140,14 @@ extension RootMediator {
     guard let target = state.activeMacDisplayID else {
       return requiresStableDisplay(state) ? hold(next, token: token) : .handled(.init(next))
     }
-    let targetConnected = displays.contains { $0.id == target }
-    let canRecover =
-      state.macDisplayRecovery != nil || state.mode == .exhibiting || state.mode == .enteringKiosk
-    if !canRecover {
-      let transition =
-        requiresStableDisplay(state) ? hold(next, token: token) : .handled(.init(next))
-      guard !targetConnected, state.presentationAcquired,
-        [.safeHold, .paused, .unlocking].contains(state.mode),
-        case .handled(var updated) = transition
-      else { return transition }
-      updated.effects.append(Effect(token, .refreshMacPresentation))
-      return .handled(updated)
-    }
-    if !targetConnected {
-      next.macDisplayRecovery = .waitingForDisplay
-      guard case .handled(var stopped) = hold(next, token: token) else { return .bubble }
-      stopped.effects.append(Effect(token, .refreshMacPresentation))
-      return .handled(stopped)
+    guard displays.contains(where: { $0.id == target }) else {
+      return missingMacDisplay(next, token: token)
     }
     if state.macDisplayRecovery != nil {
       return settleDisplay(next, envelope, deadline: envelope.timestamp + 2)
+    }
+    guard state.mode == .exhibiting || state.mode == .enteringKiosk else {
+      return requiresStableDisplay(state) ? hold(next, token: token) : .handled(.init(next))
     }
     if state.macDisplays?.map(\.id) == displays.map(\.id),
       state.macDisplays?.first(where: { $0.id == target })?.frame
@@ -169,6 +156,34 @@ extension RootMediator {
       return hold(next, token: token)
     }
     return .handled(.init(next, effects: [Effect(token, .refreshMacPresentation)]))
+  }
+
+  private static func missingMacDisplay(
+    _ state: RootState, token: OperationToken
+  ) -> Mediation<RootState> {
+    var next = state
+    let refresh = Effect(token, .refreshMacPresentation)
+    switch state.mode {
+    case .unlocking:
+      let controls: [ChildControl] =
+        state.unlockReturnMode == .safeHold ? [] : [.init(.exhibition, .stopExhibition)]
+      next.unlockReturnMode = .safeHold
+      return .handled(.init(next, effects: [refresh], childControls: controls))
+    case .enteringKiosk, .exhibiting, .safeHold, .paused:
+      let shouldWait =
+        state.macDisplayRecovery != nil || state.mode == .exhibiting || state.mode == .enteringKiosk
+      if shouldWait { next.macDisplayRecovery = .waitingForDisplay }
+      let result = shouldWait ? hold(next, token: token) : .handled(.init(next))
+      guard shouldWait || state.presentationAcquired, case .handled(var stopped) = result
+      else { return result }
+      stopped.effects.append(refresh)
+      if stopped.state.canReactivateForMacDisplayLoss {
+        stopped.effects.append(Effect(token, .reactivateApplication))
+      }
+      return .handled(stopped)
+    default:
+      return .handled(.init(next))
+    }
   }
 
 }

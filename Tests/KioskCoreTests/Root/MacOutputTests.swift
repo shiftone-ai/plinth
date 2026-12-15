@@ -148,8 +148,7 @@ struct MacOutputTests {
     #expect(changed.childControls.isEmpty)
   }
 
-  @Test(arguments: [Event.applicationDeactivated, .unlockRequested])
-  func unpluggingAfterInterruptionRelocatesThePresentationForUnlock(interruption: Event) throws {
+  @Test func unpluggingAfterForegroundLossRelocatesThePresentationForUnlock() throws {
     var profile = try fixtureProfile()
     profile.returnsToFront = false
     var root = RootState()
@@ -159,7 +158,7 @@ struct MacOutputTests {
     root.activeMacDisplayID = "external-1"
     root.presentationAcquired = true
     let interrupted = try #require(
-      handled(RootMediator.reduce(root, envelope(interruption, source: .platform))))
+      handled(RootMediator.reduce(root, envelope(.applicationDeactivated, source: .platform))))
 
     let disconnected = try #require(
       handled(
@@ -169,6 +168,7 @@ struct MacOutputTests {
     #expect(disconnected.state.mode == .safeHold)
     #expect(disconnected.state.macDisplayRecovery == nil)
     #expect(disconnected.effects.map(\.kind).contains(.refreshMacPresentation))
+    #expect(disconnected.effects.map(\.kind).contains(.reactivateApplication))
 
     let unlocked = try #require(
       handled(

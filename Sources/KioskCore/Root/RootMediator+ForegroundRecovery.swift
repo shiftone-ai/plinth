@@ -8,7 +8,9 @@ extension RootMediator {
     _ state: RootState, _ envelope: EventEnvelope, token: OperationToken
   ) -> Mediation<RootState> {
     guard envelope.source == .platform else { return .reject(state, .wrongSource) }
-    if recoversForeground(state) { return recoverForeground(state, envelope, token: token) }
+    if recoversForeground(state) || state.canReactivateForMacDisplayLoss {
+      return recoverForeground(state, envelope, token: token)
+    }
     var next = state
     if state.mobileDisplays != nil { next.mobileForeground = false }
     let interruptedExhibition =

@@ -91,7 +91,9 @@ public final class PresentationAdapter: PresentationPort {
 
   public func reactivate() {
     guard !preview else { return }
-    NSApplication.shared.activate(ignoringOtherApps: true)
+    if !NSApplication.shared.isActive {
+      NSApplication.shared.activate(ignoringOtherApps: true)
+    }
     window.makeKeyAndOrderFront(nil)
     for shield in shields { shield.orderFrontRegardless() }
   }
