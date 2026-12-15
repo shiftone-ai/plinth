@@ -33,7 +33,8 @@ public protocol PresentationPort: AnyObject {
   func capturePointer(_ token: OperationToken) async -> Bool
   func releasePointer()
   func cancelPointerCapture(_ token: OperationToken)
-  func setIdleSleepDisabled(_ disabled: Bool)
+  func setIdleSleepPolicy(_ policy: IdleSleepPolicy)
+  func refreshMacPresentation()
   func confinePointer(_ point: SurfacePoint) -> Bool
 }
 
@@ -46,7 +47,8 @@ extension PresentationPort {
   public func capturePointer(_ token: OperationToken) async -> Bool { false }
   public func releasePointer() {}
   public func cancelPointerCapture(_ token: OperationToken) {}
-  public func setIdleSleepDisabled(_ disabled: Bool) {}
+  public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {}
+  public func refreshMacPresentation() {}
   public func confinePointer(_ point: SurfacePoint) -> Bool { false }
 }
 

@@ -253,6 +253,7 @@ Exhibiting → LeavingKiosk
 Paused → EnteringKiosk（Webで再開）
 Paused → Unlocking → LeavingKiosk → Administration（端末で認証）
 SafeHold → EnteringKiosk（Webで再開，開始条件を満たす場合）
+SafeHold → EnteringKiosk（Macの全画面固定で元の展示先が復帰し，画面構成が2秒間安定した場合）
 
 EnteringKiosk / Exhibiting / Unlocking / LeavingKiosk
   → SafeHold
@@ -468,7 +469,7 @@ Webからの管理を端末で有効にすると，端末内のHTTPサーバー�
 
 アプリが固まった場合の管理者復旧は，アプリ内ショートカットだけに依存できない．スタッフ側の端末アクセスを運用上確保する．開発中はOSの最終的な復旧経路を封じる設定を有効にしない．
 
-ディスプレイの切断・追加，アプリの非アクティブ化はPlatformのFactとしてRootに通知する．対象外の構成ではSafeHoldに入り，再開前に管理者確認を求める．Macの展示中に前面を失った場合は，展示を続けてPlinthを前面へ戻す．管理者はこの動作をオフにできる．詳細は [Macの展示出力](mac-output.md#前面の維持) を参照する．iPad・iPhoneの一時的なアプリ切替に限り，Plinthへ戻ったときに展示を再開する．管理者解除・OSのスリープ通知・画面の切断はこの対象にしない．詳細は [外部表示](mobile-external-output.md) を参照する．物理ディスプレイ変更の瞬間にもデスクトップが絶対に見えない，という保証はしない．
+ディスプレイの切断・追加，アプリの非アクティブ化はPlatformのFactとしてRootに通知する．Macの全画面固定では展示先以外の切断・追加で展示を継続する．展示先の切断時はSafeHoldで[元の画面の再接続](mac-output.md#画面の再接続)を待つ．Macの展示中に前面を失った場合は，展示を継続してPlinthを前面へ戻す．管理者はこの動作をオフにできる．詳細は [Macの展示出力](mac-output.md#前面の維持) を参照する．iPad・iPhoneの一時的なアプリ切替に限り，Plinthへ戻ったときに展示を再開する．管理者解除・OSのスリープ通知・画面の切断はこの対象にしない．詳細は [外部表示](mobile-external-output.md) を参照する．物理ディスプレイ変更の瞬間にもデスクトップが絶対に見えない，という保証はしない．
 
 ## 12. 設定と保存
 

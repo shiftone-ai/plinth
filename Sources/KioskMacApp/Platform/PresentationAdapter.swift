@@ -13,7 +13,7 @@ public final class PresentationAdapter: PresentationPort {
   private var previousFrame: NSRect?
   private var previousStyle: NSWindow.StyleMask?
   private var previousMovable: Bool?
-  private var appliedPresentation: (request: PresentationRequest, frame: NSRect)?
+  private var appliedPresentation: PresentationRequest?
   private var shields: [DisplayShieldWindow] = []
   private var idleSleepActivity: NSObjectProtocol?
   private let pointer = MacPointerAdapter()
@@ -31,37 +31,61 @@ public final class PresentationAdapter: PresentationPort {
   }
 
   public func apply(_ request: PresentationRequest) -> Bool {
+    if let appliedPresentation, appliedPresentation != request { return false }
     guard displays.count > 0,
       let frame = displays.frame(for: request.displayID)
     else { return false }
-    // Foreground recovery can retain the same kiosk presentation.
-    if let appliedPresentation {
-      return appliedPresentation.request == request && appliedPresentation.frame == frame
-    }
-    previousFrame = window.frame
-    previousStyle = window.styleMask
-    previousMovable = window.isMovable
-    if !preview && request.mode == .fixedFullscreen {
-      previousOptions = NSApplication.shared.presentationOptions
-      NSApplication.shared.presentationOptions = Self.fixedFullscreenOptions
-      window.styleMask = [.borderless]
-      window.isMovable = false
-      window.setFrame(frame, display: true)
-      window.level = .mainMenu
-      pointer.start(frame: frame, displayID: request.displayID)
-      for display in displays.availableDisplays where display.id != request.displayID {
-        guard let shieldFrame = displays.frame(for: display.id), shieldFrame != frame else {
-          continue
-        }
-        let shield = DisplayShieldWindow(
-          frame: shieldFrame, unlockTitle: display.builtIn ? unlockTitle() : nil)
-        shields.append(shield)
-        shield.orderFrontRegardless()
+    if appliedPresentation == nil {
+      previousFrame = window.frame
+      previousStyle = window.styleMask
+      previousMovable = window.isMovable
+      if !preview && request.mode == .fixedFullscreen {
+        previousOptions = NSApplication.shared.presentationOptions
+        NSApplication.shared.presentationOptions = Self.fixedFullscreenOptions
+        window.styleMask = [.borderless]
+        window.isMovable = false
+        window.level = .mainMenu
       }
     }
+    appliedPresentation = request
     window.acceptsMouseMovedEvents = true
-    appliedPresentation = (request, frame)
+    if !preview && request.mode == .fixedFullscreen {
+      arrangeWindows(frame: frame, displayID: request.displayID)
+    }
     return true
+  }
+
+  public func refreshMacPresentation() {
+    guard !preview, let request = appliedPresentation, request.mode == .fixedFullscreen else {
+      return
+    }
+    if let frame = displays.frame(for: request.displayID) {
+      arrangeWindows(frame: frame, displayID: request.displayID)
+    } else {
+      pointer.stop()
+      let available = displays.availableDisplays
+      let statusDisplay = available.first(where: { $0.builtIn }) ?? available.first
+      if let statusDisplay, let frame = displays.frame(for: statusDisplay.id) {
+        arrangeWindows(frame: frame, displayID: nil)
+      } else {
+        closeShields()
+      }
+    }
+  }
+
+  private func arrangeWindows(frame: NSRect, displayID: String?) {
+    window.setFrame(frame, display: true)
+    if let displayID { pointer.start(frame: frame, displayID: displayID) }
+    closeShields()
+    for display in displays.availableDisplays where display.id != displayID {
+      guard let shieldFrame = displays.frame(for: display.id), shieldFrame != frame else {
+        continue
+      }
+      let shield = DisplayShieldWindow(
+        frame: shieldFrame, unlockTitle: display.builtIn ? unlockTitle() : nil)
+      shields.append(shield)
+      shield.orderFrontRegardless()
+    }
   }
 
   public func reactivate() {
@@ -82,28 +106,43 @@ public final class PresentationAdapter: PresentationPort {
 
   public func prepareExternalScene(_ token: OperationToken) async -> Bool { false }
   public func cancelScenePreparation(_ token: OperationToken) {}
-  public func confinePointer(_ point: SurfacePoint) -> Bool { pointer.confine(point) }
-
-  public func setIdleSleepDisabled(_ disabled: Bool) {
-    if disabled {
-      guard idleSleepActivity == nil else { return }
-      idleSleepActivity = ProcessInfo.processInfo.beginActivity(
-        options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled],
-        reason: "Plinth exhibition")
-    } else if let idleSleepActivity {
-      ProcessInfo.processInfo.endActivity(idleSleepActivity)
-      self.idleSleepActivity = nil
+  public func confinePointer(_ point: SurfacePoint) -> Bool {
+    if pointer.confine(point) { return true }
+    if let target = appliedPresentation?.displayID {
+      let available = displays.availableDisplays
+      if !available.contains(where: { $0.id == target }) {
+        pointerEvents?(.macDisplaysChanged(available))
+      }
     }
+    return false
   }
 
-  public func release() {
-    setIdleSleepDisabled(false)
-    pointer.stop()
+  public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {
+    let previous = idleSleepActivity
+    switch policy {
+    case .unrestricted:
+      idleSleepActivity = nil
+    case .preventSystem, .preventSystemAndDisplay:
+      var options: ProcessInfo.ActivityOptions = [.idleSystemSleepDisabled]
+      if policy == .preventSystemAndDisplay { options.insert(.idleDisplaySleepDisabled) }
+      idleSleepActivity = ProcessInfo.processInfo.beginActivity(
+        options: options, reason: "Plinth exhibition")
+    }
+    if let previous { ProcessInfo.processInfo.endActivity(previous) }
+  }
+
+  private func closeShields() {
     for shield in shields {
       shield.orderOut(nil)
       shield.close()
     }
     shields.removeAll()
+  }
+
+  public func release() {
+    setIdleSleepPolicy(.unrestricted)
+    pointer.stop()
+    closeShields()
     if let options = previousOptions { NSApplication.shared.presentationOptions = options }
     if let style = previousStyle { window.styleMask = style }
     if let movable = previousMovable { window.isMovable = movable }

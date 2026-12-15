@@ -52,6 +52,7 @@ public enum Event: Equatable, Sendable {
   case mobileDisplaysChanged(MobileDisplayAvailability)
   case guidedAccessStatusChanged(Bool)
   case macDisplaysChanged([DisplayDescriptor])
+  case displayRecoveryDeadlineReached(OperationToken)
   case prepareExternalSceneRequested
   case externalScenePrepared(OperationToken)
   case externalScenePreparationFailed(OperationToken)

@@ -7,13 +7,19 @@ public enum RootMediator {
       withSharedURLLifecycle(
         reduceEvent(state, envelope, context: context), before: state, envelope),
       before: state, envelope)
-    guard case .handled(var transition) = result,
-      state.preventsIdleSleep != transition.state.preventsIdleSleep
-    else { return result }
-    let effect = Effect(
-      envelope.token(owner: .root, epoch: transition.state.epoch),
-      .setIdleSleepDisabled(transition.state.preventsIdleSleep))
-    if !transition.effects.contains(effect) { transition.effects.append(effect) }
+    guard case .handled(var transition) = result else { return result }
+    let token = envelope.token(owner: .root, epoch: transition.state.epoch)
+    if transition.state.mode != .safeHold { transition.state.macDisplayRecovery = nil }
+    if let pending = state.macDisplayRecovery?.operation,
+      pending != transition.state.macDisplayRecovery?.operation,
+      envelope.event != .displayRecoveryDeadlineReached(pending)
+    {
+      transition.effects.append(Effect(token, .cancelOperation(pending)))
+    }
+    if state.idleSleepPolicy != transition.state.idleSleepPolicy {
+      transition.effects.append(
+        Effect(token, .setIdleSleepPolicy(transition.state.idleSleepPolicy)))
+    }
     return .handled(transition)
   }
 
@@ -169,7 +175,9 @@ public enum RootMediator {
 
     case .systemWillSleep:
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }
-      return hold(state, token: token)
+      var next = state
+      next.macDisplayRecovery = nil
+      return hold(next, token: token)
 
     case .unlockDeadlineReached(let completed):
       guard envelope.source == .idleClock, state.unlockTimeoutOperation == completed else {
@@ -364,7 +372,7 @@ public enum RootMediator {
 
     case .prepareExternalSceneRequested, .externalScenePrepared,
       .externalScenePreparationFailed, .mobileDisplaysChanged, .macDisplaysChanged,
-      .displayCountChanged:
+      .displayCountChanged, .displayRecoveryDeadlineReached:
       return reduceDisplay(state, envelope, context: context)
 
     case .nativeInput(let input, let scope):
@@ -527,8 +535,12 @@ public enum RootMediator {
     next.administratorSession = false
     clearCatalogAdministrationConfirmations(&next)
     let fileEffects = cancelCatalogFileOperations(&next, token: token)
-    let settings = state.mobileDisplays == nil ? profile.macOutput ?? .init() : .init()
+    var settings = state.mobileDisplays == nil ? profile.macOutput ?? .init() : .init()
+    if state.macDisplayRecovery == .awaitingStop {
+      settings.displayID = state.activeMacDisplayID
+    }
     let display = state.macDisplays.flatMap { DisplaySelection.select(settings, from: $0) }
+    next.activeMacDisplayID = settings.mode == .fixedFullscreen ? display?.id : nil
     let usesExternalDisplay =
       state.mobileDisplays != nil && profile.exhibitionDestination == .externalDisplay
     let externalMode =
@@ -562,6 +574,7 @@ public enum RootMediator {
     }
     next.mode = .administration
     next.activeProfile = nil
+    next.activeMacDisplayID = nil
     let statusToken = OperationToken(
       owner: .credentials, ownerEpoch: token.ownerEpoch, operationID: token.operationID)
     next.biometricStatusOperation = statusToken

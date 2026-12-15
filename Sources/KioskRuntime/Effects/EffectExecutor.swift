@@ -36,13 +36,17 @@ public final class EffectExecutor: EffectExecuting {
     case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
       .captureExternalPointer, .openInformationPage, .loginItem, .requestMediaCaptureAccess:
       source = .platform
-    case .setIdleSleepDisabled(let disabled):
-      port.setIdleSleepDisabled(disabled)
+    case .refreshMacPresentation:
+      port.refreshMacPresentation()
+      return
+    case .setIdleSleepPolicy(let policy):
+      port.setIdleSleepPolicy(policy)
       return
     case .releaseExternalPointer, .confineNativePointer: return
     case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:
       source = .webSurface
     case .scheduleIdle, .scheduleRetry, .scheduleItem, .scheduleUnlockTimeout,
+      .scheduleDisplayRecovery,
       .scheduleRemotePairingDeadline, .scheduleRemotePairingCodeExpiry,
       .scheduleRemoteCommandDeadline, .scheduleSharedURLExpiry:
       source = .idleClock

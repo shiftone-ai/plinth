@@ -7,6 +7,8 @@ extension RootMediator {
       return reduceExternalScene(state, envelope)
     case .mobileDisplaysChanged:
       return reduceMobileDisplay(state, envelope)
+    case .displayRecoveryDeadlineReached(let completed):
+      return displayRecoveryDeadline(state, envelope, completed: completed)
     case .macDisplaysChanged, .displayCountChanged:
       return reduceMacDisplay(state, envelope)
     default: return .bubble
@@ -86,6 +88,35 @@ extension RootMediator {
     }
   }
 
+  private static func settleDisplay(
+    _ state: RootState, _ envelope: EventEnvelope, deadline: Double
+  ) -> Mediation<RootState> {
+    var next = state
+    let token = envelope.token(owner: .root, epoch: state.epoch)
+    next.macDisplayRecovery = .settling(token, deadline: deadline)
+    return .handled(
+      .init(
+        next,
+        effects: [
+          Effect(token, .refreshMacPresentation),
+          Effect(token, .scheduleDisplayRecovery(deadline: deadline)),
+        ]))
+  }
+
+  private static func displayRecoveryDeadline(
+    _ state: RootState, _ envelope: EventEnvelope, completed: OperationToken
+  ) -> Mediation<RootState> {
+    guard envelope.source == .idleClock,
+      case .settling(completed, let deadline) = state.macDisplayRecovery
+    else { return .reject(state, .staleOperation) }
+    guard envelope.timestamp >= deadline else {
+      return settleDisplay(state, envelope, deadline: deadline)
+    }
+    var next = state
+    next.macDisplayRecovery = .awaitingStop
+    return .handled(.init(next, childControls: [.init(.exhibition, .stopExhibition)]))
+  }
+
   private static func reduceMacDisplay(
     _ state: RootState, _ envelope: EventEnvelope
   ) -> Mediation<RootState> {
@@ -99,10 +130,27 @@ extension RootMediator {
       next.macDisplays = displays
       next.foregroundResume = .none
       next.displayCount = displays.count
-      if requiresStableDisplay(state) {
+      guard let target = state.activeMacDisplayID,
+        state.macDisplayRecovery != nil || state.mode == .exhibiting || state.mode == .enteringKiosk
+      else {
+        return requiresStableDisplay(state) ? hold(next, token: token) : .handled(.init(next))
+      }
+      if !displays.contains(where: { $0.id == target }) {
+        next.macDisplayRecovery = .waitingForDisplay
+        guard case .handled(var stopped) = hold(next, token: token) else { return .bubble }
+        stopped.effects.append(Effect(token, .refreshMacPresentation))
+        return .handled(stopped)
+      }
+      if state.macDisplayRecovery != nil {
+        return settleDisplay(next, envelope, deadline: envelope.timestamp + 2)
+      }
+      if state.macDisplays?.map(\.id) == displays.map(\.id),
+        state.macDisplays?.first(where: { $0.id == target })?.frame
+          != displays.first(where: { $0.id == target })?.frame
+      {
         return hold(next, token: token)
       }
-      return .handled(.init(next))
+      return .handled(.init(next, effects: [Effect(token, .refreshMacPresentation)]))
 
     case .displayCountChanged(let count):
       guard envelope.source == .platform else { return .reject(state, .wrongSource) }

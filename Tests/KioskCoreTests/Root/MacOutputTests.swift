@@ -37,7 +37,8 @@ struct MacOutputTests {
     #expect(started.state.mode == .enteringKiosk)
     #expect(
       started.effects.map(\.kind) == [
-        .applyPresentation(.init(displayID: "external-2")), .setIdleSleepDisabled(true),
+        .applyPresentation(.init(displayID: "external-2")),
+        .setIdleSleepPolicy(.preventSystemAndDisplay),
       ])
     root.macDisplays = Array(screens.prefix(2))
     let rejected = try #require(
@@ -56,7 +57,7 @@ struct MacOutputTests {
     #expect(
       window.effects.map(\.kind) == [
         .applyPresentation(.init(mode: .projectionWindow, displayID: "internal")),
-        .setIdleSleepDisabled(true),
+        .setIdleSleepPolicy(.preventSystemAndDisplay),
       ])
   }
 
@@ -68,7 +69,7 @@ struct MacOutputTests {
     let stopped = try #require(
       handled(RootMediator.reduce(root, envelope(.systemWillSleep, source: .platform))))
     #expect(stopped.state.mode == .safeHold)
-    #expect(stopped.effects.map(\.kind) == [.setIdleSleepDisabled(false)])
+    #expect(stopped.effects.map(\.kind) == [.setIdleSleepPolicy(.unrestricted)])
   }
 
   @Test func administratorUnlockAllowsIdleSleepUntilCancelled() throws {
@@ -78,11 +79,11 @@ struct MacOutputTests {
     root.presentationAcquired = true
     let opened = try #require(
       handled(RootMediator.reduce(root, envelope(.unlockRequested, source: .platform))))
-    #expect(opened.effects.map(\.kind).contains(.setIdleSleepDisabled(false)))
+    #expect(opened.effects.map(\.kind).contains(.setIdleSleepPolicy(.unrestricted)))
     let cancelled = try #require(
       handled(RootMediator.reduce(opened.state, envelope(.unlockCancelled, source: .unlock, id: 2)))
     )
-    #expect(cancelled.effects.map(\.kind).contains(.setIdleSleepDisabled(true)))
+    #expect(cancelled.effects.map(\.kind).contains(.setIdleSleepPolicy(.preventSystemAndDisplay)))
   }
 
   @Test func legacyProfileDecodesWithoutMacOutputAndExplicitSelectionRoundTrips() throws {
@@ -113,6 +114,7 @@ struct MacOutputTests {
     var root = RootState()
     root.mode = .exhibiting
     root.macDisplays = [display]
+    root.activeMacDisplayID = display.id
     let resized = DisplayDescriptor(
       id: display.id, name: display.name, builtIn: display.builtIn,
       frame: .init(x: 0, y: 0, width: 1280, height: 720))

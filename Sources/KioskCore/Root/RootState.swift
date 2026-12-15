@@ -13,6 +13,21 @@ public enum WebExitDestination: Equatable, Sendable {
   case restart, paused
 }
 
+public enum IdleSleepPolicy: Equatable, Sendable {
+  case unrestricted, preventSystem, preventSystemAndDisplay
+}
+
+public enum MacDisplayRecovery: Equatable, Sendable {
+  case waitingForDisplay
+  case settling(OperationToken, deadline: Double)
+  case awaitingStop
+
+  public var operation: OperationToken? {
+    if case .settling(let token, _) = self { return token }
+    return nil
+  }
+}
+
 public struct RootState: Equatable, Sendable {
   public var credentialOperation: OperationToken?
   public var credentialConfigurationFailed = false
@@ -92,6 +107,8 @@ public struct RootState: Equatable, Sendable {
   public var mobileForeground = true
   public var guidedAccessEnabled: Bool?
   public var exhibitionStopReason: ExhibitionStopReason?
+  public var activeMacDisplayID: String?
+  public var macDisplayRecovery: MacDisplayRecovery?
   public var macDisplays: [DisplayDescriptor]?
   public var externalSceneOperation: OperationToken?
   public var externalScenePreparationFailed = false
@@ -107,8 +124,10 @@ public struct RootState: Equatable, Sendable {
   public var shortcutResetAcceptedDuringResume = false
   public var pointerCaptureOperation: OperationToken?
 
-  public var preventsIdleSleep: Bool {
-    macDisplays != nil && (mode == .enteringKiosk || mode == .exhibiting)
+  public var idleSleepPolicy: IdleSleepPolicy {
+    guard macDisplays != nil else { return .unrestricted }
+    if mode == .enteringKiosk || mode == .exhibiting { return .preventSystemAndDisplay }
+    return macDisplayRecovery == nil ? .unrestricted : .preventSystem
   }
 
   public func canPresent(_ profile: KioskProfile) -> Bool {
