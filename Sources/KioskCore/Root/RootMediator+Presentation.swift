@@ -44,10 +44,7 @@ extension RootMediator {
       next.mode = .safeHold
       next.mobileExhibitionResumePending = false
       next.shortcutResetAcceptedDuringResume = false
-      if state.webRestartInProgress {
-        next.webRestartInProgress = false
-        next.webRestartFailed = true
-      }
+      next.failWebRestartIfInProgress()
       return .handled(.init(next))
 
     default: return .bubble
@@ -120,7 +117,10 @@ extension RootMediator {
       else { return .handled(.init(next)) }
       return enter(next, profile: profile, token: token)
     }
-    if state.mode == .safeHold { return .handled(.init(state)) }
+    if state.mode == .safeHold || (state.mode == .unlocking && state.unlockReturnMode == .safeHold)
+    {
+      return .handled(.init(state))
+    }
     guard state.mode == .leavingKiosk || state.mode == .terminating else {
       return .reject(state, .invalidState)
     }

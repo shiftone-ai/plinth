@@ -10,7 +10,7 @@ public final class EffectExecutor: EffectExecuting {
 
   public func execute(_ effect: Effect) {
     if case .confineNativePointer(let point) = effect.kind {
-      if !port.confinePointer(point) { resultSink?(.nativePointerConstraintFailed, .platform) }
+      if let event = port.confinePointer(point) { resultSink?(event, .platform) }
       return
     }
     if case .releaseExternalPointer = effect.kind {

@@ -67,6 +67,7 @@ public final class PresentationAdapter: PresentationPort {
       let statusDisplay = available.first(where: { $0.builtIn }) ?? available.first
       if let statusDisplay, let frame = displays.frame(for: statusDisplay.id) {
         arrangeWindows(frame: frame, displayID: nil)
+        window.makeKeyAndOrderFront(nil)
       } else {
         closeShields()
       }
@@ -90,7 +91,9 @@ public final class PresentationAdapter: PresentationPort {
 
   public func reactivate() {
     guard !preview else { return }
-    NSApplication.shared.activate(ignoringOtherApps: true)
+    if !NSApplication.shared.isActive {
+      NSApplication.shared.activate(ignoringOtherApps: true)
+    }
     window.makeKeyAndOrderFront(nil)
     for shield in shields { shield.orderFrontRegardless() }
   }
@@ -106,15 +109,15 @@ public final class PresentationAdapter: PresentationPort {
 
   public func prepareExternalScene(_ token: OperationToken) async -> Bool { false }
   public func cancelScenePreparation(_ token: OperationToken) {}
-  public func confinePointer(_ point: SurfacePoint) -> Bool {
-    if pointer.confine(point) { return true }
+  public func confinePointer(_ point: SurfacePoint) -> Event? {
+    if pointer.confine(point) { return nil }
     if let target = appliedPresentation?.displayID {
       let available = displays.availableDisplays
       if !available.contains(where: { $0.id == target }) {
-        pointerEvents?(.macDisplaysChanged(available))
+        return .macDisplaysChanged(available)
       }
     }
-    return false
+    return .nativePointerConstraintFailed
   }
 
   public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {

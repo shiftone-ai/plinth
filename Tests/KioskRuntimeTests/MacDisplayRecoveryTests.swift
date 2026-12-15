@@ -101,4 +101,58 @@ struct MacDisplayRecoveryTests {
     #expect(runtime.snapshot.root.mode == .paused)
     #expect(runtime.snapshot.root.macDisplayRecovery == nil)
   }
+
+  @Test func deactivationAfterDisconnectRequestsForegroundForUnlock() throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    let runtime = fixture.runtime
+    runtime.send(.macDisplaysChanged([laptop, monitor]), from: .platform)
+    try fixture.startExhibiting()
+    runtime.send(.macDisplaysChanged([laptop]), from: .platform)
+    let beforeDeactivation = fixture.port.effects.count
+
+    runtime.send(.applicationDeactivated, from: .platform)
+
+    #expect(runtime.snapshot.root.mode == .safeHold)
+    #expect(
+      fixture.port.effects.dropFirst(beforeDeactivation).map(\.kind) == [.reactivateApplication])
+  }
+
+  @Test(arguments: [false, true])
+  func disconnectKeepsAnOpenUnlock(cancel: Bool) throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    let runtime = fixture.runtime
+    runtime.send(.macDisplaysChanged([laptop, monitor]), from: .platform)
+    try fixture.startExhibiting()
+    try #require(runtime.send(.unlockRequested, from: .platform).reply == .accepted)
+    let unlockID = try #require(runtime.snapshot.root.unlockID)
+    let beforeDisconnect = fixture.port.effects.count
+    runtime.send(.macDisplaysChanged([laptop]), from: .platform)
+    try #require(runtime.rootProps.props.showsUnlock)
+    #expect(runtime.snapshot.root.unlockID == unlockID)
+    #expect(runtime.snapshot.root.macDisplayRecovery == nil)
+    #expect(
+      fixture.port.effects.dropFirst(beforeDisconnect).map(\.kind).contains(.refreshMacPresentation)
+    )
+    let release = try #require(runtime.snapshot.exhibition.releaseOperation)
+    fixture.port.deliver(.surfaceReleased(release), source: .webSurface)
+
+    if cancel {
+      #expect(runtime.send(.unlockCancelled, from: .unlock).reply == .accepted)
+      #expect(runtime.snapshot.root.mode == .safeHold)
+      #expect(runtime.snapshot.exhibition.phase == .inactive)
+    } else {
+      runtime.send(.macDisplaysChanged([laptop, monitor]), from: .platform)
+      #expect(runtime.snapshot.root.unlockID == unlockID)
+      #expect(runtime.snapshot.root.macDisplayRecovery == nil)
+      runtime.send(.passcodeEdited("fixture"), from: .unlock)
+      #expect(runtime.send(.passcodeSubmitted, from: .unlock).reply == .accepted)
+      let verification = try #require(runtime.snapshot.administration.verification)
+      fixture.port.deliver(.credentialVerified(verification, succeeded: true), source: .credentials)
+      let presentation = try #require(runtime.snapshot.root.presentationOperation)
+      fixture.port.deliver(.presentationReleased(presentation), source: .platform)
+      #expect(runtime.rootProps.props.showsAdministration)
+    }
+  }
 }

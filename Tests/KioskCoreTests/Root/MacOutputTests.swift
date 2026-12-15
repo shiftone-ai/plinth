@@ -147,4 +147,55 @@ struct MacOutputTests {
     #expect(changed.effects.isEmpty)
     #expect(changed.childControls.isEmpty)
   }
+
+  @Test func unpluggingAfterForegroundLossRelocatesThePresentationForUnlock() throws {
+    var profile = try fixtureProfile()
+    profile.returnsToFront = false
+    var root = RootState()
+    root.mode = .exhibiting
+    root.macDisplays = screens
+    root.activeProfile = profile
+    root.activeMacDisplayID = "external-1"
+    root.presentationAcquired = true
+    let interrupted = try #require(
+      handled(RootMediator.reduce(root, envelope(.applicationDeactivated, source: .platform))))
+
+    let disconnected = try #require(
+      handled(
+        RootMediator.reduce(
+          interrupted.state,
+          envelope(.macDisplaysChanged([screens[0]]), source: .platform, id: 2))))
+    #expect(disconnected.state.mode == .safeHold)
+    #expect(disconnected.state.macDisplayRecovery == nil)
+    #expect(disconnected.effects.map(\.kind).contains(.refreshMacPresentation))
+    #expect(disconnected.effects.map(\.kind).contains(.reactivateApplication))
+
+    let unlocked = try #require(
+      handled(
+        RootMediator.reduce(
+          disconnected.state, envelope(.unlockRequested, source: .platform, id: 3))))
+    #expect(unlocked.reply == .accepted)
+    #expect(unlocked.state.mode == .unlocking)
+    #expect(unlocked.childControls.contains(.init(.administration, .openUnlock(unlockID: 3))))
+  }
+
+  @Test func unpluggingDuringUnlockReportsAnInterruptedWebRestart() throws {
+    var root = RootState()
+    root.mode = .enteringKiosk
+    root.macDisplays = screens
+    root.activeMacDisplayID = "external-1"
+    root.presentationAcquired = true
+    root.webRestartInProgress = true
+    let unlocking = try #require(
+      handled(RootMediator.reduce(root, envelope(.unlockRequested, source: .platform))))
+
+    let disconnected = try #require(
+      handled(
+        RootMediator.reduce(
+          unlocking.state, envelope(.macDisplaysChanged([screens[0]]), source: .platform, id: 2))))
+
+    #expect(disconnected.state.mode == .unlocking)
+    #expect(disconnected.state.webRestartFailed)
+    #expect(!disconnected.state.webRestartInProgress)
+  }
 }

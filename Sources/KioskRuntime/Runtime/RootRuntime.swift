@@ -153,7 +153,8 @@ public final class RootRuntime {
     case .applyPresentation, .releasePresentation: store.root.presentationOperation == effect.token
     case .reactivateApplication:
       store.root.epoch == effect.token.ownerEpoch
-        && [.enteringKiosk, .exhibiting].contains(store.root.mode)
+        && ([.enteringKiosk, .exhibiting].contains(store.root.mode)
+          || store.root.canReactivateForMacDisplayLoss)
     case .saveProfile, .recoverProfile: store.root.saveOperation == effect.token
     case .loadRemoteConfiguration: store.root.remote.loadOperation == effect.token
     case .checkRemoteAccount: store.root.remote.accountOperation == effect.token
