@@ -111,7 +111,9 @@ extension RootMediator {
     var next = state
     let token = envelope.token(owner: .root, epoch: state.epoch)
     guard envelope.source == .exhibition else { return .reject(state, .wrongSource) }
-    if state.mode == .safeHold && state.foregroundResume == .awaitingStop {
+    if state.mode == .safeHold,
+      state.foregroundResume == .awaitingStop || state.macDisplayRecovery == .awaitingStop
+    {
       next.foregroundResume = .none
       guard !state.administratorSession,
         let profile = state.activeProfile, state.canRun(profile)

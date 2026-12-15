@@ -143,8 +143,10 @@ public final class RootRuntime {
     case .prepareExternalScene: store.root.externalSceneOperation == effect.token
     case .captureExternalPointer: store.root.pointerCaptureOperation == effect.token
     case .releaseExternalPointer: !store.root.externalPointerLocked
-    case .setIdleSleepDisabled(let disabled):
-      store.root.preventsIdleSleep == disabled
+    case .refreshMacPresentation: store.root.activeMacDisplayID != nil
+    case .scheduleDisplayRecovery: store.root.macDisplayRecovery?.operation == effect.token
+    case .setIdleSleepPolicy(let policy):
+      store.root.idleSleepPolicy == policy
     case .confineNativePointer:
       store.root.presentationAcquired
         && [.enteringKiosk, .exhibiting, .unlocking].contains(store.root.mode)

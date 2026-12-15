@@ -62,7 +62,8 @@ struct ExternalDisplayRotationTests {
     #expect(started.reply == .accepted)
     let presentation = Effect.Kind.applyPresentation(
       .init(displayID: mac ? "portrait-display" : nil))
-    let expected = mac ? [presentation, .setIdleSleepDisabled(true)] : [presentation]
+    let expected =
+      mac ? [presentation, .setIdleSleepPolicy(.preventSystemAndDisplay)] : [presentation]
     #expect(started.effects.map(\.kind) == expected)
   }
 

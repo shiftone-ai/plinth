@@ -179,19 +179,25 @@ public final class NativeEffectPort: EffectPort {
     case .releaseExternalPointer:
       presentation.releasePointer()
       return nil
-    case .setIdleSleepDisabled(let disabled):
-      setIdleSleepDisabled(disabled)
+    case .refreshMacPresentation:
+      refreshMacPresentation()
+      return nil
+    case .setIdleSleepPolicy(let policy):
+      setIdleSleepPolicy(policy)
       return nil
     case .confineNativePointer(let point):
       return presentation.confinePointer(point) ? nil : .nativePointerConstraintFailed
     case .scheduleIdle(let deadline), .scheduleRetry(let deadline), .scheduleItem(let deadline),
-      .scheduleUnlockTimeout(let deadline):
+      .scheduleUnlockTimeout(let deadline), .scheduleDisplayRecovery(let deadline):
       do {
         try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
       } catch { return nil }
       if Task.isCancelled { return nil }
       if case .scheduleIdle = effect.kind { return .idleDeadlineReached(effect.token) }
       if case .scheduleItem = effect.kind { return .itemDeadlineReached(effect.token) }
+      if case .scheduleDisplayRecovery = effect.kind {
+        return .displayRecoveryDeadlineReached(effect.token)
+      }
       if case .scheduleUnlockTimeout = effect.kind { return .unlockDeadlineReached(effect.token) }
       return .retryDeadlineReached(effect.token)
     case .scheduleRemotePairingDeadline(let deadline, let requestID):
@@ -496,8 +502,9 @@ public final class NativeEffectPort: EffectPort {
   }
 
   public func releasePointer() { presentation.releasePointer() }
-  public func setIdleSleepDisabled(_ disabled: Bool) {
-    presentation.setIdleSleepDisabled(disabled)
+  public func refreshMacPresentation() { presentation.refreshMacPresentation() }
+  public func setIdleSleepPolicy(_ policy: IdleSleepPolicy) {
+    presentation.setIdleSleepPolicy(policy)
   }
   public func confinePointer(_ point: SurfacePoint) -> Bool { presentation.confinePointer(point) }
   public func stopWebServer() { webServer?.stop() }

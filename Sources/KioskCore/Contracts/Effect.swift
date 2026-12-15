@@ -16,7 +16,9 @@ public struct Effect: Equatable, Sendable {
     case observeRemoteCloudEvents
     case applyPresentation(PresentationRequest)
     case releasePresentation
-    case setIdleSleepDisabled(Bool)
+    case setIdleSleepPolicy(IdleSleepPolicy)
+    case refreshMacPresentation
+    case scheduleDisplayRecovery(deadline: Double)
     case reactivateApplication
     case prepareExternalScene
     case createSurface(ResetMode, interaction: InteractionPolicy = .init())
