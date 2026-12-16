@@ -64,10 +64,12 @@ extension RootMediator {
     guard [.webAdministration, .cloudRemote].contains(envelope.source) else {
       return .reject(state, .wrongSource)
     }
-    guard [.paused, .safeHold].contains(state.mode) else {
+    guard state.canResumeExhibition else {
       return .reject(state, .invalidState)
     }
-    if let reason = webStartRejectionReason(state, context: context) {
+    if let reason = webStartRejectionReason(
+      state, context: context, canWaitForMacDisplay: envelope.source == .webAdministration)
+    {
       return .reject(state, reason)
     }
     guard let profile = state.savedProfile else { return .reject(state, .invalidProfile) }
@@ -94,7 +96,7 @@ extension RootMediator {
   }
 
   private static func webStartRejectionReason(
-    _ state: RootState, context: ReadonlyContext
+    _ state: RootState, context: ReadonlyContext, canWaitForMacDisplay: Bool = false
   ) -> RejectionReason? {
     guard !context.hasUnsavedDraft, state.saveOperation == nil else {
       return .unsavedDraft
@@ -102,7 +104,10 @@ extension RootMediator {
     guard let profile = state.savedProfile, profile.validationIssues.isEmpty else {
       return .invalidProfile
     }
-    guard state.canRun(profile) else { return .unsupportedDisplays }
+    let canStart =
+      canWaitForMacDisplay
+      ? state.canStartExhibition(profile) : state.canRun(profile)
+    guard canStart else { return .unsupportedDisplays }
     return nil
   }
 }

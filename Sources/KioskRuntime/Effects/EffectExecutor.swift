@@ -33,7 +33,8 @@ public final class EffectExecutor: EffectExecuting {
       source = .watchConnectivity
     case .readSharedURL, .stageSharedURL, .removeSharedURL:
       source = .sharedURLInbox
-    case .applyPresentation, .releasePresentation, .reactivateApplication, .prepareExternalScene,
+    case .applyPresentation, .applyMacDisplayWaitingPresentation, .releasePresentation,
+      .reactivateApplication, .prepareExternalScene,
       .captureExternalPointer, .openInformationPage, .loginItem, .requestMediaCaptureAccess:
       source = .platform
     case .refreshMacPresentation:

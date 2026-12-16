@@ -17,6 +17,7 @@ public struct RootProps: Equatable, Sendable {
   public let showsPointerSetupHelp: Bool
   public let webServerURL: String?
   public let showsMacStatusOnRemainingDisplay: Bool
+  public let waitingForMacDisplay: Bool
 
   public var standbyWebManagementURL: String? {
     switch mode {
@@ -223,6 +224,8 @@ public struct WebAdministrationProps: Encodable, Equatable, Sendable {
   public let validationMessages: [SettingsValidationMessage]
   public let hasUnsavedDraft: Bool
   public let webRestartFailed: Bool
+  public let waitingForMacDisplay: Bool
+  public let canResumeExhibition: Bool
   public let loginItemStatus: LoginItemStatus?
   public let macDisplays: [DisplayDescriptor]?
   public let mobileOutputAvailable: Bool

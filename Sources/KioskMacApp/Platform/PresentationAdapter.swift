@@ -34,10 +34,25 @@ public final class PresentationAdapter: PresentationPort {
   }
 
   public func apply(_ request: PresentationRequest) -> Bool {
-    if let appliedPresentation, appliedPresentation != request { return false }
-    guard displays.count > 0,
-      let frame = displays.frame(for: request.displayID)
+    guard displays.count > 0, let frame = displays.frame(for: request.displayID),
+      preparePresentation(request)
     else { return false }
+    if !preview && request.mode == .fixedFullscreen {
+      arrangeWindows(frame: frame, displayID: request.displayID)
+    }
+    return true
+  }
+
+  public func applyMacDisplayWaiting(_ request: PresentationRequest) -> Bool {
+    guard request.mode == .fixedFullscreen, let target = request.displayID,
+      preparePresentation(request)
+    else { return false }
+    if !preview { arrangeStandbyWindows(excluding: target) }
+    return true
+  }
+
+  private func preparePresentation(_ request: PresentationRequest) -> Bool {
+    if let appliedPresentation, appliedPresentation != request { return false }
     if appliedPresentation == nil {
       previousFrame = window.frame
       previousStyle = window.styleMask
@@ -52,9 +67,6 @@ public final class PresentationAdapter: PresentationPort {
     }
     appliedPresentation = request
     window.acceptsMouseMovedEvents = true
-    if !preview && request.mode == .fixedFullscreen {
-      arrangeWindows(frame: frame, displayID: request.displayID)
-    }
     return true
   }
 
@@ -65,15 +77,19 @@ public final class PresentationAdapter: PresentationPort {
     if let frame = displays.frame(for: request.displayID) {
       arrangeWindows(frame: frame, displayID: request.displayID)
     } else {
-      pointer.stop()
-      let available = displays.availableDisplays
-      let statusDisplay = available.first(where: { $0.builtIn }) ?? available.first
-      if let statusDisplay, let frame = displays.frame(for: statusDisplay.id) {
-        arrangeWindows(frame: frame, displayID: nil)
-        window.makeKeyAndOrderFront(nil)
-      } else {
-        closeShields()
-      }
+      arrangeStandbyWindows(excluding: request.displayID)
+    }
+  }
+
+  private func arrangeStandbyWindows(excluding target: String?) {
+    pointer.stop()
+    let available = displays.availableDisplays.filter { $0.id != target }
+    let statusDisplay = available.first(where: { $0.builtIn }) ?? available.first
+    if let statusDisplay, let frame = displays.frame(for: statusDisplay.id) {
+      arrangeWindows(frame: frame, displayID: nil)
+      window.makeKeyAndOrderFront(nil)
+    } else {
+      closeShields()
     }
   }
 
@@ -87,7 +103,8 @@ public final class PresentationAdapter: PresentationPort {
       }
       let shield = DisplayShieldWindow(
         frame: shieldFrame, unlockTitle: display.builtIn ? unlockTitle() : nil,
-        webManagement: makeShieldWebManagement())
+        webManagement: display.id == appliedPresentation?.displayID
+          ? nil : makeShieldWebManagement())
       shields.append(shield)
       shield.orderFrontRegardless()
     }

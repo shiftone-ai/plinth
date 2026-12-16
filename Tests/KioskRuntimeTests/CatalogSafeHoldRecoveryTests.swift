@@ -77,6 +77,8 @@ struct CatalogSafeHoldRecoveryTests {
     #expect(runtime.snapshot.root.mode == .safeHold)
     #expect(runtime.snapshot.root.savedProfile == unavailable)
     #expect(runtime.snapshot.root.credentialsConfigured)
+    let standby = try #require(runtime.snapshot.root.presentationOperation)
+    runtime.send(.presentationApplied(standby), from: .platform)
     runtime.send(.catalogLoadRequested, from: .root)
     await executor.registry.waitForOperation(
       try #require(runtime.snapshot.root.catalogLoadOperation))
@@ -101,6 +103,9 @@ struct CatalogSafeHoldRecoveryTests {
     #expect(runtime.send(.passcodeSubmitted, from: .unlock).reply == .accepted)
     let verification = try #require(runtime.snapshot.administration.verification)
     runtime.send(.credentialVerified(verification, succeeded: true), from: .credentials)
+    if let release = runtime.snapshot.root.presentationOperation {
+      runtime.send(.presentationReleased(release), from: .platform)
+    }
     #expect(runtime.snapshot.root.mode == .administration)
     #expect(runtime.snapshot.root.administratorSession)
   }

@@ -339,7 +339,10 @@ public enum RootMediator {
       guard let profile = state.savedProfile, profile.validationIssues.isEmpty else {
         return .reject(state, .invalidProfile)
       }
-      guard state.canRun(profile) else { return .reject(state, .unsupportedDisplays) }
+      let canStart =
+        envelope.source == .cloudRemote
+        ? state.canRun(profile) : state.canStartExhibition(profile)
+      guard canStart else { return .reject(state, .unsupportedDisplays) }
       if envelope.source == .webAdministration {
         next.webRestartInProgress = true
         next.webRestartFailed = false
@@ -545,25 +548,33 @@ public enum RootMediator {
       settings.displayID = state.activeMacDisplayID
     }
     let display = state.macDisplays.flatMap { DisplaySelection.select(settings, from: $0) }
-    next.activeMacDisplayID = settings.mode == .fixedFullscreen ? display?.id : nil
+    let missingID = state.missingMacDisplayID(for: settings)
+    if missingID != nil {
+      next.mode = .safeHold
+      next.macDisplayRecovery = .waitingForDisplay
+    }
+    next.activeMacDisplayID = settings.mode == .fixedFullscreen ? display?.id ?? missingID : nil
     let usesExternalDisplay =
       state.mobileDisplays != nil && profile.exhibitionDestination == .externalDisplay
     let externalMode =
       usesExternalDisplay
       ? profile.externalDisplayMode : nil
     let request = PresentationRequest(
-      mode: settings.mode, displayID: display?.id, externalDisplayMode: externalMode,
+      mode: settings.mode, displayID: display?.id ?? missingID, externalDisplayMode: externalMode,
       usesExternalDisplay: usesExternalDisplay,
       externalDisplayRotation: usesExternalDisplay
         ? profile.externalDisplayRotation ?? .standard : .standard)
     let controls: [ChildControl] =
       state.mode == .administration
       ? [.init(.administration, .catalogPassphraseCleared)] : []
+    let presentation: Effect.Kind =
+      missingID == nil
+      ? .applyPresentation(request) : .applyMacDisplayWaitingPresentation(request)
     return .handled(
       .init(
         next, reply: reply,
         effects: (state.informationPageOperation.map { [Effect(token, .cancelOperation($0))] } ?? [])
-          + fileEffects + [Effect(token, .applyPresentation(request))],
+          + fileEffects + [Effect(token, presentation)],
         childControls: controls))
   }
 
