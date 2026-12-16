@@ -179,7 +179,7 @@ public struct RootState: Equatable, Sendable {
     guard waitingForMacDisplay else { return true }
     let savedOutput = savedProfile?.macOutput ?? .init()
     let currentOutput = activeProfile?.macOutput ?? .init()
-    return savedOutput != currentOutput
+    return savedOutput.displayID == nil || savedOutput != currentOutput
   }
 
   public func canStartExhibition(_ profile: KioskProfile) -> Bool {
