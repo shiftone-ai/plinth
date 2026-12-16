@@ -169,6 +169,7 @@ public struct RemoteManagementState: Equatable, Sendable {
   public var sessionOperation: OperationToken?
   public var preferenceOperation: OperationToken?
   public var preferenceFailed = false
+  public var disableConfirmationPending = false
   public var pairing = RemotePairingState()
   public var outgoingCommand: RemoteOutgoingCommand?
   public var lastUnknownCommand: RemoteOutgoingCommand?

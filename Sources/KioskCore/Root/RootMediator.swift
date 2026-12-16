@@ -9,6 +9,13 @@ public enum RootMediator {
       before: state, envelope)
     guard case .handled(var transition) = result else { return result }
     let token = envelope.token(owner: .root, epoch: transition.state.epoch)
+    if transition.state.remote.disableConfirmationPending,
+      transition.state.mode != .administration || !transition.state.administratorSession
+        || transition.state.remote.accountIdentifier != state.remote.accountIdentifier
+        || transition.state.remote.selectedTab != .thisDevice || !transition.state.remote.enabled
+    {
+      transition.state.remote.disableConfirmationPending = false
+    }
     if transition.state.mode != .safeHold { transition.state.macDisplayRecovery = nil }
     if let pending = state.macDisplayRecovery?.operation,
       pending != transition.state.macDisplayRecovery?.operation,
@@ -37,6 +44,7 @@ public enum RootMediator {
       .remoteAccountCheckFailed,
       .remoteAccountAvailabilityChanged, .remoteDirectoryChanged,
       .remoteDirectoryStatusChanged, .remoteRefreshRequested, .remoteEnabledRequested,
+      .remoteDisableConfirmationResolved,
       .remoteConfigurationUpdated,
       .remotePreferenceUpdateFailed, .remoteTabSelected, .remoteDeviceSelected,
       .remoteDeviceVisibilityRequested:

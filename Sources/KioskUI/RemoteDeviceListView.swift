@@ -3,21 +3,15 @@ import KioskLocalization
 import KioskPresentation
 import SwiftUI
 
-struct SettingsRemoteManagementSection: View {
+struct SettingsRemoteManagementRows: View {
+  let title: String
   let props: RemoteManagementProps
   let send: (SettingsIntent) -> Void
   @Environment(\.locale) private var locale
 
   var body: some View {
-    Section(L10n.string("Remote management", locale: locale)) {
-      Toggle(
-        L10n.string("Allow remote management", locale: locale),
-        isOn: Binding(
-          get: { props.thisDeviceEnabled },
-          set: { send(.remoteEnabled($0)) })
-      )
-      .disabled(!props.canChangeThisDevice)
-      .accessibilityIdentifier("remote-management-enabled")
+    Group {
+      enabledToggle
       if props.preferenceFailed {
         Label(
           L10n.string("Could not change remote management", locale: locale),
@@ -83,6 +77,36 @@ struct SettingsRemoteManagementSection: View {
       }
     }
   }
+
+  private var enabledToggle: some View {
+    Toggle(
+      title,
+      isOn: Binding(
+        get: { props.thisDeviceEnabled }, set: { send(.remoteEnabled($0)) })
+    )
+    .disabled(!props.canChangeThisDevice)
+    .accessibilityIdentifier("remote-management-enabled")
+    #if os(macOS)
+      .accessibilityLabel(L10n.string("Allow management from another Plinth app", locale: locale))
+      .confirmationDialog(
+        L10n.string("Turn off management from other Plinth apps?", locale: locale),
+        isPresented: Binding(
+          get: { props.disableConfirmationPending },
+          set: { if !$0 { send(.remoteDisableConfirmation(false)) } }
+        ), titleVisibility: .visible
+      ) {
+        Button(L10n.string("Revoke access and turn off", locale: locale), role: .destructive) {
+          send(.remoteDisableConfirmation(true))
+        }
+        Button(L10n.string("Cancel", locale: locale), role: .cancel) {
+          send(.remoteDisableConfirmation(false))
+        }
+      } message: {
+        Text(L10n.string("Approved devices must be approved again.", locale: locale))
+      }
+    #endif
+  }
+
 }
 
 struct RemoteDeviceListView: View {

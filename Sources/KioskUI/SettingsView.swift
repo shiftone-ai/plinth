@@ -138,8 +138,7 @@ public struct SettingsView: View {
           showsCatalogImporter = true
         }
         SettingsInformationSection(licenseSheetPresented: props.licenseSheetPresented, send: send)
-        SettingsWebManagementSection(props: props, send: send)
-        SettingsRemoteManagementSection(props: remote, send: send)
+        SettingsManagementSections(settings: props, remote: remote, send: send)
         if !props.validationMessages.isEmpty {
           Section {
             ForEach(props.validationMessages) { message in

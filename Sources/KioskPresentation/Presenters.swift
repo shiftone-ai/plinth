@@ -41,7 +41,9 @@ public enum Presenters {
       thisDeviceEnabled: root.remote.enabled,
       canChangeThisDevice: root.mode == .administration && root.credentialsConfigured
         && root.administratorSession && root.remote.accountIdentifier != nil
-        && root.remote.installation != nil && root.remote.preferenceOperation == nil,
+        && root.remote.installation != nil && root.remote.preferenceOperation == nil
+        && (root.mobileDisplays != nil || root.remote.pairing.approvalOperation == nil),
+      disableConfirmationPending: root.remote.disableConfirmationPending,
       changingPreference: root.remote.preferenceOperation != nil,
       preferenceFailed: root.remote.preferenceFailed,
       canGeneratePairingCode: canManageAccess

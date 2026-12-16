@@ -5,7 +5,8 @@
 | 確認すること | 入口 |
 | --- | --- |
 | iPhone・iPadの署名・配布，MacのDeveloper ID配布 | [実機への配布](distribution.md) |
-| MacのWeb管理と緊急停止 | [Macの操作マニュアル](mac-operations.md) |
+| MacのWeb管理 | [Webブラウザからの操作](mac-operations.md) |
+| 画面共有からMacの展示を緊急停止し，自動起動を復旧 | [Macの緊急停止と復旧](mac-emergency-recovery.md) |
 | 配布物のライセンス表示 | [ライセンスの棚卸し](release/licenses.md) |
 | 公開候補のデータ取扱い | [プライバシー調査](release/privacy-facts.md) |
 | 公開ページ | [URLと更新手順](release/public-pages.md) |
@@ -25,13 +26,13 @@
 | 導入済みSwift Skillの取得元・commit | [Skillの取得元](../.agents/skills/SOURCES.md) |
 | Issue・triageラベル・用語とADRの参照先 | [Skillの設定](agents/) |
 
-## Mac操作マニュアルのHTML生成
+## MacのWeb操作マニュアルのHTML生成
 
 リポジトリのルートでPandocを実行する．画像はHTMLに埋め込む．
 
 ```sh
 pandoc --standalone --embed-resources --resource-path=docs --toc --toc-depth=2 \
-  --metadata=lang:ja --metadata=pagetitle:'Plinth Mac版 Web管理と緊急停止' \
+  --metadata=lang:ja --metadata=pagetitle:'Plinth Mac版 Webブラウザからの操作' \
   -V maxwidth=52em docs/mac-operations.md -o "$HOME/Downloads/Plinth-Mac-Web-operations.html"
 ```
 

@@ -63,7 +63,7 @@ PLINTH_TEAM_ID=<team ID> zsh scripts/build-notarized-app.sh 0.1.0 1
 
 配布先のMacではzipを展開し，`Plinth.app` を `/Applications` へ移してから起動する．
 
-Webブラウザからの管理と画面共有中の緊急停止は，[Macの操作マニュアル](mac-operations.md) を参照する．
+Web管理は [Webブラウザからの操作](mac-operations.md)，画面共有中の緊急停止は [Macの緊急停止と復旧](mac-emergency-recovery.md) を参照する．
 
 展示用アカウントの通知設定と，外部画面への展示中に内蔵画面へ出る管理者解除の案内は，[Mac実機の受け入れ試験](native-acceptance.md#展示中の通知) に従って確認する．
 
