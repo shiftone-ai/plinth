@@ -167,7 +167,7 @@ let webAdministrationScript =
             message.textContent = document.body.dataset.restartFailed;
             return;
           }
-          if (state.mode === target) {
+          if (state.mode === target || (target === 'exhibiting' && state.waitingForMacDisplay)) {
             message.textContent = '';
             return;
           }

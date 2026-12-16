@@ -8,6 +8,26 @@ struct MacDisplayRecoveryTests {
   private let dummy = DisplayDescriptor(id: "B", name: "Dummy", builtIn: false)
   private let laptop = DisplayDescriptor(id: "C", name: "Built-in", builtIn: true)
 
+  @Test func webResumeWithAutomaticOutputStillUsesAnAvailableDisplay() throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    let runtime = fixture.runtime
+    runtime.send(.macDisplaysChanged([monitor, laptop]), from: .platform)
+    try fixture.startExhibiting()
+    #expect(runtime.snapshot.root.activeMacDisplayID == monitor.id)
+    runtime.send(.macDisplaysChanged([laptop]), from: .platform)
+    let surface = try #require(runtime.snapshot.exhibition.releaseOperation)
+    fixture.port.deliver(.surfaceReleased(surface), source: .webSurface)
+    try #require(runtime.snapshot.root.waitingForMacDisplay)
+
+    #expect(
+      runtime.send(.webResumeExhibitionRequested, from: .webAdministration).reply == .accepted)
+    let release = try #require(runtime.snapshot.root.presentationOperation)
+    fixture.port.deliver(.presentationReleased(release), source: .platform)
+    #expect(runtime.snapshot.root.mode == .enteringKiosk)
+    #expect(runtime.snapshot.root.activeMacDisplayID == laptop.id)
+  }
+
   @Test func anotherDisplayCanLeaveAndReturnWithoutReloadingTheExhibition() throws {
     let fixture = RuntimeFixture()
     defer { fixture.runtime.stop() }

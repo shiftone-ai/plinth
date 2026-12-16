@@ -8095,6 +8095,36 @@
         }
       }
     },
+    "Waiting for exhibition display": {
+      "comment": "Mac kiosk status while the saved exhibition display is unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展示先のディスプレイの接続待ち"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for exhibition display"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전시 디스플레이 연결 대기 중"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待展览显示器连接"
+          }
+        }
+      }
+    },
     "iCloud unavailable": {
       "comment": "Remote device management control or status.",
       "extractionState": "manual",

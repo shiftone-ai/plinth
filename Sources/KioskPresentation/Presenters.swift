@@ -152,6 +152,8 @@ public enum Presenters {
       validationMessages: settingsValidation(root, administration),
       hasUnsavedDraft: administration.hasUnsavedDraft,
       webRestartFailed: root.webRestartFailed,
+      waitingForMacDisplay: root.waitingForMacDisplay,
+      canResumeExhibition: root.canResumeExhibition,
       loginItemStatus: root.loginItemStatus,
       macDisplays: root.macDisplays,
       mobileOutputAvailable: root.mobileDisplays != nil,
@@ -178,7 +180,8 @@ public enum Presenters {
       showsPointerSetupHelp: state.mode == .safeHold && state.pointerCaptureFailed,
       webServerURL: state.webServerRunning && state.savedProfile?.webAdministrationEnabled == true
         ? state.webServerURL : nil,
-      showsMacStatusOnRemainingDisplay: showsMacStatusOnRemainingDisplay(state))
+      showsMacStatusOnRemainingDisplay: showsMacStatusOnRemainingDisplay(state),
+      waitingForMacDisplay: state.waitingForMacDisplay)
   }
 
   private static func showsMacStatusOnRemainingDisplay(_ state: RootState) -> Bool {
@@ -225,7 +228,7 @@ public enum Presenters {
       catalogOutputUnavailable: administration.catalogRequiresAvailableOutput
         && administration.draft?.validatedProfile.map { !root.canPresent($0) } == true,
       canStart: root.mode == .administration && root.credentialsConfigured
-        && root.savedProfile.map(root.canRun) == true
+        && root.savedProfile.map(root.canStartExhibition) == true
         && !administration.hasUnsavedDraft && root.saveOperation == nil
         && root.credentialOperation == nil && root.biometricOperation == nil
         && root.mediaCaptureAccessOperation == nil && root.externalSceneOperation == nil

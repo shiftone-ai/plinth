@@ -21,7 +21,8 @@ struct MacOutputTests {
         .id == "internal")
   }
 
-  @Test func startPassesTheSelectedOutputToPresentationAndRejectsMissingDisplay() throws {
+  @Test(arguments: [NodeID.settings, .webAdministration])
+  func startUsesTheSelectedOutputEvenWhenDisconnected(source: NodeID) throws {
     var root = RootState()
     root.mode = .administration
     root.credentialsConfigured = true
@@ -33,7 +34,7 @@ struct MacOutputTests {
       handled(
         RootMediator.reduce(
           root,
-          envelope(.startExhibitionRequested, source: .settings))))
+          envelope(.startExhibitionRequested, source: source))))
     #expect(started.state.mode == .enteringKiosk)
     #expect(
       started.effects.map(\.kind) == [
@@ -41,13 +42,18 @@ struct MacOutputTests {
         .setIdleSleepPolicy(.preventSystemAndDisplay),
       ])
     root.macDisplays = Array(screens.prefix(2))
-    let rejected = try #require(
+    let waiting = try #require(
       handled(
         RootMediator.reduce(
           root,
-          envelope(.startExhibitionRequested, source: .settings))))
-    #expect(rejected.reply == .rejected(.unsupportedDisplays))
-    #expect(rejected.effects.isEmpty)
+          envelope(.startExhibitionRequested, source: source))))
+    #expect(waiting.reply == .accepted)
+    #expect(waiting.state.mode == .safeHold)
+    #expect(waiting.state.macDisplayRecovery == .waitingForDisplay)
+    #expect(waiting.state.activeMacDisplayID == "external-2")
+    #expect(
+      waiting.effects.map(\.kind).contains(
+        .applyMacDisplayWaitingPresentation(.init(displayID: "external-2"))))
     root.savedProfile?.macOutput?.mode = .projectionWindow
     let window = try #require(
       handled(

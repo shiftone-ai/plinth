@@ -170,6 +170,29 @@ public struct RootState: Equatable, Sendable {
     return mobileDisplays?.externalDisplayOnly == true && guidedAccessEnabled == true
   }
 
+  public var waitingForMacDisplay: Bool {
+    mode == .safeHold && macDisplayRecovery != nil
+  }
+
+  public var canResumeExhibition: Bool {
+    guard mode == .paused || mode == .safeHold else { return false }
+    guard waitingForMacDisplay else { return true }
+    let savedOutput = savedProfile?.macOutput ?? .init()
+    let currentOutput = activeProfile?.macOutput ?? .init()
+    return savedOutput.displayID == nil || savedOutput != currentOutput
+  }
+
+  public func canStartExhibition(_ profile: KioskProfile) -> Bool {
+    canRun(profile) || missingMacDisplayID(for: profile.macOutput ?? .init()) != nil
+  }
+
+  func missingMacDisplayID(for output: MacOutputSettings) -> String? {
+    guard mobileDisplays == nil, let macDisplays, output.mode == .fixedFullscreen,
+      let id = output.displayID, !macDisplays.contains(where: { $0.id == id })
+    else { return nil }
+    return id
+  }
+
   public func remoteOutputAvailable(_ profile: KioskProfile) -> Bool {
     if let macDisplays {
       if profile.macOutput?.mode == .projectionWindow { return canPresent(profile) }

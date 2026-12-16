@@ -64,7 +64,7 @@ let webAdministrationRenderingScript = #"""
     const profile = state.savedProfile;
     details.hidden = false;
     form.hidden = true;
-    setText('mode', localValue(state.mode));
+    setText('mode', localValue(state.waitingForMacDisplay ? 'waitingForMacDisplay' : state.mode));
     if (profile) {
       renderSavedExhibitionItems(profile.items);
       setText('navigation', localValue(profile.navigation.mode));
@@ -110,11 +110,12 @@ let webAdministrationRenderingScript = #"""
     exhibitionActions.hidden = !profile;
     document.querySelector('#start-exhibition').hidden = state.mode !== 'administration';
     document.querySelector('#restart-exhibition').hidden =
+      state.waitingForMacDisplay ||
       !['exhibiting', 'unlocking', 'enteringKiosk', 'leavingKiosk', 'safeHold']
         .includes(state.mode);
     document.querySelector('#stop-exhibition').hidden = state.mode !== 'exhibiting';
     document.querySelector('#resume-exhibition').hidden =
-      !['paused', 'safeHold', 'unlocking'].includes(state.mode);
+      !state.canResumeExhibition && state.mode !== 'unlocking';
     if (!editor.hidden) {
       const draft = state.draft;
       renderExhibitionItems(state.exhibitionItems);
