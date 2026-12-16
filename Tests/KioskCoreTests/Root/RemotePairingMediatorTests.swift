@@ -12,6 +12,20 @@ struct RemotePairingMediatorTests {
     state.remote.installation = RemoteInstallation(
       id: UUID(), enabledAccountIdentifier: "account-a")
 
+    let unchanged = try transition(
+      state, .remoteEnabledRequested(false), source: .settings, id: 5)
+    let unreviewed = try #require(unchanged.state.remote.preferenceOperation)
+    #expect(unchanged.state.remote.disableConfirmationPending == false)
+    #expect(
+      unchanged.effects == [
+        Effect(unreviewed, .setRemoteEnabled(false, accountIdentifier: "account-a"))
+      ])
+
+    let controller = RemotePeerGrant(
+      id: UUID(), name: "Control iPad", accountIdentifier: "account-a",
+      signingPublicKey: Data(repeating: 1, count: 32),
+      agreementPublicKey: Data(repeating: 2, count: 32), approvedAt: .now)
+    state.remote.installation?.approvedControllers[controller.id] = controller
     let requested = try transition(
       state, .remoteEnabledRequested(false), source: .settings, id: 1)
     #expect(requested.state.remote.disableConfirmationPending)
@@ -20,7 +34,7 @@ struct RemotePairingMediatorTests {
 
     let cancelled = try transition(
       requested.state, .remoteDisableConfirmationResolved(false), source: .settings, id: 2)
-    #expect(!cancelled.state.remote.disableConfirmationPending)
+    #expect(cancelled.state.remote.disableConfirmationPending == false)
     #expect(cancelled.state.remote.enabled)
     #expect(cancelled.effects.isEmpty)
     #expect(
@@ -30,7 +44,7 @@ struct RemotePairingMediatorTests {
     let confirmed = try transition(
       requested.state, .remoteDisableConfirmationResolved(true), source: .settings, id: 4)
     let operation = try #require(confirmed.state.remote.preferenceOperation)
-    #expect(!confirmed.state.remote.disableConfirmationPending)
+    #expect(confirmed.state.remote.disableConfirmationPending == false)
     #expect(
       confirmed.effects == [
         Effect(operation, .setRemoteEnabled(false, accountIdentifier: "account-a"))

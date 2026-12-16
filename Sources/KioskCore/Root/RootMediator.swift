@@ -9,9 +9,10 @@ public enum RootMediator {
       before: state, envelope)
     guard case .handled(var transition) = result else { return result }
     let token = envelope.token(owner: .root, epoch: transition.state.epoch)
-    if transition.state.mode != .administration || !transition.state.administratorSession
-      || transition.state.remote.accountIdentifier != state.remote.accountIdentifier
-      || transition.state.remote.selectedTab != .thisDevice || !transition.state.remote.enabled
+    if transition.state.remote.disableConfirmationPending,
+      transition.state.mode != .administration || !transition.state.administratorSession
+        || transition.state.remote.accountIdentifier != state.remote.accountIdentifier
+        || transition.state.remote.selectedTab != .thisDevice || !transition.state.remote.enabled
     {
       transition.state.remote.disableConfirmationPending = false
     }

@@ -313,7 +313,7 @@ extension RootMediator {
       state.credentialsConfigured, state.administratorSession
     else { return .reject(state, .unauthenticated) }
     guard let accountIdentifier = state.remote.accountIdentifier,
-      state.remote.installation != nil, state.remote.preferenceOperation == nil,
+      let installation = state.remote.installation, state.remote.preferenceOperation == nil,
       !state.remote.disableConfirmationPending
     else { return .reject(state, .invalidState) }
     var next = state
@@ -321,7 +321,11 @@ extension RootMediator {
       guard state.remote.pairing.approvalOperation == nil else {
         return .reject(state, .invalidState)
       }
-      if !confirmed {
+      if !confirmed
+        && installation.approvedControllers.values.contains(where: {
+          $0.accountIdentifier == accountIdentifier
+        })
+      {
         next.remote.disableConfirmationPending = true
         return .handled(.init(next, reply: .accepted))
       }
