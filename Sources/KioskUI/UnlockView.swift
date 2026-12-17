@@ -36,6 +36,7 @@ public struct UnlockView: View {
               get: { props.passcode }, set: { send(.editPasscode($0)) })
           )
           .focused($focused)
+          .onAppear { focused = true }
           .accessibilityIdentifier("unlock-passcode")
           .onSubmit { send(.submit) }
           .disabled(props.verifying)
@@ -121,8 +122,5 @@ public struct UnlockView: View {
     .frame(maxWidth: 420)
     .padding(20)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    #if os(macOS)
-      .defaultFocus($focused, true)
-    #endif
   }
 }
