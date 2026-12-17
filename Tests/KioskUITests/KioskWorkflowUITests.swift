@@ -112,7 +112,6 @@ final class KioskWorkflowUITests: XCTestCase {
     let allowed = app.webViews.links["Allowed"]
     await waitFor(allowed, timeout: 10)
     allowed.click()
-    print("MAC_WEB_AFTER_CLICK=\(app.webViews.firstMatch.debugDescription)")
     let visited = app.webViews.descendants(matching: .any).matching(
       NSPredicate(format: "label == '/allowed' OR value == '/allowed'")
     ).firstMatch
@@ -161,7 +160,8 @@ final class KioskWorkflowUITests: XCTestCase {
     app.typeKey("k", modifierFlags: [.command, .option, .shift])
     let unlock = app.secureTextFields["unlock-passcode"]
     await waitFor(unlock)
-    replace(unlock, with: "incorrect-passcode")
+    attach(app, name: "administrator-unlock-after-shortcut")
+    app.typeText("incorrect-passcode")
     app.buttons["verify-passcode"].click()
     await waitFor(app.staticTexts["incorrect-credential"], timeout: 10)
     XCTAssertEqual(
@@ -171,7 +171,7 @@ final class KioskWorkflowUITests: XCTestCase {
     await waitFor(app.webViews.links["Allowed"], timeout: 10)
     app.typeKey("k", modifierFlags: [.command, .option, .shift])
     await waitFor(unlock)
-    replace(unlock, with: "plinth-ui-staff-passcode")
+    app.typeText("plinth-ui-staff-passcode")
     app.buttons["verify-passcode"].click()
     await waitFor(start, timeout: 10)
     attach(

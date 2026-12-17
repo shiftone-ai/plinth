@@ -1,0 +1,68 @@
+name: Unlock focus evidence
+
+on:
+  push:
+    branches: [Eotel/plinth-unlock-focus-evidence-1217]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Configure the dedicated Mac test
+        run: |
+          sw_vers
+          xcodebuild -version
+          python3 scripts/create-xcode-project.py --enable-ui-tests --enable-os-tests \
+            --mac-test-bundle-id ai.shiftone.plinth.tests.unlock-focus --mac-test-sandbox
+          cp Sources/KioskUI/UnlockView.swift "$RUNNER_TEMP/UnlockView.swift"
+          cat > "$RUNNER_TEMP/test-focus.sh" <<'SCRIPT'
+          set -euo pipefail
+          xcodebuild -quiet -project Plinth.xcodeproj -scheme Plinth \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode \
+            -resultBundlePath ".build/focus-$1.xcresult" \
+            -testLanguage ja -testRegion JP -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 180 \
+            -only-testing:KioskUITests/KioskWorkflowUITests/testNormalPresentationRestoresAfterAdministratorUnlock \
+            test
+          SCRIPT
+      - name: Before
+        id: before
+        continue-on-error: true
+        run: |
+          git show HEAD^:Sources/KioskUI/UnlockView.swift > Sources/KioskUI/UnlockView.swift
+          bash "$RUNNER_TEMP/test-focus.sh" before
+      - name: After
+        run: |
+          cp "$RUNNER_TEMP/UnlockView.swift" Sources/KioskUI/UnlockView.swift
+          bash "$RUNNER_TEMP/test-focus.sh" after
+      - name: Export test results and window screenshots
+        if: always()
+        run: |
+          mkdir -p .build/evidence
+          for phase in before after; do
+            result=".build/focus-$phase.xcresult"
+            if test -f "$result/Info.plist"; then
+              xcrun xcresulttool get test-results summary --path "$result"
+              attachments="$RUNNER_TEMP/attachments-$phase"
+              xcrun xcresulttool export attachments --path "$result" \
+                --output-path "$attachments" --filter '*.png'
+              filename=$(jq -r '.[].attachments[] | select(.suggestedHumanReadableName | startswith("administrator-unlock-after-shortcut")) | .exportedFileName' "$attachments/manifest.json" | head -1)
+              if test -n "$filename"; then cp "$attachments/$filename" ".build/evidence/$phase.png"; fi
+            fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: unlock-focus-screenshots
+          path: .build/evidence
+          retention-days: 3
+          if-no-files-found: error
