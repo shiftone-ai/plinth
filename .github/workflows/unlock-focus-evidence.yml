@@ -45,20 +45,18 @@ jobs:
             -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
           directory="$PWD/.build/evidence/$1"
           mkdir -p "$directory"
-          PLINTH_DEDICATED_MAC=1 PLINTH_TEST_OS_PRESENTATION=1 \
-            PLINTH_TEST_PROFILE_DIRECTORY="$directory" \
-            PLINTH_TEST_CREDENTIAL_SERVICE="ai.shiftone.plinth.tests.unlock-focus.$1" \
-            PLINTH_FOCUS_PROBE_DIRECTORY="$directory" \
-            .build/xcode/Build/Products/Debug/Plinth.app/Contents/MacOS/Plinth -AppleLanguages '(en)' \
-            | tee "$directory/result.txt"
+          open -n -W --stdout "$directory/result.txt" --stderr "$directory/errors.txt" \
+            --env PLINTH_DEDICATED_MAC=1 --env PLINTH_TEST_OS_PRESENTATION=1 \
+            --env "PLINTH_TEST_PROFILE_DIRECTORY=$directory" \
+            --env "PLINTH_TEST_CREDENTIAL_SERVICE=ai.shiftone.plinth.tests.unlock-focus.$1" \
+            --env "PLINTH_FOCUS_PROBE_DIRECTORY=$directory" \
+            .build/xcode/Build/Products/Debug/Plinth.app --args -AppleLanguages '(en)'
+          cat "$directory/result.txt"
           SCRIPT
       - name: Before
         run: |
           git show "${BASE_REVISION}:Sources/KioskUI/UnlockView.swift" > Sources/KioskUI/UnlockView.swift
-          if bash "$RUNNER_TEMP/test-focus.sh" before; then
-            echo "::error::The baseline unexpectedly accepted the typed passcode"
-            exit 1
-          fi
+          bash "$RUNNER_TEMP/test-focus.sh" before
           grep -Fx 'EXHIBITION_KEY_WINDOW=true' .build/evidence/before/result.txt
           grep -Fx 'PASSWORD_MATCHES_FIXTURE=false' .build/evidence/before/result.txt
           grep -Fx 'PRESENTATION_RESTORED=true' .build/evidence/before/result.txt
