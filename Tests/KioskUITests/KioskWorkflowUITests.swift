@@ -161,7 +161,7 @@ final class KioskWorkflowUITests: XCTestCase {
     app.typeKey("k", modifierFlags: [.command, .option, .shift])
     let unlock = app.secureTextFields["unlock-passcode"]
     await waitFor(unlock)
-    replace(unlock, with: "incorrect-passcode")
+    app.typeText("incorrect-passcode")
     app.buttons["verify-passcode"].click()
     await waitFor(app.staticTexts["incorrect-credential"], timeout: 10)
     XCTAssertEqual(
@@ -171,7 +171,7 @@ final class KioskWorkflowUITests: XCTestCase {
     await waitFor(app.webViews.links["Allowed"], timeout: 10)
     app.typeKey("k", modifierFlags: [.command, .option, .shift])
     await waitFor(unlock)
-    replace(unlock, with: "plinth-ui-staff-passcode")
+    app.typeText("plinth-ui-staff-passcode")
     app.buttons["verify-passcode"].click()
     await waitFor(start, timeout: 10)
     attach(
