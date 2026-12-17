@@ -1,0 +1,90 @@
+
+extension MacApplication {
+  private func startUnlockFocusProbe(in directory: URL) {
+    Task { @MainActor in
+      guard let window, let runtime, let registry = executor?.registry else {
+        fatalError("Probe launched before MacApplication initialization")
+      }
+      var passed = false
+      let passcode = "testpasscode"
+      let original = NSApplication.shared.presentationOptions
+      if let operation = runtime.snapshot.root.bootstrapOperation {
+        await registry.waitForOperation(operation)
+      }
+      settings(.editPasscode(passcode))
+      settings(.configurePasscode)
+      if let operation = runtime.snapshot.root.credentialOperation {
+        await registry.waitForOperation(operation)
+      }
+      let profile = KioskProfile(
+        items: [.init(kind: .html, content: "<h1>Example exhibition</h1>", advance: .stay)],
+        navigation: .init(rules: []))
+      runtime.send(.draftChanged(ProfileDraft(profile: profile)), from: .settings)
+      settings(.save)
+      if let operation = runtime.snapshot.root.saveOperation {
+        await registry.waitForOperation(operation)
+      }
+      settings(.start)
+      if await probeWait({ runtime.snapshot.root.mode == .exhibiting
+          && runtime.webProps.props.pageLoad == .settled }),
+        NSApplication.shared.isActive, window.isKeyWindow
+      {
+        print("EXHIBITION_KEY_WINDOW=true")
+        postProbeKey("k", code: 40, flags: [.command, .option, .shift], window: window)
+        if await probeWait({ runtime.rootProps.props.showsUnlock }) {
+          try? await Task.sleep(for: .milliseconds(200))
+          window.displayIfNeeded()
+          if let content = window.contentView,
+            let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds)
+          {
+            content.cacheDisplay(in: content.bounds, to: bitmap)
+            let output = directory.appendingPathComponent("unlock.png")
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: output)
+          }
+          print("UNLOCK_FIRST_RESPONDER=\(String(describing: window.firstResponder.map { type(of: $0) }))")
+          let keys: [(String, UInt16)] = [
+            ("t", 17), ("e", 14), ("s", 1), ("t", 17), ("p", 35), ("a", 0),
+            ("s", 1), ("s", 1), ("c", 8), ("o", 31), ("d", 2), ("e", 14),
+          ]
+          for (character, code) in keys {
+            postProbeKey(character, code: code, window: window)
+            try? await Task.sleep(for: .milliseconds(20))
+          }
+          let entirePasscodeArrived = runtime.unlockProps.props.passcode == passcode
+          print("PASSWORD_MATCHES_FIXTURE=\(entirePasscodeArrived)")
+          if entirePasscodeArrived {
+            postProbeKey("\r", code: 36, window: window)
+            passed = await probeWait { runtime.snapshot.root.mode == .administration }
+            print("RETURN_UNLOCKED=\(passed)")
+          }
+        }
+      } else {
+        print("PROBE_SETUP_FAILED mode=\(runtime.snapshot.root.mode) active=\(NSApplication.shared.isActive) key=\(window.isKeyWindow)")
+      }
+      stop()
+      print("PRESENTATION_RESTORED=\(NSApplication.shared.presentationOptions == original)")
+      exit(passed ? 0 : 1)
+    }
+  }
+
+  private func probeWait(_ condition: () -> Bool) async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(10)
+    while !condition() && ContinuousClock.now < deadline {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    return condition()
+  }
+
+  private func postProbeKey(
+    _ character: String, code: UInt16, flags: NSEvent.ModifierFlags = [], window: NSWindow
+  ) {
+    for type in [NSEvent.EventType.keyDown, .keyUp] {
+      guard let event = NSEvent.keyEvent(
+        with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: window.windowNumber, context: nil, characters: character,
+        charactersIgnoringModifiers: character, isARepeat: false, keyCode: code)
+      else { fatalError("Could not construct a probe key event") }
+      NSApplication.shared.postEvent(event, atStart: false)
+    }
+  }
+}

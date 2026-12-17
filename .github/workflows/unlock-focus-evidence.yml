@@ -11,58 +11,71 @@ jobs:
   compare:
     runs-on: xcode-27
     timeout-minutes: 15
+    env:
+      BASE_REVISION: 4d8fab421886e1284b71283aa3b2a84600c14c09
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
-      - name: Configure the dedicated Mac test
+      - name: Prepare the AppKit keyboard probe
         run: |
           sw_vers
           xcodebuild -version
-          python3 scripts/create-xcode-project.py --enable-ui-tests --enable-os-tests \
-            --mac-test-bundle-id ai.shiftone.plinth.tests.unlock-focus --mac-test-sandbox
+          python3 scripts/create-xcode-project.py --enable-ui-tests \
+            --mac-test-bundle-id ai.shiftone.plinth.tests.unlock-focus-probe --mac-test-sandbox
           cp Sources/KioskUI/UnlockView.swift "$RUNNER_TEMP/UnlockView.swift"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("Sources/KioskMacApp/Composition/MacApplication.swift")
+          source = path.read_text()
+          insertion = '    runtime.send(.bootstrapRequested, from: .root)\n'
+          assert source.count(insertion) == 1
+          call = '''    if let path = ProcessInfo.processInfo.environment["PLINTH_FOCUS_PROBE_DIRECTORY"] {
+                startUnlockFocusProbe(in: URL(fileURLWithPath: path))
+              }
+          '''
+          probe = Path(".github/workflows/unlock-focus-probe.swift.txt").read_text()
+          path.write_text(source.replace(insertion, insertion + call) + probe)
+          PY
           cat > "$RUNNER_TEMP/test-focus.sh" <<'SCRIPT'
           set -euo pipefail
           xcodebuild -quiet -project Plinth.xcodeproj -scheme Plinth \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode \
-            -resultBundlePath ".build/focus-$1.xcresult" \
-            -testLanguage ja -testRegion JP -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
-            -maximum-test-execution-time-allowance 180 \
-            -only-testing:KioskUITests/KioskWorkflowUITests/testNormalPresentationRestoresAfterAdministratorUnlock \
-            test
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
+          directory="$PWD/.build/evidence/$1"
+          mkdir -p "$directory"
+          PLINTH_DEDICATED_MAC=1 PLINTH_TEST_OS_PRESENTATION=1 \
+            PLINTH_TEST_PROFILE_DIRECTORY="$directory" \
+            PLINTH_TEST_CREDENTIAL_SERVICE="ai.shiftone.plinth.tests.unlock-focus.$1" \
+            PLINTH_FOCUS_PROBE_DIRECTORY="$directory" \
+            .build/xcode/Build/Products/Debug/Plinth.app/Contents/MacOS/Plinth -AppleLanguages '(en)' \
+            | tee "$directory/result.txt"
           SCRIPT
       - name: Before
-        id: before
-        continue-on-error: true
         run: |
-          git show HEAD^:Sources/KioskUI/UnlockView.swift > Sources/KioskUI/UnlockView.swift
-          bash "$RUNNER_TEMP/test-focus.sh" before
+          git show "${BASE_REVISION}:Sources/KioskUI/UnlockView.swift" > Sources/KioskUI/UnlockView.swift
+          if bash "$RUNNER_TEMP/test-focus.sh" before; then
+            echo "::error::The baseline unexpectedly accepted the typed passcode"
+            exit 1
+          fi
+          grep -Fx 'EXHIBITION_KEY_WINDOW=true' .build/evidence/before/result.txt
+          grep -Fx 'PASSWORD_MATCHES_FIXTURE=false' .build/evidence/before/result.txt
+          grep -Fx 'PRESENTATION_RESTORED=true' .build/evidence/before/result.txt
       - name: After
         run: |
           cp "$RUNNER_TEMP/UnlockView.swift" Sources/KioskUI/UnlockView.swift
           bash "$RUNNER_TEMP/test-focus.sh" after
-      - name: Export test results and window screenshots
-        if: always()
-        run: |
-          mkdir -p .build/evidence
-          for phase in before after; do
-            result=".build/focus-$phase.xcresult"
-            if test -f "$result/Info.plist"; then
-              xcrun xcresulttool get test-results summary --path "$result"
-              attachments="$RUNNER_TEMP/attachments-$phase"
-              xcrun xcresulttool export attachments --path "$result" \
-                --output-path "$attachments" --filter '*.png'
-              filename=$(jq -r '.[].attachments[] | select(.suggestedHumanReadableName | startswith("administrator-unlock-after-shortcut")) | .exportedFileName' "$attachments/manifest.json" | head -1)
-              if test -n "$filename"; then cp "$attachments/$filename" ".build/evidence/$phase.png"; fi
-            fi
-          done
+          grep -Fx 'EXHIBITION_KEY_WINDOW=true' .build/evidence/after/result.txt
+          grep -Fx 'PASSWORD_MATCHES_FIXTURE=true' .build/evidence/after/result.txt
+          grep -Fx 'RETURN_UNLOCKED=true' .build/evidence/after/result.txt
+          grep -Fx 'PRESENTATION_RESTORED=true' .build/evidence/after/result.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: unlock-focus-screenshots
-          path: .build/evidence
+          name: unlock-focus-appkit
+          path: |
+            .build/evidence/*/result.txt
+            .build/evidence/*/unlock.png
           retention-days: 3
           if-no-files-found: error
