@@ -29,11 +29,13 @@ struct NetworkAddressCatalog {
     let ipv6: Bool
   }
 
-  let addresses: [String]
+  private let addresses: [String]
+  private let preferredAddresses: [String]
   private let subnets: [Subnet]
 
-  init(addresses: [String], subnets: [Subnet] = []) {
+  init(addresses: [String], preferredAddresses: [String]? = nil, subnets: [Subnet] = []) {
     self.addresses = addresses
+    self.preferredAddresses = preferredAddresses ?? addresses
     self.subnets = subnets
   }
 
@@ -47,6 +49,7 @@ struct NetworkAddressCatalog {
     var first: UnsafeMutablePointer<ifaddrs>?
     guard getifaddrs(&first) == 0 else {
       addresses = ["127.0.0.1", "::1"]
+      preferredAddresses = []
       subnets = []
       return
     }
@@ -65,8 +68,7 @@ struct NetworkAddressCatalog {
       {
         connectedSubnets.append(subnet)
       }
-      if let selectedNames, !selectedNames.contains(name) { continue }
-      guard !address.contains("%"), address != "127.0.0.1", address != "::1" else {
+      guard address != "127.0.0.1", address != "::1" else {
         continue
       }
       entries.append(
@@ -79,11 +81,11 @@ struct NetworkAddressCatalog {
       return $0.name == $1.name ? $0.address < $1.address : $0.name < $1.name
     }
     addresses =
-      Array(Set(entries.map(\.address))).sorted { left, right in
-        let leftIndex = entries.firstIndex { $0.address == left } ?? .max
-        let rightIndex = entries.firstIndex { $0.address == right } ?? .max
-        return leftIndex < rightIndex
-      } + ["127.0.0.1", "::1"]
+      Set(entries.map { String($0.address.prefix(while: { $0 != "%" })) }).sorted()
+      + ["127.0.0.1", "::1"]
+    preferredAddresses = entries.filter {
+      selectedNames?.contains($0.name) != false && !$0.address.contains("%")
+    }.map(\.address)
     subnets = connectedSubnets
   }
 
@@ -146,7 +148,7 @@ struct NetworkAddressCatalog {
 
   func preferredURL(port: UInt16, scope: WebAdministrationScope = .localNetwork) -> String? {
     guard
-      let address = addresses.first(where: {
+      let address = preferredAddresses.first(where: {
         $0 != "127.0.0.1" && $0 != "::1" && (scope == .publicNetwork || Self.isLocalAddress($0))
       })
     else { return nil }

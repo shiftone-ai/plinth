@@ -43,4 +43,16 @@ struct NetworkAddressCatalogTests {
     #expect(globalOnly.endpoint(port: 47623).url == nil)
     #expect(globalOnly.endpoint(port: 47623).origins.count == 1)
   }
+
+  @Test func hostsIncludeDeviceAddressesEvenWhenTheyAreNotAdvertised() {
+    let catalog = NetworkAddressCatalog(
+      addresses: ["100.101.102.103", "192.168.2.1", "fe80::1"],
+      preferredAddresses: ["192.168.2.1"])
+    #expect(catalog.preferredURL(port: 47623, scope: .publicNetwork) == "http://192.168.2.1:47623/")
+    #expect(
+      catalog.hosts(port: 47623) == [
+        "100.101.102.103:47623", "192.168.2.1:47623", "[fe80::1]:47623",
+      ])
+    #expect(catalog.endpoint(port: 47623).origins.count == 3)
+  }
 }
