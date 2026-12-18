@@ -49,17 +49,32 @@ App Storeを通さずにMacへ渡す版は，Developer IDで署名し，公証�
 
 生体認証の有効状態は別のData Protection Keychain項目に置く．Developer ID版ではKeychain access groupの権限を署名に含め，それを認めるprovisioning profileをアプリへ埋め込む必要がある．配布物の検査は権限・profileの欠落と，profileが権限を認めない場合を検出する．`scripts/build-app.sh` のad hoc署名にはその権限がないため，この版の管理画面では生体認証の設定を使えない理由を表示する．
 
-XcodeのApple Accountsで配布チームにサインインしてから，プロジェクトのルートで実行する．team IDは環境変数で渡す．build番号は版ごとに増やす．
+XcodeのApple Accountsで配布チームにサインインし，最新のtagを取得したうえで，未コミットの変更がない作業ツリーのルートから実行する．team IDは環境変数で渡す．build番号は正の整数（例：連番や `YYYYMMDDHHMMSS`）で版ごとに増やす．
+
+バージョンを省くと，リポジトリにある最新の `v<major>.<minor>.<patch>` tagの次のパッチ版を使う．
 
 ```sh
-PLINTH_TEAM_ID=<team ID> zsh scripts/build-notarized-app.sh 0.1.0 1
+git fetch --tags
+PLINTH_TEAM_ID=<team ID> zsh scripts/build-notarized-app.sh <build>
 ```
 
-1. 作業ツリーの `Plinth.xcodeproj` を書き換えないよう，sourceを `.build/developer-id/<version>-<build>/source/` へ複製し，各ファイルのSHA-256を `source.sha256` に記録する．
+`v<major>.<minor>.<patch>` tagがまだ無い初回配布，マイナー／メジャー版を上げるとき，または既存tagと同じコミットからbuild番号だけ変えて作り直すときは，バージョンを明示する．tagが無くバージョンを省いた場合や，指定したバージョンのtagが別のコミットを指している場合，作業ツリーに未コミットの変更がある場合は停止する．
+
+```sh
+PLINTH_TEAM_ID=<team ID> zsh scripts/build-notarized-app.sh 0.2.0 <build>
+```
+
+1. 作業ツリーに未コミットの変更がないこととバージョン・tagの整合を確かめ，作業ツリーの `Plinth.xcodeproj` を書き換えないよう，sourceを `.build/developer-id/<version>-<build>/source/` へ複製する．元にしたコミットを `source.commit`，各ファイルのSHA-256を `source.sha256` に記録する．
 2. `create-xcode-project.py --developer-id` で，Automatic SigningとHardened Runtimeを有効にしたprojectを生成し，archiveする．Appleへ送る前に，archiveを `scripts/check-artifact.py` で調べる．
 3. Developer IDでexportし，Appleの公証サービスへ送る．署名には，チームに登録済みのクラウド管理のDeveloper ID Application証明書を使う．
 4. 公証が終わるまで `xcodebuild -exportNotarizedApp` を繰り返し，staple済みのアプリを書き出す．
 5. 署名・staple・Gatekeeperの判定を確かめ，`Plinth-<version>-<build>.zip` を作って，同じ検査をかける．
+6. 新しいバージョンのZIPを確認したら，scriptが出力する案内どおり，`source.commit` に記録されたコミットへ `v<version>` tagを付けてpushする．
+
+```sh
+git tag -a v<version> "$(cat .build/developer-id/<version>-<build>/source.commit)" -m "Plinth <version>"
+git push origin refs/tags/v<version>
+```
 
 配布先のMacではzipを展開し，`Plinth.app` を `/Applications` へ移してから起動する．
 
