@@ -99,6 +99,7 @@ final class MobileWorkflowUITests: XCTestCase {
   @MainActor func testWebManagementAddressAndQRCodeOnIPad() async throws {
     continueAfterFailure = false
     let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(en)"]
     let service = "ai.shiftone.plinth.tests.\(UUID().uuidString)"
     app.launchEnvironment["PLINTH_TEST_CREDENTIAL_SERVICE"] = service
     addTeardownBlock { app.terminate() }
@@ -135,6 +136,14 @@ final class MobileWorkflowUITests: XCTestCase {
     reach(qrCode, app: app)
     XCTAssertTrue(qrCode.exists)
     attach(app, "ipad-web-management-address-and-qr")
+    let ipAddress = try XCTUnwrap(url.host(percentEncoded: false))
+    let port = try XCTUnwrap(url.port)
+    let ipRow = app.descendants(matching: .any)["web-management-ip-address"]
+    let portRow = app.descendants(matching: .any)["web-management-port"]
+    XCTAssertEqual(ipRow.label, "IP address")
+    XCTAssertEqual(portRow.label, "Port")
+    try await value(ipRow, equals: ipAddress)
+    try await value(portRow, equals: String(port))
     try await verifyPersistedWebManagement(app)
   }
 
