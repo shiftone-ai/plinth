@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Resolve and validate the release version for Developer ID notarized builds."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import re
@@ -8,9 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
-TAG_SEMVER = re.compile(r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
-BUILD_NUMBER = re.compile(r"^[1-9][0-9]*$")
+SEMVER = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+TAG_SEMVER = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+BUILD_NUMBER = re.compile(r"[1-9][0-9]*")
 GIT_REPO_ENV_VARS = frozenset(
     {
         "GIT_DIR",
@@ -37,7 +39,7 @@ def run_git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def validate_build(build: str) -> str:
-    if not BUILD_NUMBER.match(build):
+    if not BUILD_NUMBER.fullmatch(build):
         raise ValueError(
             f"Invalid build number {build!r}: must be a positive integer. "
             "Pass '<version> <build>' to specify a version."
@@ -46,20 +48,20 @@ def validate_build(build: str) -> str:
 
 
 def validate_version(version: str) -> str:
-    if not SEMVER.match(version):
+    if not SEMVER.fullmatch(version):
         hint = " Omit the leading 'v'." if version.startswith("v") else ""
         raise ValueError(f"Invalid version {version!r}: must match <major>.<minor>.<patch>.{hint}")
     return version
 
 
 def latest_version_tag(repo: Path) -> tuple[int, int, int] | None:
-    result = run_git(repo, "tag", "--list")
+    result = run_git(repo, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/tags")
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "Failed to list git tags.")
     parsed = [
         (int(match.group(1)), int(match.group(2)), int(match.group(3)))
         for line in result.stdout.splitlines()
-        if (match := TAG_SEMVER.match(line.strip()))
+        if (match := TAG_SEMVER.fullmatch(line))
     ]
     return max(parsed) if parsed else None
 

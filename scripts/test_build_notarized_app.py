@@ -24,13 +24,21 @@ class BuildNotarizedAppTests(unittest.TestCase):
         self._git("config", "tag.gpgSign", "false")
         self._git("config", "core.hooksPath", "/dev/null")
         (self.repo / ".gitignore").write_text(".build/\n__pycache__/\n", encoding="utf-8")
+        (self.repo / "Package.swift").write_text("// swift-tools-version: 6.4\n", encoding="utf-8")
+        (self.repo / "Resources").mkdir()
+        (self.repo / "Resources/Info.plist").write_text("<plist/>\n", encoding="utf-8")
         (self.repo / "Sources").mkdir()
         (self.repo / "Sources/Main.swift").write_text("let version = 1\n", encoding="utf-8")
+        (self.repo / "Tests").mkdir()
+        (self.repo / "Tests/MainTests.swift").write_text("let test = 1\n", encoding="utf-8")
         scripts_copy = self.repo / "scripts"
         scripts_copy.mkdir()
         shutil.copy2(BUILD_SCRIPT, scripts_copy / BUILD_SCRIPT.name)
         if RESOLVE_SCRIPT.exists():
             shutil.copy2(RESOLVE_SCRIPT, scripts_copy / RESOLVE_SCRIPT.name)
+        (scripts_copy / "create-xcode-project.py").write_text(
+            "import sys\nsys.exit(99)\n", encoding="utf-8"
+        )
         self._git("add", ".")
         self._git("commit", "-m", "initial commit")
 
@@ -190,12 +198,58 @@ class BuildNotarizedAppTests(unittest.TestCase):
             (("", "1"), "invalid version"),
             (("0.1.1", "0"), "invalid build number"),
             (("0.1.1", "abc"), "invalid build number"),
+            (("0.1.1\n", "1"), "invalid version"),
+            (("0.1.1", "1\n"), "invalid build number"),
         ]
         for args, expected in cases:
             with self.subTest(args=args):
                 result = self._run_build(*args)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(expected, result.stderr.lower())
+
+    def test_column_tag_config_does_not_break_omitted_version(self) -> None:
+        self._git("config", "column.tag", "always")
+        self._git("tag", "v0.1.0")
+        self._commit_change("let version = 2\n", "second")
+        self._git("tag", "v0.1.1")
+        head = self._commit_change("let version = 3\n", "third")
+
+        resolved = self._run_resolve("--build", "1")
+        self.assertEqual(resolved.returncode, 0, resolved.stderr)
+        self.assertEqual(resolved.stdout.strip(), f"0.1.2\t{head}\tnew")
+
+    def test_excluded_working_tree_file_is_not_exported_into_build_source(self) -> None:
+        head = self._git("rev-parse", "HEAD")
+        self._git("tag", "v0.1.0")
+        exclude_file = self.repo / ".git/info/exclude"
+        exclude_file.write_text("Sources/ExcludedLocal.swift\n", encoding="utf-8")
+        (self.repo / "Sources/ExcludedLocal.swift").write_text(
+            "let localOnly = true\n", encoding="utf-8"
+        )
+
+        result = self._run_build("0.1.0", "2")
+        self.assertEqual(result.returncode, 99, result.stderr)
+
+        work = self.repo / ".build/developer-id/0.1.0-2"
+        self.assertEqual((work / "source.commit").read_text(encoding="utf-8").strip(), head)
+        self.assertTrue((work / "source/Sources/Main.swift").is_file())
+        self.assertFalse((work / "source/Sources/ExcludedLocal.swift").exists())
+        sha_text = (work / "source.sha256").read_text(encoding="utf-8")
+        self.assertNotIn("ExcludedLocal.swift", sha_text)
+
+    @unittest.skipUnless(Path("/usr/bin/python3").is_file(), "Requires macOS /usr/bin/python3")
+    def test_resolver_runs_on_system_python3(self) -> None:
+        self._git("tag", "v0.1.0")
+        head = self._commit_change("let version = 2\n", "second")
+        result = subprocess.run(
+            ["/usr/bin/python3", str(RESOLVE_SCRIPT), "--repo", str(self.repo), "--build", "1"],
+            env=self._clean_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), f"0.1.1\t{head}\tnew")
 
 
 if __name__ == "__main__":
