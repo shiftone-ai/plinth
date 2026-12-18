@@ -50,6 +50,13 @@
       field.isEnabled = enabled
       context.coordinator.send = send
       context.coordinator.submit = submit
+      if field.isSecureTextEntry != isSecure {
+        let text = field.text
+        let selection = field.selectedTextRange
+        field.isSecureTextEntry = isSecure
+        field.text = text
+        field.selectedTextRange = selection
+      }
       if let value = context.coordinator.echo.valueToRender(content, current: field.text ?? "") {
         field.text = value
       }

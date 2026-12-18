@@ -4,6 +4,18 @@ import XCTest
 import XCUIAutomation
 
 extension KioskWorkflowUITests {
+  @MainActor func testUnlockPasswordVisibilityKeepsKeyboardFocus() async throws {
+    let app = try await biometricFixture(result: "failed")
+    app.typeText("plinth-biometric")
+    app.buttons["unlock-password-visibility"].click()
+    let revealed = app.textFields["unlock-passcode"]
+    XCTAssertTrue(revealed.waitForExistence(timeout: 10))
+    app.typeText("-ui-passcode")
+    XCTAssertEqual(revealed.value as? String, "plinth-biometric-ui-passcode")
+    app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
+    XCTAssertTrue(app.buttons["start-exhibition"].waitForExistence(timeout: 10))
+  }
+
   @MainActor func testBiometricUnlockSuccess() async throws {
     let app = try await biometricFixture(result: "succeeded")
     app.buttons["verify-biometric"].click()
@@ -59,8 +71,11 @@ extension KioskWorkflowUITests {
     let biometric = app.buttons["verify-biometric"]
     XCTAssertTrue(biometric.waitForExistence(timeout: 10))
     XCTAssertEqual(biometric.label, "Unlock with Touch ID")
-    XCTAssertGreaterThanOrEqual(biometric.frame.minX, password.frame.maxX)
-    XCTAssertLessThan(biometric.frame.minX - password.frame.maxX, 20)
+    let visibility = app.buttons["unlock-password-visibility"]
+    XCTAssertTrue(visibility.exists)
+    XCTAssertGreaterThanOrEqual(visibility.frame.minX, password.frame.maxX)
+    XCTAssertGreaterThanOrEqual(biometric.frame.minX, visibility.frame.maxX)
+    XCTAssertLessThan(biometric.frame.minX - visibility.frame.maxX, 20)
     XCTAssertLessThan(abs(biometric.frame.midY - password.frame.midY), 20)
     return app
   }
