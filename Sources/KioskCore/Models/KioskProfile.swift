@@ -15,6 +15,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
   public var externalDisplayMode: ExternalDisplayMode?
   public var externalDisplayRotation: ExternalDisplayRotation?
   public var webAdministrationEnabled: Bool
+  public var webAdministrationScope: WebAdministrationScope
   public var allowsCameraAndMicrophone: Bool
   public var launchesAtLogin: Bool
   public var returnsToFront: Bool
@@ -27,7 +28,9 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     externalInputMode: ExternalInputMode = .legacy,
     macOutput: MacOutputSettings? = nil, externalDisplayMode: ExternalDisplayMode? = nil,
     externalDisplayRotation: ExternalDisplayRotation? = nil,
-    webAdministrationEnabled: Bool = false, allowsCameraAndMicrophone: Bool = false,
+    webAdministrationEnabled: Bool = false,
+    webAdministrationScope: WebAdministrationScope = .localNetwork,
+    allowsCameraAndMicrophone: Bool = false,
     launchesAtLogin: Bool = false,
     returnsToFront: Bool = true
   ) {
@@ -45,6 +48,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     self.externalDisplayMode = externalDisplayMode
     self.externalDisplayRotation = externalDisplayRotation
     self.webAdministrationEnabled = webAdministrationEnabled
+    self.webAdministrationScope = webAdministrationScope
     self.allowsCameraAndMicrophone = allowsCameraAndMicrophone
     self.launchesAtLogin = launchesAtLogin
     self.returnsToFront = returnsToFront
@@ -58,7 +62,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     externalInputMode: ExternalInputMode = .legacy,
     macOutput: MacOutputSettings? = nil, externalDisplayMode: ExternalDisplayMode? = nil,
     externalDisplayRotation: ExternalDisplayRotation? = nil,
-    webAdministrationEnabled: Bool = false
+    webAdministrationEnabled: Bool = false,
+    webAdministrationScope: WebAdministrationScope = .localNetwork
   ) {
     self.init(
       schemaVersion: schemaVersion, revision: revision,
@@ -67,7 +72,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
       exhibitionDestination: exhibitionDestination, externalInputMode: externalInputMode,
       macOutput: macOutput, externalDisplayMode: externalDisplayMode,
       externalDisplayRotation: externalDisplayRotation,
-      webAdministrationEnabled: webAdministrationEnabled)
+      webAdministrationEnabled: webAdministrationEnabled,
+      webAdministrationScope: webAdministrationScope)
   }
 
   // Item identity is scoped to its profile. The initial item also has a stable identity when
@@ -85,6 +91,11 @@ public struct KioskProfile: Equatable, Codable, Sendable {
   /// A one-URL operation must select an item when the profile contains a sequence.
   public var startURL: String { singleWebItem?.content ?? "" }
 
+  public func hasSameWebAdministrationSettings(as saved: KioskProfile?) -> Bool {
+    webAdministrationEnabled == (saved?.webAdministrationEnabled ?? false)
+      && webAdministrationScope == (saved?.webAdministrationScope ?? .localNetwork)
+  }
+
   @discardableResult
   public mutating func replaceWebURL(_ url: String, itemID: UUID) -> Bool {
     guard let index = items.firstIndex(where: { $0.id == itemID }), items[index].kind == .web
@@ -98,6 +109,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     case recovery, exhibitionDestination, externalInputMode, macOutput, externalDisplayMode,
       externalDisplayRotation
     case webAdministrationEnabled, allowsCameraAndMicrophone, launchesAtLogin, returnsToFront
+    case webAdministrationScope
   }
 
   public init(from decoder: any Decoder) throws {
@@ -132,6 +144,8 @@ public struct KioskProfile: Equatable, Codable, Sendable {
         ExternalDisplayRotation.self, forKey: .externalDisplayRotation),
       webAdministrationEnabled: try values.decodeIfPresent(
         Bool.self, forKey: .webAdministrationEnabled) ?? false,
+      webAdministrationScope: try values.decodeIfPresent(
+        WebAdministrationScope.self, forKey: .webAdministrationScope) ?? .localNetwork,
       allowsCameraAndMicrophone: try values.decodeIfPresent(
         Bool.self, forKey: .allowsCameraAndMicrophone) ?? false,
       launchesAtLogin: try values.decodeIfPresent(Bool.self, forKey: .launchesAtLogin) ?? false,
@@ -154,6 +168,7 @@ public struct KioskProfile: Equatable, Codable, Sendable {
     try values.encodeIfPresent(externalDisplayMode, forKey: .externalDisplayMode)
     try values.encodeIfPresent(externalDisplayRotation, forKey: .externalDisplayRotation)
     try values.encode(webAdministrationEnabled, forKey: .webAdministrationEnabled)
+    try values.encode(webAdministrationScope, forKey: .webAdministrationScope)
     try values.encode(allowsCameraAndMicrophone, forKey: .allowsCameraAndMicrophone)
     try values.encode(launchesAtLogin, forKey: .launchesAtLogin)
     try values.encode(returnsToFront, forKey: .returnsToFront)

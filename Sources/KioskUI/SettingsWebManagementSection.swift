@@ -24,6 +24,7 @@ struct SettingsWebManagementRows: View {
         .accessibilityLabel(L10n.string("Allow management from a web browser", locale: locale))
       #endif
       if props.draft.profile.webAdministrationEnabled {
+        scopePicker
         Label(
           L10n.string("Use a separate network. Web management uses HTTP.", locale: locale),
           systemImage: "exclamationmark.shield"
@@ -44,6 +45,21 @@ struct SettingsWebManagementRows: View {
         }
       }
     }
+  }
+
+  private var scopePicker: some View {
+    Picker(
+      L10n.string("Connection scope", locale: locale),
+      selection: Binding(
+        get: { props.draft.profile.webAdministrationScope },
+        set: { send(.edit(.webAdministrationScope($0))) }
+      )
+    ) {
+      Text(L10n.string("Same network only", locale: locale)).tag(
+        WebAdministrationScope.localNetwork)
+      Text(L10n.string("Public", locale: locale)).tag(WebAdministrationScope.publicNetwork)
+    }
+    .accessibilityIdentifier("web-management-scope")
   }
 
   @ViewBuilder

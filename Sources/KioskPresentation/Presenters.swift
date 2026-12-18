@@ -150,6 +150,8 @@ public enum Presenters {
       canSave: [.administration, .exhibiting, .paused, .safeHold].contains(root.mode)
         && !administration.saving
         && ProfileRevision.next(after: root.savedProfile?.revision) != nil
+        && administration.draft?.profile.hasSameWebAdministrationSettings(as: root.savedProfile)
+          == true
         && administration.hasUnsavedDraft && administration.draft?.validatedProfile != nil,
       validationMessages: settingsValidation(root, administration),
       hasUnsavedDraft: administration.hasUnsavedDraft,

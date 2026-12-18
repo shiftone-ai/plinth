@@ -4,7 +4,9 @@ import Testing
 struct WebAdministrationDraftTests {
   @Test func remoteEditsUseTheNativeDraftAndSaveRequest() throws {
     var state = AdministrationState()
-    state.draft = ProfileDraft(profile: try profile())
+    let saved = try profile()
+    state.savedProfile = saved
+    state.draft = ProfileDraft(profile: saved)
 
     let edited = try #require(
       AdministrationMediator.reduce(
@@ -37,6 +39,29 @@ struct WebAdministrationDraftTests {
           source: .webAdministration), mode: .administration
       ).transition?.reply
         == .rejected(.invalidState))
+  }
+
+  @Test func browserCannotEditOrCommitTheDeviceConnectionScope() throws {
+    var state = AdministrationState()
+    let saved = try profile()
+    state.savedProfile = saved
+    state.draft = ProfileDraft(profile: saved)
+    let edit = Event.draftEdited(.webAdministrationScope(.publicNetwork))
+    #expect(
+      AdministrationMediator.reduce(
+        state, envelope(edit, source: .webAdministration), mode: .administration
+      ).transition?.reply == .rejected(.wrongSource))
+
+    let changed = try #require(
+      AdministrationMediator.reduce(
+        state, envelope(edit, source: .settings), mode: .administration
+      ).transition)
+    #expect(changed.state.draft?.profile.webAdministrationScope == .publicNetwork)
+    #expect(
+      AdministrationMediator.reduce(
+        changed.state, envelope(.saveDraftRequested, source: .webAdministration),
+        mode: .administration
+      ).transition?.reply == .rejected(.wrongSource))
   }
 
   @Test func remoteCannotReplaceTheWholeDraftOrChangeWebPermissionOrEditDuringUnlock()
