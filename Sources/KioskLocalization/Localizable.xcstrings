@@ -5725,6 +5725,66 @@
         }
       }
     },
+    "Other networks can reach the login page over HTTP.": {
+      "comment": "Web management access scope feedback.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到達可能な別のネットワークにもHTTPのログイン画面を公開します。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other networks can reach the login page over HTTP."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 네트워크에서도 연결할 수 있으면 HTTP 로그인 페이지가 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可连接到此设备的其他网络也能打开 HTTP 登录页面。"
+          }
+        }
+      }
+    },
+    "No local address to share": {
+      "comment": "Web management access scope feedback.",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有できるローカルアドレスがありません"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No local address to share"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유할 수 있는 로컬 주소가 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可共享的本地地址"
+          }
+        }
+      }
+    },
     "Use a separate network. Web management uses HTTP.": {
       "comment": "Remote administration setting and status.",
       "extractionState": "manual",

@@ -254,6 +254,8 @@ public enum Presenters {
       externalDisplayCurrentMode: root.mobileDisplays?.currentMode,
       webServerURL: root.webServerURL,
       webServerFailure: root.webServerFailure,
+      webServerHasNoLocalURL: root.webServerRunning && root.webServerURL == nil
+        && root.savedProfile?.webAdministrationScope == .localNetwork,
       licenseSheetPresented: root.licenseSheetPresented,
       cameraAndMicrophoneStatus: cameraAndMicrophoneStatus(root, administration.draft)
     )

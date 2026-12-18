@@ -26,12 +26,16 @@ struct SettingsWebManagementRows: View {
       if props.draft.profile.webAdministrationEnabled {
         scopePicker
         Label(
-          L10n.string("Use a separate network. Web management uses HTTP.", locale: locale),
+          connectionWarning,
           systemImage: "exclamationmark.shield"
         )
         .font(.caption).foregroundStyle(.secondary)
         if let url = props.webServerURL {
           connectionDetails(url)
+        } else if props.webServerHasNoLocalURL {
+          Label(L10n.string("No local address to share", locale: locale), systemImage: "network")
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         if let failure = props.webServerFailure {
           Label(
@@ -45,6 +49,12 @@ struct SettingsWebManagementRows: View {
         }
       }
     }
+  }
+
+  private var connectionWarning: String {
+    props.draft.profile.webAdministrationScope == .publicNetwork
+      ? L10n.string("Other networks can reach the login page over HTTP.", locale: locale)
+      : L10n.string("Use a separate network. Web management uses HTTP.", locale: locale)
   }
 
   private var scopePicker: some View {
