@@ -105,10 +105,25 @@ public struct SettingsProps: Equatable, Sendable {
   public let supportsExternalDisplay: Bool
   public let externalDisplayModes: [ExternalDisplayMode]
   public let externalDisplayCurrentMode: ExternalDisplayMode?
-  public let webServerURL: String?
+  public let webManagementConnection: WebManagementConnectionProps?
   public let webServerFailure: WebServerFailure?
   public let licenseSheetPresented: Bool
   public let cameraAndMicrophoneStatus: CameraAndMicrophoneStatus?
+}
+
+public struct WebManagementConnectionProps: Equatable, Sendable {
+  public let url: String
+  public let ipAddress: String
+  public let port: Int
+
+  init?(url: String) {
+    guard let endpoint = URL(string: url),
+      let ipAddress = endpoint.host(percentEncoded: false), let port = endpoint.port
+    else { return nil }
+    self.url = url
+    self.ipAddress = ipAddress
+    self.port = port
+  }
 }
 
 public enum CameraAndMicrophoneStatus: Equatable, Sendable {

@@ -250,7 +250,7 @@ public enum Presenters {
       supportsExternalDisplay: root.mobileDisplays?.supportsExternalDisplay == true,
       externalDisplayModes: root.mobileDisplays?.displayModes ?? [],
       externalDisplayCurrentMode: root.mobileDisplays?.currentMode,
-      webServerURL: root.webServerURL,
+      webManagementConnection: root.webServerURL.flatMap(WebManagementConnectionProps.init(url:)),
       webServerFailure: root.webServerFailure,
       licenseSheetPresented: root.licenseSheetPresented,
       cameraAndMicrophoneStatus: cameraAndMicrophoneStatus(root, administration.draft)
