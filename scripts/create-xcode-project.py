@@ -579,6 +579,13 @@ mobile_biometric_test = obj(
     path="Tests/KioskMobileUITests/MobileBiometricUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mobile_unlock_password_test = obj(
+    "MobileUnlockPasswordTest",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskMobileUITests/MobileUnlockPasswordUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 mobile_remote_physical_test = obj(
     "MobileRemotePhysicalTest",
     "PBXFileReference",
@@ -612,6 +619,7 @@ objects[group]["children"] += [
     mobile_information_test,
     mobile_localization_test,
     mobile_biometric_test,
+    mobile_unlock_password_test,
     mobile_remote_physical_test,
     mobile_remote_physical_cross_network_test,
     mobile_remote_management_test,
@@ -665,6 +673,9 @@ mobile_localization_test_build = obj(
 )
 mobile_biometric_test_build = obj(
     "MobileBiometricTestBuild", "PBXBuildFile", fileRef=mobile_biometric_test
+)
+mobile_unlock_password_test_build = obj(
+    "MobileUnlockPasswordTestBuild", "PBXBuildFile", fileRef=mobile_unlock_password_test
 )
 mobile_remote_physical_test_build = obj(
     "MobileRemotePhysicalTestBuild", "PBXBuildFile", fileRef=mobile_remote_physical_test
@@ -828,6 +839,7 @@ mobile_test_target = obj(
                 mobile_information_test_build,
                 mobile_localization_test_build,
                 mobile_biometric_test_build,
+                mobile_unlock_password_test_build,
                 mobile_remote_physical_test_build,
                 mobile_remote_physical_cross_network_test_build,
                 mobile_remote_management_test_build,

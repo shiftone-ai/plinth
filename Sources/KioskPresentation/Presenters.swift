@@ -252,7 +252,7 @@ public enum Presenters {
       supportsExternalDisplay: root.mobileDisplays?.supportsExternalDisplay == true,
       externalDisplayModes: root.mobileDisplays?.displayModes ?? [],
       externalDisplayCurrentMode: root.mobileDisplays?.currentMode,
-      webServerURL: root.webServerURL,
+      webManagementConnection: root.webServerURL.flatMap(WebManagementConnectionProps.init(url:)),
       webServerFailure: root.webServerFailure,
       webServerHasNoLocalURL: root.webServerRunning && root.webServerURL == nil
         && root.savedProfile?.webAdministrationScope == .localNetwork,

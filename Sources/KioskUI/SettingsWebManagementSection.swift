@@ -30,8 +30,8 @@ struct SettingsWebManagementRows: View {
           systemImage: "exclamationmark.shield"
         )
         .font(.caption).foregroundStyle(.secondary)
-        if let url = props.webServerURL {
-          connectionDetails(url)
+        if let connection = props.webManagementConnection {
+          connectionDetails(connection)
         } else if props.webServerHasNoLocalURL {
           Label(L10n.string("No local address to share", locale: locale), systemImage: "network")
             .font(.caption)
@@ -73,26 +73,46 @@ struct SettingsWebManagementRows: View {
   }
 
   @ViewBuilder
-  private func connectionDetails(_ url: String) -> some View {
+  private func connectionDetails(_ connection: WebManagementConnectionProps) -> some View {
     #if os(macOS)
       ViewThatFits(in: .horizontal) {
         HStack {
-          address(url).fixedSize(horizontal: true, vertical: false)
+          VStack(alignment: .leading, spacing: 8) {
+            address(connection)
+          }
+          .fixedSize(horizontal: true, vertical: false)
           Spacer(minLength: 12)
-          WebManagementQRCode(url: url, size: 120)
+          WebManagementQRCode(url: connection.url, size: 120)
         }
         VStack(alignment: .leading, spacing: 8) {
-          address(url)
-          WebManagementQRCode(url: url, size: 120)
+          address(connection)
+          WebManagementQRCode(url: connection.url, size: 120)
         }
       }
     #else
-      address(url)
-      WebManagementQRCode(url: url)
+      address(connection)
+      WebManagementQRCode(url: connection.url)
     #endif
   }
 
-  private func address(_ url: String) -> some View {
-    Text(url).textSelection(.enabled).accessibilityIdentifier("web-management-url")
+  @ViewBuilder
+  private func address(_ connection: WebManagementConnectionProps) -> some View {
+    connectionValue(
+      L10n.string("IP address", locale: locale), value: connection.ipAddress,
+      identifier: "web-management-ip-address")
+    connectionValue(
+      L10n.string("Port", locale: locale), value: String(connection.port),
+      identifier: "web-management-port")
+    Text(connection.url).textSelection(.enabled).accessibilityIdentifier("web-management-url")
+  }
+
+  private func connectionValue(_ label: String, value: String, identifier: String) -> some View {
+    LabeledContent(label) {
+      Text(value).textSelection(.enabled)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
+    .accessibilityValue(value)
+    .accessibilityIdentifier(identifier)
   }
 }

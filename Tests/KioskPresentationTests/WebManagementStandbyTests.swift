@@ -21,6 +21,18 @@ struct WebManagementStandbyTests {
     #expect(Presenters.root(state).standbyWebManagementURL == nil)
   }
 
+  @Test func settingsUseTheAdvertisedIPv6AddressAndListenerPort() {
+    var state = makeState()
+    let advertisedURL = "http://[2001:db8::10]:47624/"
+    state.webServerURL = advertisedURL
+
+    let connection = Presenters.settings(state, AdministrationState()).webManagementConnection
+
+    #expect(connection?.url == advertisedURL)
+    #expect(connection?.ipAddress == "2001:db8::10")
+    #expect(connection?.port == 47624)
+  }
+
   @Test(arguments: [AppMode.paused, .safeHold])
   func blackStatusShowsQRWhenThePinnedExhibitionDisplayIsUnavailable(mode: AppMode) {
     var state = makeState()
