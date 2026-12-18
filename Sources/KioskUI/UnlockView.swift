@@ -7,7 +7,14 @@ public struct UnlockView: View {
   let biometricHost: AnyView?
   let send: (UnlockIntent) -> Void
   @Environment(\.locale) private var locale
-  @FocusState private var focused: Bool
+  @State private var passwordVisible = false
+  #if os(macOS)
+    @FocusState private var focused: PasswordField?
+
+    private enum PasswordField: Hashable {
+      case secure, visible
+    }
+  #endif
 
   public init(
     props: UnlockProps, biometricHost: AnyView? = nil,
@@ -22,25 +29,8 @@ public struct UnlockView: View {
     VStack(alignment: .leading, spacing: 20) {
       Text(L10n.string("Administrator unlock", locale: locale)).font(.title2)
       HStack(spacing: 8) {
-        #if os(iOS)
-          MobileTextInput(
-            content: props.passcode, label: L10n.string("Administrator password", locale: locale),
-            identifier: "unlock-passcode", isSecure: true, autofocus: true,
-            submit: { send(.submit) }, send: { send(.editPasscode($0)) }
-          )
-          .disabled(props.verifying)
-        #else
-          SecureField(
-            L10n.string("Administrator password", locale: locale),
-            text: Binding(
-              get: { props.passcode }, set: { send(.editPasscode($0)) })
-          )
-          .focused($focused)
-          .onAppear { focused = true }
-          .accessibilityIdentifier("unlock-passcode")
-          .onSubmit { send(.submit) }
-          .disabled(props.verifying)
-        #endif
+        passwordField.disabled(props.verifying)
+        passwordVisibilityButton.disabled(props.verifying)
         #if os(macOS)
           if props.biometricVerifying {
             if let biometricHost { biometricHost }
@@ -122,5 +112,54 @@ public struct UnlockView: View {
     .frame(maxWidth: 420)
     .padding(20)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+  }
+
+  @ViewBuilder
+  private var passwordField: some View {
+    let label = L10n.string("Administrator password", locale: locale)
+    #if os(iOS)
+      MobileTextInput(
+        content: props.passcode, label: label, identifier: "unlock-passcode",
+        isSecure: !passwordVisible, autofocus: true,
+        submit: { send(.submit) }, send: { send(.editPasscode($0)) }
+      )
+    #else
+      let password = Binding(get: { props.passcode }, set: { send(.editPasscode($0)) })
+      Group {
+        if passwordVisible {
+          TextField(label, text: password)
+            .focused($focused, equals: .visible)
+            .onAppear { focused = .visible }
+        } else {
+          SecureField(label, text: password)
+            .focused($focused, equals: .secure)
+            .onAppear { focused = .secure }
+        }
+      }
+      .accessibilityIdentifier("unlock-passcode")
+      .onSubmit { send(.submit) }
+    #endif
+  }
+
+  private var passwordVisibilityButton: some View {
+    let label =
+      passwordVisible
+      ? L10n.string("Hide password", locale: locale)
+      : L10n.string("Show password", locale: locale)
+    return Button {
+      passwordVisible.toggle()
+    } label: {
+      Image(systemName: passwordVisible ? "eye.slash" : "eye")
+        #if os(iOS)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+        #endif
+    }
+    .buttonStyle(.borderless)
+    .accessibilityLabel(label)
+    .accessibilityIdentifier("unlock-password-visibility")
+    #if os(macOS)
+      .help(label)
+    #endif
   }
 }
