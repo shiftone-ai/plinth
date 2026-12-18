@@ -24,13 +24,18 @@ struct SettingsWebManagementRows: View {
         .accessibilityLabel(L10n.string("Allow management from a web browser", locale: locale))
       #endif
       if props.draft.profile.webAdministrationEnabled {
+        scopePicker
         Label(
-          L10n.string("Use a separate network. Web management uses HTTP.", locale: locale),
+          connectionWarning,
           systemImage: "exclamationmark.shield"
         )
         .font(.caption).foregroundStyle(.secondary)
         if let connection = props.webManagementConnection {
           connectionDetails(connection)
+        } else if props.webServerHasNoLocalURL {
+          Label(L10n.string("No local address to share", locale: locale), systemImage: "network")
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         if let failure = props.webServerFailure {
           Label(
@@ -44,6 +49,27 @@ struct SettingsWebManagementRows: View {
         }
       }
     }
+  }
+
+  private var connectionWarning: String {
+    props.draft.profile.webAdministrationScope == .publicNetwork
+      ? L10n.string("Other networks can reach the login page over HTTP.", locale: locale)
+      : L10n.string("Use a separate network. Web management uses HTTP.", locale: locale)
+  }
+
+  private var scopePicker: some View {
+    Picker(
+      L10n.string("Connection scope", locale: locale),
+      selection: Binding(
+        get: { props.draft.profile.webAdministrationScope },
+        set: { send(.edit(.webAdministrationScope($0))) }
+      )
+    ) {
+      Text(L10n.string("Same network only", locale: locale)).tag(
+        WebAdministrationScope.localNetwork)
+      Text(L10n.string("Public", locale: locale)).tag(WebAdministrationScope.publicNetwork)
+    }
+    .accessibilityIdentifier("web-management-scope")
   }
 
   @ViewBuilder

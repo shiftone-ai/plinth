@@ -350,9 +350,9 @@ public final class NativeEffectPort: EffectPort {
       .startCatalogCloudSync, .stopCatalogCloudSync, .publishCatalogChanges,
       .prepareCatalogExport, .importCatalogFile:
       return await performCatalog(effect)
-    case .startWebServer:
+    case .startWebServer(let scope):
       guard let webServer else { return .webServerFailed(effect.token, .unavailable) }
-      switch await webServer.start() {
+      switch await webServer.start(scope: scope) {
       case .success(let endpoint): return .webServerStarted(effect.token, endpoint)
       case .failure(let failure): return .webServerFailed(effect.token, failure)
       }

@@ -148,16 +148,7 @@ extension RootMediator {
         startWebServer(&transition, event: envelope)
       }
     case .profileSaved:
-      if transition.state.savedProfile?.webAdministrationEnabled == true {
-        if canListen, transition.state.credentialsConfigured,
-          !before.webServerRunning && before.webServerOperation == nil
-        {
-          startWebServer(&transition, event: envelope)
-        }
-      } else {
-        transition.state.webSession = nil
-        stopWebServer(&transition, event: envelope)
-      }
+      updateWebServerAfterSave(&transition, before: before, canListen: canListen, event: envelope)
     case .applicationDeactivated, .mobileLastSceneDisconnected:
       if before.mobileDisplays != nil { stopWebServer(&transition, event: envelope) }
     case .applicationActivated:
@@ -188,14 +179,36 @@ extension RootMediator {
     return .handled(transition)
   }
 
+  private static func updateWebServerAfterSave(
+    _ transition: inout Transition<RootState>, before: RootState, canListen: Bool,
+    event: EventEnvelope
+  ) {
+    guard let profile = transition.state.savedProfile, profile.webAdministrationEnabled else {
+      transition.state.webSession = nil
+      stopWebServer(&transition, event: event)
+      return
+    }
+    if profile.webAdministrationScope != before.savedProfile?.webAdministrationScope {
+      transition.state.webSession = nil
+      transition.childControls.append(.init(.administration, .invalidateWebAuthentication))
+      stopWebServer(&transition, event: event)
+    }
+    if canListen, transition.state.credentialsConfigured,
+      !transition.state.webServerRunning, transition.state.webServerOperation == nil
+    {
+      startWebServer(&transition, event: event)
+    }
+  }
+
   private static func startWebServer(
     _ transition: inout Transition<RootState>, event: EventEnvelope
   ) {
+    guard let profile = transition.state.savedProfile else { return }
     let token = event.token(owner: .webAdministration, epoch: transition.state.epoch)
     transition.state.webServerOperation = token
     transition.state.pendingWebServerEndpoint = nil
     transition.state.webServerFailure = nil
-    transition.effects.append(Effect(token, .startWebServer))
+    transition.effects.append(Effect(token, .startWebServer(profile.webAdministrationScope)))
   }
 
   private static func stopWebServer(

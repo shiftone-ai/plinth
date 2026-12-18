@@ -10,15 +10,19 @@ struct ProfileRepositoryTests {
     let encoded = try JSONEncoder().encode(original)
     var oldJSON = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
     oldJSON.removeValue(forKey: "webAdministrationEnabled")
+    oldJSON.removeValue(forKey: "webAdministrationScope")
     let oldProfile = try JSONDecoder().decode(
       KioskProfile.self, from: JSONSerialization.data(withJSONObject: oldJSON))
     #expect(oldProfile.webAdministrationEnabled == false)
+    #expect(oldProfile.webAdministrationScope == .localNetwork)
 
     var enabled = oldProfile
     enabled.webAdministrationEnabled = true
+    enabled.webAdministrationScope = .publicNetwork
     let decoded = try JSONDecoder().decode(
       KioskProfile.self, from: JSONEncoder().encode(enabled))
     #expect(decoded.webAdministrationEnabled)
+    #expect(decoded.webAdministrationScope == .publicNetwork)
   }
 
   @Test func maximumCommittedRevisionRemainsReadableButCannotWrapAround() async throws {

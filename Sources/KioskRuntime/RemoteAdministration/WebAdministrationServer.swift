@@ -17,6 +17,7 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
   private var startContinuations:
     [CheckedContinuation<Result<WebServerEndpoint, WebServerFailure>, Never>] = []
   private var catalog = NetworkAddressCatalog(path: nil)
+  private var scope: WebAdministrationScope = .localNetwork
   public private(set) var listeningPort: UInt16?
   public private(set) var url: String?
   public var addressChanged: ((WebServerEndpoint) -> Void)?
@@ -33,15 +34,18 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
     }
   }
 
-  public func start() async -> Result<WebServerEndpoint, WebServerFailure> {
+  public func start(scope requestedScope: WebAdministrationScope = .localNetwork) async
+    -> Result<WebServerEndpoint, WebServerFailure>
+  {
     guard !Task.isCancelled else { return .failure(.unavailable) }
     if cancellationPending != nil {
       await withCheckedContinuation { cancellationWaiters.append($0) }
       guard !Task.isCancelled else { return .failure(.unavailable) }
-      return await start()
+      return await start(scope: requestedScope)
     }
     if listener != nil {
-      if let listeningPort { return .success(catalog.endpoint(port: listeningPort)) }
+      guard scope == requestedScope else { return .failure(.unavailable) }
+      if let listeningPort { return .success(catalog.endpoint(port: listeningPort, scope: scope)) }
       return await withCheckedContinuation { startContinuations.append($0) }
     }
     let newListener: NWListener
@@ -54,6 +58,7 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
     } catch { return .failure(.unavailable) }
     let newGeneration = UUID()
     generation = newGeneration
+    scope = requestedScope
     listener = newListener
     let newMonitor = NWPathMonitor()
     monitor = newMonitor
@@ -62,7 +67,13 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
     }
     newMonitor.start(queue: .main)
     newListener.newConnectionHandler = { [weak self] connection in
-      Task { @MainActor [weak self] in self?.accept(connection) }
+      Task { @MainActor [weak self] in
+        guard let self else {
+          connection.cancel()
+          return
+        }
+        self.accept(connection, generation: newGeneration)
+      }
     }
     newListener.stateUpdateHandler = { [weak self] state in
       Task { @MainActor [weak self] in self?.stateChanged(state, generation: newGeneration) }
@@ -103,9 +114,9 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
       listeningPort = listener?.port?.rawValue
       if let listeningPort {
         catalog = NetworkAddressCatalog(path: monitor?.currentPath)
-        url = catalog.preferredURL(port: listeningPort)
+        url = catalog.preferredURL(port: listeningPort, scope: scope)
       }
-      let endpoint = catalog.endpoint(port: listeningPort ?? configuredPort)
+      let endpoint = catalog.endpoint(port: listeningPort ?? configuredPort, scope: scope)
       completeStart(.success(endpoint))
     case .failed(let error):
       let failure: WebServerFailure
@@ -124,10 +135,10 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
   }
 
   func updateAddressCatalog(_ newCatalog: NetworkAddressCatalog) {
-    let previous = listeningPort.map { catalog.endpoint(port: $0) }
+    let previous = listeningPort.map { catalog.endpoint(port: $0, scope: scope) }
     catalog = newCatalog
     guard let listeningPort else { return }
-    let updated = newCatalog.endpoint(port: listeningPort)
+    let updated = newCatalog.endpoint(port: listeningPort, scope: scope)
     guard updated != previous else { return }
     url = updated.url
     addressChanged?(updated)
@@ -139,8 +150,11 @@ public final class WebAdministrationServer: WebAdministrationServerPort {
     for continuation in continuations { continuation.resume(returning: result) }
   }
 
-  private func accept(_ connection: NWConnection) {
-    guard let listeningPort, clients.count < 32 else {
+  private func accept(_ connection: NWConnection, generation source: UUID) {
+    let remoteEndpoint = connection.currentPath?.remoteEndpoint ?? connection.endpoint
+    guard generation == source, let listeningPort, clients.count < 32,
+      catalog.accepts(remoteEndpoint: remoteEndpoint, scope: scope)
+    else {
       connection.cancel()
       return
     }

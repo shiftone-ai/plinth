@@ -4,6 +4,45 @@ import Testing
 
 @MainActor
 struct WebAdministrationLifecycleTests {
+  @Test func savingPublicScopeRestartsTheListenerAndRevokesAuthentication() throws {
+    let fixture = RuntimeFixture()
+    defer { fixture.runtime.stop() }
+    var profile = try fixture.profile()
+    profile.webAdministrationEnabled = true
+    fixture.runtime.send(
+      .bootstrapped(profile: profile, credentialsConfigured: true, displayCount: 1), from: .root)
+    let presentation = try #require(fixture.runtime.snapshot.root.presentationOperation)
+    fixture.port.deliver(.presentationApplied(presentation), source: .platform)
+    let create = try #require(fixture.runtime.snapshot.exhibition.operation)
+    fixture.port.deliver(.surfaceCreated(create), source: .webSurface)
+    let load = try #require(fixture.runtime.snapshot.exhibition.operation)
+    fixture.port.deliver(.webCommitted(load, url: profile.startURL), source: .webSurface)
+    fixture.port.deliver(.webFinished(load), source: .webSurface)
+    let listener = try #require(fixture.runtime.snapshot.root.webServerOperation)
+    fixture.port.deliver(
+      .webServerStarted(listener, .init(url: nil, origins: [])), source: .webAdministration)
+    let previousSession = String(repeating: "a", count: 64)
+    fixture.runtime.send(.webAuthenticationVerified(previousSession), from: .administration)
+    let candidate = String(repeating: "b", count: 64)
+    fixture.runtime.send(
+      .webLoginRequested(password: "test", candidate: candidate),
+      from: .webAdministration)
+    let pendingLogin = try #require(fixture.runtime.snapshot.administration.webVerification)
+
+    profile.revision += 1
+    profile.webAdministrationScope = .publicNetwork
+    fixture.runtime.send(.profileCommitRequested(profile), from: .administration)
+    let save = try #require(fixture.runtime.snapshot.root.saveOperation)
+    fixture.port.deliver(.profileSaved(save, profile), source: .profileRepository)
+
+    #expect(fixture.runtime.snapshot.root.webSession == nil)
+    #expect(fixture.runtime.snapshot.root.webServerOperation != nil)
+    #expect(fixture.port.effects.contains { $0.kind == .stopWebServer })
+    #expect(fixture.port.effects.contains { $0.kind == .startWebServer(.publicNetwork) })
+    fixture.port.deliver(.credentialVerified(pendingLogin, succeeded: true), source: .credentials)
+    #expect(fixture.runtime.snapshot.root.webSession == nil)
+  }
+
   @Test func lastMobileSceneDisconnectEndsWebAuthentication() throws {
     let fixture = RuntimeFixture()
     defer { fixture.runtime.stop() }

@@ -84,7 +84,7 @@ public struct Effect: Equatable, Sendable {
     case prepareCatalogExport([CatalogEntry], passphrase: String)
     case importCatalogFile(URL, passphrase: String)
     case openInformationPage(InformationPage, locale: String)
-    case startWebServer
+    case startWebServer(WebAdministrationScope)
     case stopWebServer
     case cancelOperation(OperationToken)
   }

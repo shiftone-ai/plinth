@@ -95,7 +95,8 @@ struct WebAdministrationServerTests {
     profile.webAdministrationEnabled = true
     fixture.runtime.send(
       .bootstrapped(profile: profile, credentialsConfigured: true, displayCount: 1), from: .root)
-    let started = try #require(fixture.port.effects.first { $0.kind == .startWebServer })
+    let started = try #require(
+      fixture.port.effects.first { $0.kind == .startWebServer(.localNetwork) })
     guard case .success(let endpoint) = await server.start() else {
       Issue.record("Listener did not start")
       return

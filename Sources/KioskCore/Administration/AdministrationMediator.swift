@@ -136,7 +136,11 @@ public enum AdministrationMediator {
         guard case .draftEdited(let edit) = envelope.event else {
           return .reject(state, .wrongSource)
         }
-        if case .webAdministrationEnabled = edit { return .reject(state, .wrongSource) }
+        switch edit {
+        case .webAdministrationEnabled, .webAdministrationScope:
+          return .reject(state, .wrongSource)
+        default: break
+        }
         guard webOutputOptions.permits(edit, draft: state.draft) else {
           return .reject(state, .unsupportedDisplays)
         }
@@ -214,6 +218,10 @@ public enum AdministrationMediator {
       guard var profile = state.draft?.validatedProfile else {
         return .reject(state, .invalidProfile)
       }
+      guard
+        envelope.source != .webAdministration
+          || profile.hasSameWebAdministrationSettings(as: state.savedProfile)
+      else { return .reject(state, .wrongSource) }
       guard let revision = ProfileRevision.next(after: state.savedProfile?.revision) else {
         return .reject(state, .invalidProfile)
       }

@@ -150,6 +150,8 @@ public enum Presenters {
       canSave: [.administration, .exhibiting, .paused, .safeHold].contains(root.mode)
         && !administration.saving
         && ProfileRevision.next(after: root.savedProfile?.revision) != nil
+        && administration.draft?.profile.hasSameWebAdministrationSettings(as: root.savedProfile)
+          == true
         && administration.hasUnsavedDraft && administration.draft?.validatedProfile != nil,
       validationMessages: settingsValidation(root, administration),
       hasUnsavedDraft: administration.hasUnsavedDraft,
@@ -252,6 +254,8 @@ public enum Presenters {
       externalDisplayCurrentMode: root.mobileDisplays?.currentMode,
       webManagementConnection: root.webServerURL.flatMap(WebManagementConnectionProps.init(url:)),
       webServerFailure: root.webServerFailure,
+      webServerHasNoLocalURL: root.webServerRunning && root.webServerURL == nil
+        && root.savedProfile?.webAdministrationScope == .localNetwork,
       licenseSheetPresented: root.licenseSheetPresented,
       cameraAndMicrophoneStatus: cameraAndMicrophoneStatus(root, administration.draft)
     )

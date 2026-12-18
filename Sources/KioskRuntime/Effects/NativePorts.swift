@@ -3,7 +3,7 @@ import KioskCore
 
 @MainActor
 public protocol WebAdministrationServerPort: AnyObject {
-  func start() async -> Result<WebServerEndpoint, WebServerFailure>
+  func start(scope: WebAdministrationScope) async -> Result<WebServerEndpoint, WebServerFailure>
   func stop()
 }
 
