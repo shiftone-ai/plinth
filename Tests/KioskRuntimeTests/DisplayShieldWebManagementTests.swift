@@ -9,7 +9,7 @@ import Testing
 
 @MainActor
 struct DisplayShieldWebManagementTests {
-  @Test func accessibilityChildrenExposeQRAndAddressDetails() throws {
+  @Test func accessibilityChildrenExposeQRAndAddressDetailsWithDistinctFrames() throws {
     var state = RootState()
     state.mode = .safeHold
     state.savedProfile = KioskProfile(
@@ -23,6 +23,7 @@ struct DisplayShieldWebManagementTests {
     language.select(.english)
     let view = DisplayShieldWebManagementView(
       rootView: DisplayShieldWebManagement(root: store, language: language))
+    view.frame = NSRect(x: 0, y: 0, width: 300, height: 280)
 
     let children = try #require(view.accessibilityChildren() as? [NSAccessibilityElement])
     let byIdentifier = Dictionary(
@@ -43,6 +44,21 @@ struct DisplayShieldWebManagementTests {
 
     let url = try #require(byIdentifier["web-management-url"])
     #expect(url.accessibilityValue() as? String == "http://192.0.2.10:47623/")
+
+    let frames = [
+      qrCode.accessibilityFrameInParentSpace(),
+      ipAddress.accessibilityFrameInParentSpace(),
+      port.accessibilityFrameInParentSpace(),
+      url.accessibilityFrameInParentSpace(),
+    ]
+    for frame in frames {
+      #expect(frame.width > 0)
+      #expect(frame.height > 0)
+      #expect(view.bounds.contains(frame))
+    }
+    #expect(frames[0].minY >= frames[1].maxY)
+    #expect(frames[1].minY >= frames[2].maxY)
+    #expect(frames[2].minY >= frames[3].maxY)
 
     state.webServerURL = nil
     store.apply(Presenters.root(state))
