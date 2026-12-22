@@ -11,13 +11,13 @@ import Testing
 struct WebManagementQRCardTests {
   @Test(
     arguments: [
-      ("http://192.0.2.10:47623/", "en", "IP address", "Port"),
-      ("http://192.0.2.10:47623/", "ja", "IPアドレス", "ポート"),
-      ("http://[2001:db8::10]:47624/", "en", "IP address", "Port"),
+      ("http://192.0.2.10:47623/", "en", "Web management"),
+      ("http://192.0.2.10:47623/", "ja", "Webからの管理"),
+      ("http://[2001:db8::10]:47624/", "en", "Web management"),
     ]
   )
-  func renderedQRMatchesDisplayedIPAddressPortAndURL(
-    urlString: String, localeIdentifier: String, ipLabel: String, portLabel: String
+  func renderedQRMatchesSingleDisplayedURLLine(
+    urlString: String, localeIdentifier: String, expectedTitle: String
   ) throws {
     var state = RootState()
     state.mode = .safeHold
@@ -60,19 +60,11 @@ struct WebManagementQRCardTests {
       .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
       .filter { !$0.isEmpty }
 
-    let parsedQR = try #require(URL(string: decodedURL))
-    let qrHost = try #require(parsedQR.host(percentEncoded: false))
-    let qrPort = try #require(parsedQR.port)
-
-    let normalizedLines = lines.map { $0.replacingOccurrences(of: " ", with: "") }
-    let expectedIPLine = "\(ipLabel)\(qrHost)".replacingOccurrences(of: " ", with: "")
-    let expectedPortLine = "\(portLabel)\(qrPort)".replacingOccurrences(of: " ", with: "")
-
     #expect(decodedURL == connection.url)
-    #expect(qrHost == connection.ipAddress)
-    #expect(qrPort == connection.port)
-    #expect(normalizedLines.contains(expectedIPLine))
-    #expect(normalizedLines.contains(expectedPortLine))
-    #expect(lines.contains(decodedURL))
+    #expect(lines.count == 2)
+    #expect(
+      lines[0].replacingOccurrences(of: " ", with: "")
+        == expectedTitle.replacingOccurrences(of: " ", with: ""))
+    #expect(lines[1] == decodedURL)
   }
 }
