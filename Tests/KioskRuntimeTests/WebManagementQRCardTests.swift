@@ -61,7 +61,7 @@ struct WebManagementQRCardTests {
       .filter { !$0.isEmpty }
 
     #expect(decodedURL == connection.url)
-    #expect(lines.count == 2)
+    try #require(lines.count == 2)
     #expect(
       lines[0].replacingOccurrences(of: " ", with: "")
         == expectedTitle.replacingOccurrences(of: " ", with: ""))
