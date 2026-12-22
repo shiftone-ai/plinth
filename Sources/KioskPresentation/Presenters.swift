@@ -182,8 +182,10 @@ public enum Presenters {
       externalAllowsDrag: state.activeProfile?.interaction.allowsDrag == true,
       externalPointerLocked: state.externalPointerLocked,
       showsPointerSetupHelp: state.mode == .safeHold && state.pointerCaptureFailed,
-      webServerURL: state.webServerRunning && state.savedProfile?.webAdministrationEnabled == true
-        ? state.webServerURL : nil,
+      webManagementConnection: state.webServerRunning
+        && state.savedProfile?.webAdministrationEnabled == true
+        ? state.webServerURL.flatMap(WebManagementConnectionProps.init(url:))
+        : nil,
       showsMacStatusOnRemainingDisplay: showsMacStatusOnRemainingDisplay(state),
       waitingForMacDisplay: state.waitingForMacDisplay)
   }

@@ -78,41 +78,20 @@ struct SettingsWebManagementRows: View {
       ViewThatFits(in: .horizontal) {
         HStack {
           VStack(alignment: .leading, spacing: 8) {
-            address(connection)
+            WebManagementAddressView(connection: connection)
           }
           .fixedSize(horizontal: true, vertical: false)
           Spacer(minLength: 12)
           WebManagementQRCode(url: connection.url, size: 120)
         }
         VStack(alignment: .leading, spacing: 8) {
-          address(connection)
+          WebManagementAddressView(connection: connection)
           WebManagementQRCode(url: connection.url, size: 120)
         }
       }
     #else
-      address(connection)
+      WebManagementAddressView(connection: connection)
       WebManagementQRCode(url: connection.url)
     #endif
-  }
-
-  @ViewBuilder
-  private func address(_ connection: WebManagementConnectionProps) -> some View {
-    connectionValue(
-      L10n.string("IP address", locale: locale), value: connection.ipAddress,
-      identifier: "web-management-ip-address")
-    connectionValue(
-      L10n.string("Port", locale: locale), value: String(connection.port),
-      identifier: "web-management-port")
-    Text(connection.url).textSelection(.enabled).accessibilityIdentifier("web-management-url")
-  }
-
-  private func connectionValue(_ label: String, value: String, identifier: String) -> some View {
-    LabeledContent(label) {
-      Text(value).textSelection(.enabled)
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(label)
-    .accessibilityValue(value)
-    .accessibilityIdentifier(identifier)
   }
 }

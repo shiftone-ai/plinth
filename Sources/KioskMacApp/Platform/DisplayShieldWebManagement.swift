@@ -9,8 +9,8 @@ struct DisplayShieldWebManagement: View {
   let language: LanguagePreference
 
   var body: some View {
-    if let url = root.props.standbyWebManagementURL {
-      WebManagementQRCard(url: url)
+    if let connection = root.props.standbyWebManagementConnection {
+      WebManagementQRCard(connection: connection)
         .environment(\.locale, language.locale)
     }
   }

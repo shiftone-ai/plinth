@@ -15,13 +15,13 @@ public struct RootProps: Equatable, Sendable {
   public let externalAllowsDrag: Bool
   public let externalPointerLocked: Bool
   public let showsPointerSetupHelp: Bool
-  public let webServerURL: String?
+  public let webManagementConnection: WebManagementConnectionProps?
   public let showsMacStatusOnRemainingDisplay: Bool
   public let waitingForMacDisplay: Bool
 
-  public var standbyWebManagementURL: String? {
+  public var standbyWebManagementConnection: WebManagementConnectionProps? {
     switch mode {
-    case .exhibiting, .paused, .safeHold: webServerURL
+    case .exhibiting, .paused, .safeHold: webManagementConnection
     default: nil
     }
   }

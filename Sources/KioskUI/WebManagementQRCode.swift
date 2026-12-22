@@ -16,14 +16,16 @@ public struct WebManagementQRCode: View {
   public var body: some View {
     ZStack {
       Color.white.frame(width: size, height: size).accessibilityHidden(true)
-      if let code {
-        Image(code, scale: 1, label: Text(L10n.string("Web management QR code", locale: locale)))
-          .interpolation(.none)
-          .resizable()
-          .scaledToFit()
-          .frame(width: size, height: size)
-          .accessibilityIdentifier("web-management-qr")
-          .accessibilityValue(Text(verbatim: url))
+      if let rendered = code ?? Self.image(for: url) {
+        Image(
+          rendered, scale: 1, label: Text(L10n.string("Web management QR code", locale: locale))
+        )
+        .interpolation(.none)
+        .resizable()
+        .scaledToFit()
+        .frame(width: size, height: size)
+        .accessibilityIdentifier("web-management-qr")
+        .accessibilityValue(Text(verbatim: url))
       }
     }
     .onAppear { code = Self.image(for: url) }

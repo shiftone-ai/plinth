@@ -110,9 +110,9 @@ import KioskLocalization
       .overlay(alignment: .topLeading) {
         if !exhibitionWindow && !displayOnly,
           root.props.exhibitionDestination == .externalDisplay,
-          let url = root.props.standbyWebManagementURL
+          let connection = root.props.standbyWebManagementConnection
         {
-          WebManagementQRCard(url: url)
+          WebManagementQRCard(connection: connection)
             .environment(\.locale, locale)
             .padding()
         }
