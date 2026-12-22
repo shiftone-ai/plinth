@@ -497,7 +497,7 @@ KioskProfile
 
 保存経路は，Viewの変更通知 → Administrationのdraft変更・検証 → ProfileCommitRequestedを親へ送出 → Rootの保存裁定 → Repository Effect → 結果Fact → 保存完了の通知，とする．保存失敗を成功として表示しない．
 
-Webからの管理は既定で無効とし，端末の管理画面でのみ切り替える．有効なときは，同じ接続先のIPアドレス・ポート・URL・QRコードを端末の管理画面に表示する．iPadの外部展示中・停止中は本体に，Macの全画面固定では[展示先以外の遮蔽と切断中の停止画面](mac-output.md)にも同じ接続先のIPアドレス・ポート・URL・QRコードを表示する．Webの画面はRootの保存済みProfile・状態とAdministrationのdraftをPresenterで投影する．入力中の管理者パスワードを含む端末用Propsは使わない．Webからは管理者パスワード・生体認証・Web管理の有効状態を変更できない．画面や解像度の選択肢は端末と同じ接続状態から作り，一覧にない値は拒否する．外部用ウィンドウの準備は端末で行う．通信と状態遷移の理由は [ADR 0003](../adr/0003-web-administration.md) に記録する．
+Webからの管理は既定で無効とし，端末の管理画面でのみ切り替える．有効なときは，同じ接続先のIPアドレス・ポート・URL・QRコードを端末の管理画面に表示する．iPadの外部展示中・停止中は本体に，Macの全画面固定では[展示先以外の遮蔽と切断中の停止画面](mac-output.md)にも同じ接続URLとQRコードを表示する．Webの画面はRootの保存済みProfile・状態とAdministrationのdraftをPresenterで投影する．入力中の管理者パスワードを含む端末用Propsは使わない．Webからは管理者パスワード・生体認証・Web管理の有効状態を変更できない．画面や解像度の選択肢は端末と同じ接続状態から作り，一覧にない値は拒否する．外部用ウィンドウの準備は端末で行う．通信と状態遷移の理由は [ADR 0003](../adr/0003-web-administration.md) に記録する．
 
 Repositoryは一時ファイルからの置換等による原子的な更新，schemaVersionの検証，破損時の報告を担当する．移行できない設定を勝手に補って展示開始しない．
 
