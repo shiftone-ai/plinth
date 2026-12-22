@@ -4,7 +4,7 @@ import SwiftUI
 
 final class DisplayShieldWebManagementView: NSHostingView<DisplayShieldWebManagement> {
   override func isAccessibilityElement() -> Bool {
-    rootView.root.props.standbyWebManagementURL != nil
+    rootView.root.props.standbyWebManagementConnection != nil
   }
 
   override func accessibilityRole() -> NSAccessibility.Role? { .image }
@@ -14,7 +14,7 @@ final class DisplayShieldWebManagementView: NSHostingView<DisplayShieldWebManage
   }
 
   override func accessibilityValue() -> Any? {
-    rootView.root.props.standbyWebManagementURL
+    rootView.root.props.standbyWebManagementConnection?.url
   }
 
   override func accessibilityChildren() -> [Any]? { nil }

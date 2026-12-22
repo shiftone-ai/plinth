@@ -121,9 +121,9 @@ public struct KioskRootView<WebHost: View>: View {
         .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
           if root.props.showsMacStatusOnRemainingDisplay,
-            let url = root.props.standbyWebManagementURL
+            let connection = root.props.standbyWebManagementConnection
           {
-            WebManagementQRCard(url: url).padding()
+            WebManagementQRCard(connection: connection).padding()
           }
         }
       }

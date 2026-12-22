@@ -8,29 +8,42 @@ struct WebManagementStandbyTests {
   private let url = "http://192.0.2.10:47623/"
 
   @Test(arguments: [AppMode.exhibiting, .paused, .safeHold, .administration, .unlocking])
-  func standbyQRUsesTheCurrentEnabledManagementURL(mode: AppMode) {
+  func standbyQRUsesTheCurrentEnabledManagementConnection(mode: AppMode) {
     var state = makeState()
     state.mode = mode
-    let expectedURL = [.exhibiting, .paused, .safeHold].contains(mode) ? url : nil
-    #expect(Presenters.root(state).standbyWebManagementURL == expectedURL)
+    let expected =
+      [.exhibiting, .paused, .safeHold].contains(mode)
+      ? Presenters.settings(state, AdministrationState()).webManagementConnection
+      : nil
+    let standby = Presenters.root(state).standbyWebManagementConnection
+    #expect(standby == expected)
+    if let standby {
+      #expect(standby.url == url)
+      #expect(standby.ipAddress == "192.0.2.10")
+      #expect(standby.port == 47623)
+    }
 
     state.webServerURL = nil
-    #expect(Presenters.root(state).standbyWebManagementURL == nil)
+    #expect(Presenters.root(state).standbyWebManagementConnection == nil)
     state.webServerURL = url
     state.savedProfile?.webAdministrationEnabled = false
-    #expect(Presenters.root(state).standbyWebManagementURL == nil)
+    #expect(Presenters.root(state).standbyWebManagementConnection == nil)
   }
 
-  @Test func settingsUseTheAdvertisedIPv6AddressAndListenerPort() {
+  @Test func settingsAndStandbyUseTheAdvertisedIPv6AddressAndListenerPort() {
     var state = makeState()
+    state.mode = .safeHold
     let advertisedURL = "http://[2001:db8::10]:47624/"
     state.webServerURL = advertisedURL
 
-    let connection = Presenters.settings(state, AdministrationState()).webManagementConnection
+    let settingsConnection = Presenters.settings(state, AdministrationState())
+      .webManagementConnection
+    let standbyConnection = Presenters.root(state).standbyWebManagementConnection
 
-    #expect(connection?.url == advertisedURL)
-    #expect(connection?.ipAddress == "2001:db8::10")
-    #expect(connection?.port == 47624)
+    #expect(standbyConnection == settingsConnection)
+    #expect(settingsConnection?.url == advertisedURL)
+    #expect(settingsConnection?.ipAddress == "2001:db8::10")
+    #expect(settingsConnection?.port == 47624)
   }
 
   @Test(arguments: [AppMode.paused, .safeHold])
@@ -42,7 +55,9 @@ struct WebManagementStandbyTests {
     state.macDisplays = [builtIn]
     let fallback = Presenters.root(state)
     #expect(fallback.showsMacStatusOnRemainingDisplay)
-    #expect(fallback.standbyWebManagementURL == url)
+    #expect(fallback.standbyWebManagementConnection?.url == url)
+    #expect(fallback.standbyWebManagementConnection?.ipAddress == "192.0.2.10")
+    #expect(fallback.standbyWebManagementConnection?.port == 47623)
 
     state.mode = .unlocking
     #expect(!Presenters.root(state).showsMacStatusOnRemainingDisplay)
