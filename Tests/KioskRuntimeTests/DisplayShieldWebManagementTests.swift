@@ -1,3 +1,4 @@
+import AppKit
 import KioskCore
 import KioskLocalization
 import KioskPresentation
@@ -8,7 +9,7 @@ import Testing
 
 @MainActor
 struct DisplayShieldWebManagementTests {
-  @Test func accessibilityValueMatchesStandbyConnectionURL() {
+  @Test func accessibilityChildrenExposeQRAndAddressDetails() throws {
     var state = RootState()
     state.mode = .safeHold
     state.savedProfile = KioskProfile(
@@ -18,16 +19,33 @@ struct DisplayShieldWebManagementTests {
     state.webServerURL = "http://192.0.2.10:47623/"
 
     let store = RenderPropsStore(Presenters.root(state))
-    let language = LanguagePreference(storageNamespace: "Plinth.Tests.\(state.epoch)")
+    let language = LanguagePreference(storageNamespace: "Plinth.Tests.\(UUID().uuidString)")
+    language.select(.english)
     let view = DisplayShieldWebManagementView(
       rootView: DisplayShieldWebManagement(root: store, language: language))
 
-    #expect(view.isAccessibilityElement())
-    #expect(view.accessibilityValue() as? String == "http://192.0.2.10:47623/")
+    let children = try #require(view.accessibilityChildren() as? [NSAccessibilityElement])
+    let byIdentifier = Dictionary(
+      uniqueKeysWithValues: children.map { ($0.accessibilityIdentifier(), $0) })
+
+    let qrCode = try #require(byIdentifier["web-management-qr"])
+    #expect(qrCode.accessibilityRole() == .image)
+    #expect(qrCode.accessibilityLabel() == "Web management QR code")
+    #expect(qrCode.accessibilityValue() as? String == "http://192.0.2.10:47623/")
+
+    let ipAddress = try #require(byIdentifier["web-management-ip-address"])
+    #expect(ipAddress.accessibilityLabel() == "IP address")
+    #expect(ipAddress.accessibilityValue() as? String == "192.0.2.10")
+
+    let port = try #require(byIdentifier["web-management-port"])
+    #expect(port.accessibilityLabel() == "Port")
+    #expect(port.accessibilityValue() as? String == "47623")
+
+    let url = try #require(byIdentifier["web-management-url"])
+    #expect(url.accessibilityValue() as? String == "http://192.0.2.10:47623/")
 
     state.webServerURL = nil
     store.apply(Presenters.root(state))
-    #expect(!view.isAccessibilityElement())
-    #expect(view.accessibilityValue() == nil)
+    #expect(view.accessibilityChildren()?.isEmpty == true)
   }
 }
