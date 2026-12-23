@@ -26,7 +26,7 @@ def make_app(path: Path, files: dict[str, bytes] | None = None) -> Path:
     return path
 
 
-@unittest.skipUnless(shutil.which("gitleaks"), "gitleaks is not available")
+@unittest.skipUnless(shutil.which("betterleaks"), "betterleaks is not available")
 class CheckArtifactTests(unittest.TestCase):
     def setUp(self) -> None:
         self.work = Path(tempfile.mkdtemp())
@@ -58,10 +58,17 @@ class CheckArtifactTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("github-pat", result.stdout)
 
-    def test_secret_in_a_file_gitleaks_skips_by_name_fails(self) -> None:
+    def test_secret_in_a_file_the_scanner_skips_by_name_fails(self) -> None:
         result = self.run_check(self.archive({"Resources/data.pdf": FAKE_TOKEN.encode()}))
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("App.app/Resources/data.pdf", result.stdout)
+
+    def test_unpaired_aws_access_key_id_fails(self) -> None:
+        key_id = "AK" + "IAQ7M2XR5TZ3WN6KJD"
+        result = self.run_check(self.archive({"App": b"\x00" + key_id.encode() + b"\x00"}))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("App.app/App", result.stdout)
+        self.assertNotIn(key_id, result.stdout + result.stderr)
 
     def test_build_machine_path_fails_without_printing_it(self) -> None:
         for path in (

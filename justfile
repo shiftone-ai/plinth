@@ -32,7 +32,7 @@ lint-baseline:
 
 # commit済みの履歴全体から秘密情報を探す．commit前hookはstageした変更だけを見る
 secrets:
-    gitleaks git --redact --no-banner
+    betterleaks git --config scripts/betterleaks.toml --redact --no-banner
 
 # 警告をエラーとしてビルドし，Native結合試験を除くテストと，scriptsのテストを実行する
 test:

@@ -143,14 +143,16 @@ Watchの最大文字設定でも状態と停止確認を操作し，試験後に
 ```sh
 just fmt     # Swift・Python・shell・Nixを整形する
 just lint    # swift-format・SwiftLint・ruff・shfmt・nixfmtで検査する
-just secrets # commit済みの履歴全体をgitleaksで調べる
+just secrets # commit済みの履歴全体をBetterleaksで調べる
 just test    # 警告をエラーとしてビルドし，テストを実行する
 just check   # lint・secrets・testを続けて実行する
 ```
 
 `just test` は `swift build` と `swift test` を `-Xswiftc -warnings-as-errors` 付きで実行し，`scripts/test_*.py` も実行する．`just test-native` はNative結合試験を含め，`just coverage` はファイル別の行カバレッジを表示する．iOS専用のコードは `#if os(iOS)` で囲まれ，macOSの `swift build` では検査されないため，`just build-ios` でDebugとReleaseを署名せずにビルドする．`just build-ios Release` のように構成を指定すると，その構成だけをビルドする．
 
-SwiftのtoolchainとSDK，swift-formatはXcodeのものを使う．nixpkgsのapple-sdkとC compilerは開発シェルに入れない．SwiftLint・ruff・shfmt・nixfmt・gitleaks・justの版は `devenv.nix` と `devenv.lock` で固定する．
+SwiftのtoolchainとSDK，swift-formatはXcodeのものを使う．nixpkgsのapple-sdkとC compilerは開発シェルに入れない．SwiftLint・ruff・shfmt・nixfmt・Betterleaks・justの版は `devenv.nix` と `devenv.lock` で固定する．
+
+秘密情報の検査は，commit前hook・`just secrets`・`just check-artifact` のすべてで `scripts/betterleaks.toml` を使う．この設定はBetterleaksの既定ルールに，既定では検出しない形式のルールを加える．AWSのアクセスキーIDは，対になるシークレットキーが近くになくても検出する．既定の `generic-password` はテスト用の単純なパスワードも検出するため，値の乱雑さを条件に加えたルールに置き換えている．
 
 開発シェルに入るとgit hookが入る．commit前は変更したファイルを整形・検査し，stageした変更から秘密情報を探す．push前は `just test` を実行する．push前の検査は作業ツリーをビルドするため，commitしていない変更も結果に含まれる．GitHub Actionsは `xcode-27` runnerで次のjobを並べて実行する．Lint workflowはdevenvで全ファイルにcommit前hookを実行し，`just secrets` で履歴を調べる．CI workflowはNixを使わずに，`just test` とWeb管理画面のWebKit試験，`just build-ios` のDebugとRelease，PRではMacの掲載画面のUI試験を別々のjobで実行する．`docs/` とMarkdownなどの文書だけを変えたPRではCI workflowを実行しない．
 

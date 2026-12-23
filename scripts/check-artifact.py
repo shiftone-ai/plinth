@@ -31,7 +31,7 @@ LOCAL_PATH = re.compile(
     rb"|/(?:private/)?(?:var/folders|tmp)/)"
 )
 # Sources, build settings, private keys, profiles and local state. Secrets inside any file are
-# left to gitleaks. Only the profile that signing embeds may ship.
+# left to Betterleaks. Only the profile that signing embeds may ship.
 UNSHIPPABLE_NAMES = {".ds_store", ".git", ".envrc", ".netrc", ".npmrc"}
 UNSHIPPABLE_SUFFIXES = {
     ".swift", ".h", ".m", ".mm", ".c", ".cpp", ".py", ".md", ".xcconfig", ".entitlements",
@@ -263,8 +263,8 @@ def beside_apps(tree: Path, apps: list[Path], ipa: bool) -> list[Path]:
 
 
 def secrets(app: Path, work: Path) -> list[str]:
-    """Scan the printable strings of every file with gitleaks. Values stay redacted."""
-    # Neutral names keep gitleaks from skipping files by their name or extension.
+    """Scan the printable strings of every file with Betterleaks. Values stay redacted."""
+    # Neutral names keep Betterleaks from skipping files by their name or extension.
     strings = work / "strings"
     shutil.rmtree(strings, ignore_errors=True)
     strings.mkdir()
@@ -273,15 +273,16 @@ def secrets(app: Path, work: Path) -> list[str]:
         target = strings / f"{index}.txt"
         target.write_bytes(text_of(path))
         sources[target.name] = label(app, path)
-    report = work / "gitleaks.json"
+    report = work / "betterleaks.json"
     result = subprocess.run(
-        ["gitleaks", "dir", str(strings), "--no-banner", "--redact", "--log-level", "error"]
+        ["betterleaks", "dir", str(strings), "--no-banner", "--redact", "--log-level", "error"]
+        + ["--config", str(Path(__file__).resolve().with_name("betterleaks.toml"))]
         + ["--exit-code", "0", "--report-format", "json", "--report-path", str(report)],
         capture_output=True,
         check=False,
     )
     if result.returncode != 0:
-        raise CheckError(f"gitleaks が失敗した（status {result.returncode}）")
+        raise CheckError(f"betterleaks が失敗した（status {result.returncode}）")
     return [
         f"秘密情報 [{finding['RuleID']}]: {sources.get(Path(finding['File']).name, app.name)}"
         for finding in json.loads(report.read_text() or "[]")
@@ -297,8 +298,8 @@ def main() -> int:
         print(f"check-artifact: 調べられない（{given.name}）: symlinkはたどらない", file=sys.stderr)
         return 2
     artifact = given.resolve()
-    if shutil.which("gitleaks") is None:
-        print("check-artifact: gitleaks が見つからない", file=sys.stderr)
+    if shutil.which("betterleaks") is None:
+        print("check-artifact: betterleaks が見つからない", file=sys.stderr)
         return 2
     exported = artifact.suffix.lower() != ".xcarchive"
     if not exported:

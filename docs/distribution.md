@@ -18,7 +18,7 @@ iOS版とMac版はPrivacy Manifest `Resources/PrivacyInfo.xcprivacy` で，理�
 ## TestFlightと展示開始
 
 1. Developer ProgramのチームとApp Store Connectへのアクセスを確認する．TestFlightにはDeveloper Programの配布権限が必要．[AppleのProgram説明](https://developer.apple.com/help/account/membership/programs-overview/)
-2. 署名済みRelease archiveを作る．App Store Connect配布用に書き出したIPAを `just check-artifact <IPA>` で調べてから，アップロードする．ビルドの処理完了と，必要なベータ審査の状態を確認する．[TestFlightの概要](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
+2. 署名済みRelease archiveを作る．App Store Connect配布用に書き出したIPAを，[開発シェル](development.md#実行する検査) から `just check-artifact <IPA>` で調べてから，アップロードする．ビルドの処理完了と，必要なベータ審査の状態を確認する．[TestFlightの概要](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
 3. 展示端末の管理者がTestFlightからiPadへインストールし，機種・OS・外部ディスプレイ・接続機器・マウスを記録する．
 4. 本体で設定・認証し，外部ディスプレイを選んで開始する．外部表示専用Sceneでは本体の操作面を使う．対話可能なウィンドウを使う場合は外部へ移す．リンク・フォーム・スクロール・動画を展示に使う構成で確認する．
 5. 無操作復帰，禁止先，切断，再起動，長時間運用とカーソルの画面間移動を検証する．Simulatorだけで展示開始の合格としない．
@@ -50,6 +50,15 @@ App Storeを通さずにMacへ渡す版は，Developer IDで署名し，公証�
 生体認証の有効状態は別のData Protection Keychain項目に置く．Developer ID版ではKeychain access groupの権限を署名に含め，それを認めるprovisioning profileをアプリへ埋め込む必要がある．配布物の検査は権限・profileの欠落と，profileが権限を認めない場合を検出する．`scripts/build-app.sh` のad hoc署名にはその権限がないため，この版の管理画面では生体認証の設定を使えない理由を表示する．
 
 XcodeのApple Accountsで配布チームにサインインし，最新のtagを取得したうえで，未コミットの変更がない作業ツリーのルートから実行する．team IDは環境変数で渡す．build番号は正の整数（例：連番や `YYYYMMDDHHMMSS`）で版ごとに増やす．
+
+成果物の検査にはBetterleaksを使う．プロジェクトの開発シェルに入り，利用できることを確かめてからビルドする．direnvを使う場合は `devenv shell` を省く．
+
+```sh
+devenv shell
+betterleaks version
+```
+
+`devenv.lock` で固定したバージョンが表示されれば準備は完了している．Betterleaksが `PATH` にない場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，不足しているツールの名前を表示する．
 
 バージョンを省くと，リポジトリにある最新の `v<major>.<minor>.<patch>` tagの次のパッチ版を使う．
 
