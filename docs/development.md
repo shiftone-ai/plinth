@@ -152,7 +152,7 @@ just check   # lint・secrets・testを続けて実行する
 
 SwiftのtoolchainとSDK，swift-formatはXcodeのものを使う．nixpkgsのapple-sdkとC compilerは開発シェルに入れない．SwiftLint・ruff・shfmt・nixfmt・Betterleaks・justの版は `devenv.nix` と `devenv.lock` で固定する．
 
-秘密情報の検査は，commit前hook・`just secrets`・`just check-artifact` のすべてで `scripts/betterleaks.toml` を使う．この設定はBetterleaksの既定ルールに，既定では検出しない形式のルールを加える．AWSのアクセスキーIDは，対になるシークレットキーが近くになくても検出する．既定の `generic-password` はテスト用の単純なパスワードも検出するため，値の乱雑さを条件に加えたルールに置き換えている．
+秘密情報の検査は，commit前hook・`just secrets`・`just check-artifact` のすべてで `scripts/betterleaks.toml` を使う．この設定はBetterleaksの既定ルールに，既定では検出しない形式のルールを加える．AWSのアクセスキーIDは，対になるシークレットキーが近くになくても検出する．既定の `generic-api-key` と `generic-password` は，gitleaksの `generic-api-key` に置き換えている．既定の `generic-password` はテスト用の単純なパスワードも検出する．
 
 開発シェルに入るとgit hookが入る．commit前は変更したファイルを整形・検査し，stageした変更から秘密情報を探す．push前は `just test` を実行する．push前の検査は作業ツリーをビルドするため，commitしていない変更も結果に含まれる．GitHub Actionsは `xcode-27` runnerで次のjobを並べて実行する．Lint workflowはdevenvで全ファイルにcommit前hookを実行し，`just secrets` で履歴を調べる．CI workflowはNixを使わずに，`just test` とWeb管理画面のWebKit試験，`just build-ios` のDebugとRelease，PRではMacの掲載画面のUI試験を別々のjobで実行する．`docs/` とMarkdownなどの文書だけを変えたPRではCI workflowを実行しない．
 

@@ -41,7 +41,7 @@ iOS版とMac版はPrivacy Manifest `Resources/PrivacyInfo.xcprivacy` で，理�
 
 `python3 scripts/create-xcode-project.py --app-store` でMac App Store用のprojectを生成する．archive時はXcodeのビルド設定 `PLINTH_COPYRIGHT` に，権利取得年と権利者名を含む承認済みの表記を渡す．この値は `Resources/Info.plist` の `NSHumanReadableCopyright` に入る．直接ビルドする `scripts/build-app.sh` はビルド設定を展開しないため，そのキーを削除する．個人名をprojectやリポジトリに保存しない．配布前にarchive内の値を `plutil` で確認する．
 
-`xcodebuild`でMac App Store用archiveを作るときは，Automatic Signingと`DEVELOPMENT_TEAM`を使い，コマンド全体に`CODE_SIGN_IDENTITY`を指定しない．SwiftPMの翻訳用bundleまで開発用証明書で署名されると，アプリ本体を書き出した後にAppleの処理で拒否される．書き出したアプリを`scripts/check-artifact.py`で調べる．
+`xcodebuild`でMac App Store用archiveを作るときは，Automatic Signingと`DEVELOPMENT_TEAM`を使い，コマンド全体に`CODE_SIGN_IDENTITY`を指定しない．SwiftPMの翻訳用bundleまで開発用証明書で署名されると，アプリ本体を書き出した後にAppleの処理で拒否される．書き出したアプリを，[開発シェル](development.md#実行する検査) から `just check-artifact <app>` で調べる．
 
 ## MacのDeveloper ID配布
 
@@ -58,7 +58,7 @@ devenv shell
 betterleaks version
 ```
 
-1系のバージョンが表示されれば準備は完了している．2系はコマンドのオプションが異なるため，この検査には使えない．Betterleaksが `PATH` にない場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，不足しているツールの名前を表示する．
+1系のバージョンが表示されれば準備は完了している．2系はコマンドのオプションが異なるため，この検査には使えない．Betterleaksが `PATH` にない場合や2系の場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，原因のツールの名前を表示する．
 
 バージョンを省くと，リポジトリにある最新の `v<major>.<minor>.<patch>` tagの次のパッチ版を使う．
 

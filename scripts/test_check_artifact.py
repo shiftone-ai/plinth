@@ -70,6 +70,13 @@ class CheckArtifactTests(unittest.TestCase):
         self.assertIn("App.app/App", result.stdout)
         self.assertNotIn(key_id, result.stdout + result.stderr)
 
+    def test_readable_token_assignment_fails(self) -> None:
+        value = "0123456789abcdef" * 2
+        result = self.run_check(self.archive({"config.txt": f'token = "{value}"\n'.encode()}))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("App.app/config.txt", result.stdout)
+        self.assertNotIn(value, result.stdout + result.stderr)
+
     def test_build_machine_path_fails_without_printing_it(self) -> None:
         for path in (
             b"/Users/builder/src/App.swift",

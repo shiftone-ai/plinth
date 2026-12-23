@@ -43,8 +43,13 @@ class BuildNotarizedAppTests(unittest.TestCase):
         self._git("commit", "-m", "initial commit")
         self.tools = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tools)
-        (self.tools / "betterleaks").symlink_to("/usr/bin/true")
+        self._install_betterleaks("1.10.1")
         (self.tools / "python3").symlink_to(sys.executable)
+
+    def _install_betterleaks(self, version: str) -> None:
+        tool = self.tools / "betterleaks"
+        tool.write_text(f"#!/bin/sh\necho {version}\n", encoding="utf-8")
+        tool.chmod(0o755)
 
     def _clean_env(self, **extra: str) -> dict[str, str]:
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -94,6 +99,13 @@ class BuildNotarizedAppTests(unittest.TestCase):
         result = self._run_build("0.2.0", "1")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("betterleaks", result.stderr)
+        self.assertFalse((self.repo / ".build").exists())
+
+    def test_unsupported_secret_scanner_stops_before_archiving(self) -> None:
+        self._install_betterleaks("2.0.3")
+        result = self._run_build("0.2.0", "1")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("betterleaks 2.0.3", result.stderr)
         self.assertFalse((self.repo / ".build").exists())
 
     def test_omitted_version_fails_without_semver_tag(self) -> None:

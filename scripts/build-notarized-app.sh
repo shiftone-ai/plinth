@@ -22,6 +22,11 @@ if ! command -v betterleaks >/dev/null; then
 	print -u2 -r -- "betterleaks が見つからない．devenvの開発シェルから実行する．"
 	exit 1
 fi
+plinth_scanner_version=$(betterleaks version)
+if [[ $plinth_scanner_version != 1.* ]]; then
+	print -u2 -r -- "betterleaks $plinth_scanner_version には対応していない．devenvの開発シェルから1系を使う．"
+	exit 1
+fi
 plinth_release_info=$(python3 scripts/resolve-release-version.py "${plinth_resolve_args[@]}")
 IFS=$'\t' read -r plinth_version plinth_commit plinth_tag_status <<<"$plinth_release_info"
 plinth_team=${PLINTH_TEAM_ID:?Set PLINTH_TEAM_ID to the distribution team ID.}
