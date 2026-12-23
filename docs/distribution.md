@@ -18,7 +18,7 @@ iOS版とMac版はPrivacy Manifest `Resources/PrivacyInfo.xcprivacy` で，理�
 ## TestFlightと展示開始
 
 1. Developer ProgramのチームとApp Store Connectへのアクセスを確認する．TestFlightにはDeveloper Programの配布権限が必要．[AppleのProgram説明](https://developer.apple.com/help/account/membership/programs-overview/)
-2. 署名済みRelease archiveを作る．App Store Connect配布用に書き出したIPAを `just check-artifact <IPA>` で調べてから，アップロードする．ビルドの処理完了と，必要なベータ審査の状態を確認する．[TestFlightの概要](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
+2. 署名済みRelease archiveを作る．App Store Connect配布用に書き出したIPAを，[開発シェル](development.md#実行する検査) から `just check-artifact <IPA>` で調べてから，アップロードする．ビルドの処理完了と，必要なベータ審査の状態を確認する．[TestFlightの概要](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
 3. 展示端末の管理者がTestFlightからiPadへインストールし，機種・OS・外部ディスプレイ・接続機器・マウスを記録する．
 4. 本体で設定・認証し，外部ディスプレイを選んで開始する．外部表示専用Sceneでは本体の操作面を使う．対話可能なウィンドウを使う場合は外部へ移す．リンク・フォーム・スクロール・動画を展示に使う構成で確認する．
 5. 無操作復帰，禁止先，切断，再起動，長時間運用とカーソルの画面間移動を検証する．Simulatorだけで展示開始の合格としない．
@@ -41,7 +41,7 @@ iOS版とMac版はPrivacy Manifest `Resources/PrivacyInfo.xcprivacy` で，理�
 
 `python3 scripts/create-xcode-project.py --app-store` でMac App Store用のprojectを生成する．archive時はXcodeのビルド設定 `PLINTH_COPYRIGHT` に，権利取得年と権利者名を含む承認済みの表記を渡す．この値は `Resources/Info.plist` の `NSHumanReadableCopyright` に入る．直接ビルドする `scripts/build-app.sh` はビルド設定を展開しないため，そのキーを削除する．個人名をprojectやリポジトリに保存しない．配布前にarchive内の値を `plutil` で確認する．
 
-`xcodebuild`でMac App Store用archiveを作るときは，Automatic Signingと`DEVELOPMENT_TEAM`を使い，コマンド全体に`CODE_SIGN_IDENTITY`を指定しない．SwiftPMの翻訳用bundleまで開発用証明書で署名されると，アプリ本体を書き出した後にAppleの処理で拒否される．書き出したアプリを`scripts/check-artifact.py`で調べる．
+`xcodebuild`でMac App Store用archiveを作るときは，Automatic Signingと`DEVELOPMENT_TEAM`を使い，コマンド全体に`CODE_SIGN_IDENTITY`を指定しない．SwiftPMの翻訳用bundleまで開発用証明書で署名されると，アプリ本体を書き出した後にAppleの処理で拒否される．書き出したアプリを，[開発シェル](development.md#実行する検査) から `just check-artifact <app>` で調べる．
 
 ## MacのDeveloper ID配布
 
@@ -50,6 +50,15 @@ App Storeを通さずにMacへ渡す版は，Developer IDで署名し，公証�
 生体認証の有効状態は別のData Protection Keychain項目に置く．Developer ID版ではKeychain access groupの権限を署名に含め，それを認めるprovisioning profileをアプリへ埋め込む必要がある．配布物の検査は権限・profileの欠落と，profileが権限を認めない場合を検出する．`scripts/build-app.sh` のad hoc署名にはその権限がないため，この版の管理画面では生体認証の設定を使えない理由を表示する．
 
 XcodeのApple Accountsで配布チームにサインインし，最新のtagを取得したうえで，未コミットの変更がない作業ツリーのルートから実行する．team IDは環境変数で渡す．build番号は正の整数（例：連番や `YYYYMMDDHHMMSS`）で版ごとに増やす．
+
+成果物の検査にはBetterleaksを使う．プロジェクトの開発シェルに入り，利用できることを確かめてからビルドする．direnvを使う場合は `devenv shell` を省く．
+
+```sh
+devenv shell
+betterleaks version
+```
+
+1系のバージョンが表示されれば準備は完了している．2系はコマンドのオプションが異なるため，この検査には使えない．Betterleaksが `PATH` にない場合や2系の場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，原因のツールの名前を表示する．
 
 バージョンを省くと，リポジトリにある最新の `v<major>.<minor>.<patch>` tagの次のパッチ版を使う．
 

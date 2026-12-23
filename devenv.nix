@@ -18,7 +18,7 @@ in
 
   # justfileが呼ぶ道具．
   packages = with pkgs; [
-    gitleaks
+    betterleaks
     just
     nixfmt
     ruff
@@ -53,7 +53,12 @@ in
     ruff-format.enable = true;
     shfmt.enable = true;
     nixfmt.enable = true;
-    gitleaks.enable = true;
+    betterleaks = {
+      enable = true;
+      name = "Betterleaks";
+      entry = "${pkgs.betterleaks}/bin/betterleaks git --pre-commit --staged --redact --verbose --config ${./scripts/betterleaks.toml}";
+      pass_filenames = false;
+    };
     # 文書の句読点は「，．」にそろえる．vendorのSkillは取得元の表記を保つ．
     ja-punctuation = {
       enable = true;

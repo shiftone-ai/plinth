@@ -41,6 +41,15 @@ class BuildNotarizedAppTests(unittest.TestCase):
         )
         self._git("add", ".")
         self._git("commit", "-m", "initial commit")
+        self.tools = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tools)
+        self._install_betterleaks("1.10.1")
+        (self.tools / "python3").symlink_to(sys.executable)
+
+    def _install_betterleaks(self, version: str) -> None:
+        tool = self.tools / "betterleaks"
+        tool.write_text(f"#!/bin/sh\necho {version}\n", encoding="utf-8")
+        tool.chmod(0o755)
 
     def _clean_env(self, **extra: str) -> dict[str, str]:
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -68,7 +77,9 @@ class BuildNotarizedAppTests(unittest.TestCase):
         return subprocess.run(
             ["zsh", str(self.repo / "scripts" / BUILD_SCRIPT.name), *args],
             cwd=self.repo,
-            env=self._clean_env(PLINTH_TEAM_ID="TESTTEAMID"),
+            env=self._clean_env(
+                PLINTH_TEAM_ID="TESTTEAMID", PATH=f"{self.tools}:/usr/bin:/bin:/usr/sbin:/sbin"
+            ),
             capture_output=True,
             text=True,
             check=False,
@@ -82,6 +93,20 @@ class BuildNotarizedAppTests(unittest.TestCase):
             text=True,
             check=False,
         )
+
+    def test_missing_secret_scanner_stops_before_archiving(self) -> None:
+        (self.tools / "betterleaks").unlink()
+        result = self._run_build("0.2.0", "1")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("betterleaks", result.stderr)
+        self.assertFalse((self.repo / ".build").exists())
+
+    def test_unsupported_secret_scanner_stops_before_archiving(self) -> None:
+        self._install_betterleaks("2.0.3")
+        result = self._run_build("0.2.0", "1")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("betterleaks 2.0.3", result.stderr)
+        self.assertFalse((self.repo / ".build").exists())
 
     def test_omitted_version_fails_without_semver_tag(self) -> None:
         self._git("tag", "v0.1.0-rc.1")
