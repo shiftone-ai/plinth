@@ -58,7 +58,7 @@ devenv shell
 betterleaks version
 ```
 
-`devenv.lock` で固定したバージョンが表示されれば準備は完了している．Betterleaksが `PATH` にない場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，不足しているツールの名前を表示する．
+1系のバージョンが表示されれば準備は完了している．2系はコマンドのオプションが異なるため，この検査には使えない．Betterleaksが `PATH` にない場合，`build-notarized-app.sh` はアーカイブを作成せずに停止し，不足しているツールの名前を表示する．
 
 バージョンを省くと，リポジトリにある最新の `v<major>.<minor>.<patch>` tagの次のパッチ版を使う．
 
