@@ -110,11 +110,21 @@ MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文�
 
 macOS 26.6.2では，Apple Developmentで署名したXcode版をウィンドウ表示で動かし，次を確認した．
 
-- 手動実行と時刻のオートメーションの両方で，実WebKitが開始ページへ戻る．展示の位置と大きさは変わらず，管理画面と認証画面は表示されない．
-- 時刻のオートメーションでは，OSの発火と展示の復帰を別々のログで確認した．
+- 手動実行では，実WebKitが開始ページへ戻り，ショートカットは表示なしで終了する．展示の位置と大きさは変わらず，管理画面と認証画面は表示されない．
+- 時刻のオートメーションでは，OSの発火と展示の復帰を別々のログで確認した．この確認は完了ダイアログを返す構成で行い，ダイアログは3分後も残った．完了ダイアログを返さない構成での時刻のオートメーションは未検証である．
 - 展示していないときは「Cannot reset exhibition now」を返す．LaunchAgentからの定時実行でも，指定時刻に要求がPlinthへ届き，同じ結果を返す．
 
-ad hoc署名のアプリを実行ファイルから直接起動した場合は，ショートカットがアプリと通信できず失敗した．署名と起動方法のどちらが原因かは確定していない．全画面固定での実行と，SwiftPM版での実行は未検証である．この試験は `PLINTH_SHORTCUT_RESET=1` と `PLINTH_DEDICATED_MAC=1` を指定して実行し，`PLINTH_READY_FOR_SHORTCUT` の出力後にショートカットを実行する．
+ad hoc署名のアプリを実行ファイルから直接起動した場合は，ショートカットがアプリと通信できず失敗した．署名と起動方法のどちらが原因かは確定していない．全画面固定での実行と，SwiftPM版での実行は未検証である．
+展示の復帰は次のUI試験で確認する．`PLINTH_READY_FOR_SHORTCUT` の出力後，60秒以内にショートカットを実行する．待ち時間は `TEST_RUNNER_PLINTH_SHORTCUT_WAIT_SECONDS` で変更できる．ショートカットが表示なしで終了することは，この試験では検査しない．`shortcuts run` の終了を操作者が確認する．
+
+```sh
+python3 scripts/create-xcode-project.py --enable-ui-tests \
+  --mac-test-bundle-id ai.shiftone.plinth.tests.shortcut
+TEST_RUNNER_PLINTH_SHORTCUT_RESET=1 xcodebuild -project Plinth.xcodeproj -scheme Plinth \
+  -destination 'platform=macOS,arch=arm64' \
+  -only-testing:KioskUITests/KioskWorkflowUITests/testOperatorShortcutReturnsTheExhibitionToItsStartPage \
+  test
+```
 
 iOS 26.4 Simulatorでは，OSのショートカットアプリから「展示をリセット」を検索して手動実行し，実WebKitが開始ページへ戻ることを確認した．時刻オートメーションは「すぐに実行」で登録できたが，指定時刻後の復帰は確認できず，試験は失敗した．検証中にホストの高負荷とSimulatorの起動タイムアウトも発生したため，発火しなかった原因は確定していない．作成した試験用オートメーションは削除し，一覧が空に戻ったことを確認した．時刻発火の試験は，隔離したSimulatorで `PLINTH_TIME_AUTOMATION_TEST=1` を指定して実行する．
 
