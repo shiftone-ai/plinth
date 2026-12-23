@@ -178,6 +178,13 @@ mac_catalog_file_test = obj(
     path="Tests/KioskUITests/MacCatalogFileUITests.swift",
     sourceTree="SOURCE_ROOT",
 )
+mac_shortcut_reset_test = obj(
+    "MacShortcutResetUISource",
+    "PBXFileReference",
+    lastKnownFileType="sourcecode.swift",
+    path="Tests/KioskUITests/MacShortcutResetUITests.swift",
+    sourceTree="SOURCE_ROOT",
+)
 fixture = obj(
     "FixtureSource",
     "PBXFileReference",
@@ -228,6 +235,7 @@ group = obj(
         shield_test,
         mac_biometric_test,
         mac_catalog_file_test,
+        mac_shortcut_reset_test,
         fixture,
         fixture_video,
         products,
@@ -256,6 +264,9 @@ shield_test_build = obj("MacDisplayShieldTestBuild", "PBXBuildFile", fileRef=shi
 mac_biometric_test_build = obj("MacBiometricTestBuild", "PBXBuildFile", fileRef=mac_biometric_test)
 mac_catalog_file_test_build = obj(
     "MacCatalogFileTestBuild", "PBXBuildFile", fileRef=mac_catalog_file_test
+)
+mac_shortcut_reset_test_build = obj(
+    "MacShortcutResetTestBuild", "PBXBuildFile", fileRef=mac_shortcut_reset_test
 )
 fixture_build = obj("FixtureBuild", "PBXBuildFile", fileRef=fixture)
 fixture_video_build = obj("FixtureVideoBuild", "PBXBuildFile", fileRef=fixture_video)
@@ -438,6 +449,7 @@ test_target = obj(
                 shield_test_build,
                 mac_biometric_test_build,
                 mac_catalog_file_test_build,
+                mac_shortcut_reset_test_build,
                 fixture_build,
             ],
         ),

@@ -12,13 +12,11 @@ struct ResetExhibitionIntent: AppIntent {
   static var openAppWhenRun: Bool { true }
 
   @MainActor
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  func perform() async throws -> some IntentResult {
     guard let application = NSApplication.shared.delegate as? MacApplication,
       application.resetExhibitionFromShortcut()
     else { throw ResetExhibitionError.unavailable }
-    return .result(
-      dialog: IntentDialog(
-        LocalizedStringResource("Exhibition reset started", table: "AppIntents")))
+    return .result()
   }
 }
 

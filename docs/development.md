@@ -98,15 +98,34 @@ iPadの本体・外部への展示とマウス入力は [対応方針](design-do
 
 ## ショートカットからの展示リセット
 
-Mac・iPad・iPhoneの「展示をリセット」は，展示中の設定に従ってWebViewを作り直し，開始URLへ戻す．設定の保存や管理者解除は行わない．「開始しました」は要求の受理を表し，ページの読み込み完了を表さない．展示前・展示停止中・同じ復帰中の重複要求は実行できなかったことを返す．
+Mac・iPad・iPhoneの「展示をリセット」は，展示中の設定に従ってWebViewを作り直し，開始URLへ戻す．設定の保存や管理者解除は行わない．iPad・iPhoneが返す「開始しました」は要求の受理を表し，ページの読み込み完了を表さない．Macは受理すると表示なしで終了する．Macで完了ダイアログを返すと，応答があるまでショートカットが終了しないためである．展示前・展示停止中・同じ復帰中の重複要求は実行できなかったことを返す．
 
-1. ショートカットアプリで「Plinth 展示リセット」を作り，Plinthの「展示をリセット」を追加する．
-2. Plinthで展示を開始し，ショートカットを手動実行して開始URLへ戻ることを確認する．
-3. 時刻を指定する場合は，ショートカットのオートメーションに時刻トリガーを設定する．Macの設定方法は [Appleの手順](https://support.apple.com/guide/shortcuts-mac/apdfbdbd7123/mac) を参照する．Macの個人用オートメーションは [macOS 26で追加された](https://developer.apple.com/videos/play/wwdc2025/260/)．
+1. Plinthを一度起動してから，ショートカットアプリで「Plinth 展示リセット」を作り，Plinthの「展示をリセット」を追加する．macOSは，一度も起動していないアプリの操作をショートカットに表示しない．
+2. Plinthで展示を開始し，ショートカットを手動実行して開始URLへ戻ることを確認する．初回はOSが実行の許可を求め，応答するまでリセットは始まらない．全画面固定では許可画面が展示の裏に隠れるため，ウィンドウ表示で許可を済ませる．
+3. 時刻を指定する場合は，ショートカットのオートメーションに時刻トリガーを設定し，「すぐに実行」を選ぶ．Macの設定方法は [Appleの手順](https://support.apple.com/guide/shortcuts-mac/apdfbdbd7123/mac) を参照する．Macの個人用オートメーションは [macOS 26で追加された](https://developer.apple.com/videos/play/wwdc2025/260/)．
 
 macOS 14・15では，作成済みの同じショートカットを `/usr/bin/shortcuts run 'Plinth 展示リセット'` で実行できる．定時実行には，ログインユーザーのLaunchAgentでこの3引数を `ProgramArguments` に指定し，`StartCalendarInterval` に時刻を設定する．詳細はOS付属の `man launchd.plist` を参照する．OSの発火と展示の復帰は別々に確認する．スリープ中や展示セッションがない場合に，指定時刻どおりに復帰する保証はない．
 
-MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．RootRuntimeの拒否条件と実WebKitの作り直し，両方のアプリ内のmetadata・文言は検査した．ショートカットアプリからの検索・手動実行と，OSによる時刻起動は未検証である．
+MacのXcode版とSwiftPM版には，同じApp Intentのmetadataと4言語の文言を組み込む．SwiftPM版のローカル生成では，`build-app.sh` が受け取った引数を `swift build` に渡せる．macOS 26.6.2では，両方のアプリを一度起動すると「展示をリセット」がOSのショートカットの索引に登録された．
+
+macOS 26.6.2では，Apple Developmentで署名したXcode版をウィンドウ表示で動かし，次を確認した．
+
+- 手動実行では，実WebKitが開始ページへ戻り，ショートカットは表示なしで終了する．展示の位置と大きさは変わらず，管理画面と認証画面は表示されない．
+- 時刻のオートメーションでは，OSの発火と展示の復帰を別々のログで確認した．この確認は完了ダイアログを返す構成で行い，ダイアログは3分後も残った．完了ダイアログを返さない構成では，展示中の時刻のオートメーションは未検証である．
+- 展示していないときは「Cannot reset exhibition now」を返す．時刻のオートメーションとLaunchAgentからの定時実行でも，指定時刻に要求がPlinthへ届き，応答を待たずに同じ結果で終了する．
+- 許可済みのショートカットは，時刻のオートメーションでも許可画面を表示しない．
+
+ad hoc署名のアプリを実行ファイルから直接起動した場合は，ショートカットがアプリと通信できず失敗した．署名と起動方法のどちらが原因かは確定していない．全画面固定での実行と，SwiftPM版での実行は未検証である．
+展示の復帰は次のUI試験で確認する．`PLINTH_READY_FOR_SHORTCUT` の出力後，60秒以内にショートカットを実行する．待ち時間は `TEST_RUNNER_PLINTH_SHORTCUT_WAIT_SECONDS` で変更できる．ショートカットが表示なしで終了することは，この試験では検査しない．`shortcuts run` の終了を操作者が確認する．
+
+```sh
+python3 scripts/create-xcode-project.py --enable-ui-tests \
+  --mac-test-bundle-id ai.shiftone.plinth.tests.shortcut
+TEST_RUNNER_PLINTH_SHORTCUT_RESET=1 xcodebuild -project Plinth.xcodeproj -scheme Plinth \
+  -destination 'platform=macOS,arch=arm64' \
+  -only-testing:KioskUITests/KioskWorkflowUITests/testOperatorShortcutReturnsTheExhibitionToItsStartPage \
+  test
+```
 
 iOS 26.4 Simulatorでは，OSのショートカットアプリから「展示をリセット」を検索して手動実行し，実WebKitが開始ページへ戻ることを確認した．時刻オートメーションは「すぐに実行」で登録できたが，指定時刻後の復帰は確認できず，試験は失敗した．検証中にホストの高負荷とSimulatorの起動タイムアウトも発生したため，発火しなかった原因は確定していない．作成した試験用オートメーションは削除し，一覧が空に戻ったことを確認した．時刻発火の試験は，隔離したSimulatorで `PLINTH_TIME_AUTOMATION_TEST=1` を指定して実行する．
 

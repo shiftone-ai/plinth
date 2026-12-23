@@ -81,8 +81,8 @@ extension KioskWorkflowUITests {
     attach(app, name: "administrator-unlock-after-display-disconnect")
   }
 
-  @MainActor private func configureAndStart(
-    _ app: XCUIApplication, origin: String, passcode: String
+  @MainActor func configureAndStart(
+    _ app: XCUIApplication, origin: String, passcode: String, idleSeconds: String? = nil
   ) async -> XCUIElement {
     let start = app.buttons["start-exhibition"]
     await waitFor(start)
@@ -90,6 +90,7 @@ extension KioskWorkflowUITests {
     app.activate()
     let allowHTTP = app.switches["allow-http"]
     allowHTTP.click()
+    if let idleSeconds { replace(app.textFields["idle-seconds"], with: idleSeconds) }
     app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -800)
     let setup = app.secureTextFields["setup-passcode"]
     replace(setup, with: passcode)
