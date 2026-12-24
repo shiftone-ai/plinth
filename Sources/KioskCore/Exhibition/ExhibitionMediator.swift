@@ -69,9 +69,9 @@ public enum ExhibitionMediator {
       let load: Effect.Kind =
         item.kind == .web ? .load(item.content) : .loadItem(item, navigation: profile.navigation)
       var effects: [Effect] = []
-      if [.image, .video, .hls].contains(item.kind) {
+      if let timeout = item.loadTimeout {
         let timer = envelope.token(owner: .idleClock, epoch: state.epoch)
-        let deadline = envelope.timestamp + ExhibitionItem.mediaLoadTimeout
+        let deadline = envelope.timestamp + timeout
         next.itemLoadOperation = timer
         next.itemLoadDeadline = deadline
         effects.append(Effect(timer, .scheduleItemLoad(deadline: deadline)))

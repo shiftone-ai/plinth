@@ -2,16 +2,20 @@ import KioskCore
 import Testing
 
 struct ItemLoadTests {
-  @Test(arguments: [ExhibitionItem.Kind.image, .video, .hls])
-  func aMediaItemThatIsNotReadyByTheDeadlineFailsAndRetries(_ kind: ExhibitionItem.Kind) throws {
+  @Test(arguments: [(ExhibitionItem.Kind.image, 60.0), (.video, 300), (.hls, 60)])
+  func aMediaItemThatIsNotReadyByTheDeadlineFailsAndRetries(
+    _ kind: ExhibitionItem.Kind, timeout: Double
+  ) throws {
+    let deadline = 10 + timeout
     let loading = try load(kind)
     let timer = try requireToken(loading.itemLoadOperation)
-    let early = try reduce(loading, .itemLoadDeadlineReached(timer), .idleClock, id: 3, now: 69)
+    let early = try reduce(
+      loading, .itemLoadDeadlineReached(timer), .idleClock, id: 3, now: deadline - 1)
     #expect(early.state.phase == .preparing)
-    #expect(early.effects.map(\.kind) == [.scheduleItemLoad(deadline: 70)])
+    #expect(early.effects.map(\.kind) == [.scheduleItemLoad(deadline: deadline)])
     let expired = try reduce(
       early.state, .itemLoadDeadlineReached(try requireToken(early.state.itemLoadOperation)),
-      .idleClock, id: 4, now: 70)
+      .idleClock, id: 4, now: deadline)
     #expect(expired.state.phase == .recovering)
     #expect(expired.state.retryAttempt == 1)
     #expect(
@@ -29,7 +33,7 @@ struct ItemLoadTests {
     #expect(timer != loading.operation)
     #expect(ready.effects.map(\.kind) == [.cancelOperation(timer)])
     let late = try reduce(
-      ready.state, .itemLoadDeadlineReached(timer), .idleClock, id: 4, now: 70)
+      ready.state, .itemLoadDeadlineReached(timer), .idleClock, id: 4, now: 310)
     #expect(late.reply == .rejected(.staleOperation))
     #expect(late.state == ready.state)
   }

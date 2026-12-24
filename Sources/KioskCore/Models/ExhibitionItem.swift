@@ -6,7 +6,6 @@ public struct ExhibitionItem: Identifiable, Codable, Equatable, Sendable {
   }
 
   public static let maximumHTMLBytes = 64 * 1024
-  public static let mediaLoadTimeout: Double = 60
 
   public let id: UUID
   public var kind: Kind
@@ -20,6 +19,14 @@ public struct ExhibitionItem: Identifiable, Codable, Equatable, Sendable {
     self.kind = kind
     self.content = content
     self.advance = advance ?? (kind == .video ? .videoEnd(maximumDuration: nil) : .stay)
+  }
+
+  public var loadTimeout: Double? {
+    switch kind {
+    case .image, .hls: 60
+    case .video: 300
+    case .web, .html: nil
+    }
   }
 
   /// Only this Web item's origin is implicitly allowed while visitors follow links.
