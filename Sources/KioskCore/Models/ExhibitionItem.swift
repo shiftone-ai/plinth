@@ -21,6 +21,14 @@ public struct ExhibitionItem: Identifiable, Codable, Equatable, Sendable {
     self.advance = advance ?? (kind == .video ? .videoEnd(maximumDuration: nil) : .stay)
   }
 
+  public var loadTimeout: Double? {
+    switch kind {
+    case .image, .hls: 60
+    case .video: 300
+    case .web, .html: nil
+    }
+  }
+
   /// Only this Web item's origin is implicitly allowed while visitors follow links.
   public func evaluateNavigation(
     _ url: String, policy: NavigationPolicy, enforceOriginRules: Bool = true

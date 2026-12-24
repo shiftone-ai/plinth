@@ -19,10 +19,13 @@ public final class NativeMediaAdapter {
   private var session: URLSession?
   private var statusObservation: NSKeyValueObservation?
   private var notificationObservers: [any NSObjectProtocol] = []
-  private var localFile: URL?
+  private let videos: DownloadedVideoStore
+  private var playingVideo: String?
+  private var playbackFailed = false
 
   #if os(macOS)
-    public init(host: NSView) {
+    public init(host: NSView, videos: DownloadedVideoStore = DownloadedVideoStore()) {
+      self.videos = videos
       attach = { canvas in
         canvas.frame = host.bounds
         canvas.autoresizingMask = [.width, .height]
@@ -30,7 +33,8 @@ public final class NativeMediaAdapter {
       }
     }
   #else
-    public init(host: UIView) {
+    public init(host: UIView, videos: DownloadedVideoStore = DownloadedVideoStore()) {
+      self.videos = videos
       attach = { canvas in
         canvas.frame = host.bounds
         canvas.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -50,6 +54,12 @@ public final class NativeMediaAdapter {
       stream.continuation.yield(.webFailed(token, .policyDenied))
       return stream.stream
     }
+    if item.kind == .video, let file = videos.file(for: item.content) {
+      attach(canvas)
+      playingVideo = item.content
+      startPlayer(url: file, token: token, continuation: stream.continuation)
+      return stream.stream
+    }
     let delegate = MediaRedirectDelegate { [weak self] address in
       self?.authorize(address, token: token) == true
     }
@@ -57,6 +67,7 @@ public final class NativeMediaAdapter {
     self.session = session
     do {
       let (temporary, response) = try await session.download(for: URLRequest(url: url))
+      defer { try? FileManager.default.removeItem(at: temporary) }
       guard self.token == token, !Task.isCancelled else { return stream.stream }
       guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
         let finalURL = response.url
@@ -70,11 +81,8 @@ public final class NativeMediaAdapter {
       } else {
         let playbackURL: URL
         if item.kind == .video {
-          let file = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "plinth-video-\(UUID()).mp4")
-          try FileManager.default.copyItem(at: temporary, to: file)
-          localFile = file
-          playbackURL = file
+          playbackURL = try videos.store(temporary, for: item.content)
+          playingVideo = item.content
         } else {
           let header = try Data(contentsOf: temporary, options: .mappedIfSafe).prefix(9)
           guard
@@ -125,8 +133,13 @@ public final class NativeMediaAdapter {
         forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: nil
       ) { _ in continuation.yield(.itemEnded(token)) },
       NotificationCenter.default.addObserver(
-        forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil
-      ) { _ in continuation.yield(.webFailed(token, .decoding)) },
+        forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated {
+          if self?.token == token { self?.playbackFailed = true }
+        }
+        continuation.yield(.webFailed(token, .decoding))
+      },
     ]
     player.play()
   }
@@ -151,7 +164,10 @@ public final class NativeMediaAdapter {
     if self.token == token { releaseSurface() }
   }
 
+  public func removeDownloadedVideos() { videos.removeAll() }
+
   public func releaseSurface() {
+    let playable = player?.currentItem?.status == .readyToPlay && !playbackFailed
     token = nil
     session?.invalidateAndCancel()
     session = nil
@@ -164,8 +180,9 @@ public final class NativeMediaAdapter {
     player = nil
     canvas.clear()
     canvas.removeFromSuperview()
-    if let localFile { try? FileManager.default.removeItem(at: localFile) }
-    localFile = nil
+    if let playingVideo { videos.finishPlayback(of: playingVideo, reusable: playable) }
+    playingVideo = nil
+    playbackFailed = false
     continuation?.finish()
     continuation = nil
   }

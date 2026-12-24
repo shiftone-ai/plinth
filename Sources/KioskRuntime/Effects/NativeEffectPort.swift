@@ -167,6 +167,9 @@ public final class NativeEffectPort: EffectPort {
       media?.releaseSurface()
       web.releaseSurface()
       return .surfaceReleased(effect.token)
+    case .removeDownloadedVideos:
+      media?.removeDownloadedVideos()
+      return nil
     case .load(let address):
       return web.load(address, token: effect.token) ? nil : .webFailed(effect.token, .network)
     case .loadItem(let item, _):
@@ -191,13 +194,15 @@ public final class NativeEffectPort: EffectPort {
     case .confineNativePointer(let point):
       return confinePointer(point)
     case .scheduleIdle(let deadline), .scheduleRetry(let deadline), .scheduleItem(let deadline),
-      .scheduleUnlockTimeout(let deadline), .scheduleDisplayRecovery(let deadline):
+      .scheduleUnlockTimeout(let deadline), .scheduleDisplayRecovery(let deadline),
+      .scheduleItemLoad(let deadline):
       do {
         try await Task.sleep(for: .seconds(Self.timerInterval(until: deadline, now: clock.now)))
       } catch { return nil }
       if Task.isCancelled { return nil }
       if case .scheduleIdle = effect.kind { return .idleDeadlineReached(effect.token) }
       if case .scheduleItem = effect.kind { return .itemDeadlineReached(effect.token) }
+      if case .scheduleItemLoad = effect.kind { return .itemLoadDeadlineReached(effect.token) }
       if case .scheduleDisplayRecovery = effect.kind {
         return .displayRecoveryDeadlineReached(effect.token)
       }
@@ -498,6 +503,7 @@ public final class NativeEffectPort: EffectPort {
     }
     biometrics.cancelAll()
     media?.releaseSurface()
+    media?.removeDownloadedVideos()
     web.stop()
     presentation.release()
     presentation.releasePointer()

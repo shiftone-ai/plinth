@@ -44,10 +44,11 @@ public final class EffectExecutor: EffectExecuting {
       port.setIdleSleepPolicy(policy)
       return
     case .releaseExternalPointer, .confineNativePointer: return
-    case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb:
+    case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb,
+      .removeDownloadedVideos:
       source = .webSurface
     case .scheduleIdle, .scheduleRetry, .scheduleItem, .scheduleUnlockTimeout,
-      .scheduleDisplayRecovery,
+      .scheduleDisplayRecovery, .scheduleItemLoad,
       .scheduleRemotePairingDeadline, .scheduleRemotePairingCodeExpiry,
       .scheduleRemoteCommandDeadline, .scheduleSharedURLExpiry:
       source = .idleClock
