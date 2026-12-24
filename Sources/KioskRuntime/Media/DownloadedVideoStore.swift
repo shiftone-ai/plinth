@@ -99,7 +99,8 @@ public final class DownloadedVideoStore {
   }
 
   public func markUsed(_ address: String) {
-    videos[address]?.lastUse = nextUse
+    let use = nextUse
+    videos[address]?.lastUse = use
     save()
   }
 
