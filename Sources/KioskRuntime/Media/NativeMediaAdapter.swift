@@ -259,7 +259,7 @@ public final class NativeMediaAdapter {
   }
 
   public func releaseSurface() {
-    let playable = player?.currentItem?.status == .readyToPlay && !playbackFailed
+    let unplayable = player?.currentItem?.status == .failed || playbackFailed
     token = nil
     fetch?.cancel()
     fetch = nil
@@ -272,7 +272,7 @@ public final class NativeMediaAdapter {
     player = nil
     canvas.clear()
     canvas.removeFromSuperview()
-    if let playingVideo, !playable { videos.remove(playingVideo) }
+    if let playingVideo, unplayable { videos.remove(playingVideo) }
     playingVideo = nil
     videos.currentAddress = nil
     playbackFailed = false
