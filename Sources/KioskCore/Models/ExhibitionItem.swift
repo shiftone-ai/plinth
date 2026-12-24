@@ -6,6 +6,7 @@ public struct ExhibitionItem: Identifiable, Codable, Equatable, Sendable {
   }
 
   public static let maximumHTMLBytes = 64 * 1024
+  public static let mediaLoadTimeout: Double = 60
 
   public let id: UUID
   public var kind: Kind

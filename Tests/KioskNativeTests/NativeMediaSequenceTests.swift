@@ -78,7 +78,9 @@ struct NativeMediaSequenceTests {
     defer { window.close() }
     let web = WebKitAdapter()
     window.contentView = web.host
-    let media = NativeMediaAdapter(host: web.host)
+    let videos = directory.appendingPathComponent("videos")
+    let media = NativeMediaAdapter(
+      host: web.host, videos: DownloadedVideoStore(directory: videos))
     let clock = MediaSequenceClock()
     let displays = MediaSequenceDisplay()
     let service = "ai.shiftone.plinth.tests.\(UUID())"
@@ -168,6 +170,10 @@ struct NativeMediaSequenceTests {
     try await wait(.ready, events: &events)
     let restartedPlayer = try #require(media.player)
     try await observePlayback(restartedPlayer)
+    if kind == .video {
+      #expect(server.requestPaths.filter { $0 == "/video.mp4" }.count == 1)
+      #expect(FileManager.default.fileExists(atPath: videos.path))
+    }
     #expect(runtime.send(.shortcutResetRequested, from: .platform).reply == .accepted)
     try await wait(.ready, events: &events)
     #expect(restartedPlayer.rate == 0)
@@ -185,6 +191,7 @@ struct NativeMediaSequenceTests {
     #expect(web.webView == nil)
     #expect(media.player == nil)
     #expect(runtime.snapshot.root.mode == .paused)
+    #expect(!FileManager.default.fileExists(atPath: videos.path))
     #expect(NSApplication.shared.presentationOptions == originalPresentation)
   }
 

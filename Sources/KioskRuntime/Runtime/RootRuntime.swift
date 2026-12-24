@@ -221,6 +221,8 @@ public final class RootRuntime {
     case .scheduleIdle: store.exhibition.idleOperation == effect.token
     case .scheduleRetry: store.exhibition.retryOperation == effect.token
     case .scheduleItem: store.exhibition.itemOperation == effect.token
+    case .scheduleItemLoad: store.exhibition.itemLoadOperation == effect.token
+    case .removeDownloadedVideos: store.exhibition.epoch == effect.token.ownerEpoch
     case .scheduleUnlockTimeout: store.root.unlockTimeoutOperation == effect.token
     case .verifyPasscode:
       store.administration.verification == effect.token

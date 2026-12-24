@@ -68,7 +68,16 @@ public enum ExhibitionMediator {
       next.pageLoad = .loading
       let load: Effect.Kind =
         item.kind == .web ? .load(item.content) : .loadItem(item, navigation: profile.navigation)
-      return .handled(.init(next, effects: [Effect(token, load)]))
+      var effects: [Effect] = []
+      if [.image, .video, .hls].contains(item.kind) {
+        let timer = envelope.token(owner: .idleClock, epoch: state.epoch)
+        let deadline = envelope.timestamp + ExhibitionItem.mediaLoadTimeout
+        next.itemLoadOperation = timer
+        next.itemLoadDeadline = deadline
+        effects.append(Effect(timer, .scheduleItemLoad(deadline: deadline)))
+      }
+      effects.append(Effect(token, load))
+      return .handled(.init(next, effects: effects))
 
     case .webNavigationBegan(let started):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
@@ -90,6 +99,11 @@ public enum ExhibitionMediator {
       next.retryAttempt = 0
       next.failedItems = []
       var effects: [Effect] = []
+      if let timer = state.itemLoadOperation {
+        next.itemLoadOperation = nil
+        next.itemLoadDeadline = nil
+        effects.append(Effect(completed, .cancelOperation(timer)))
+      }
       if state.itemDeadline == nil, let duration = state.currentItem?.advance.duration {
         let token = envelope.token(
           owner: .exhibition, epoch: state.epoch, generation: state.generation)
@@ -122,6 +136,18 @@ public enum ExhibitionMediator {
         return .handled(.init(next, effects: [Effect(token, .scheduleItem(deadline: deadline))]))
       }
       return advance(state, envelope)
+
+    case .itemLoadDeadlineReached(let completed):
+      guard envelope.source == .idleClock else { return .reject(state, .wrongSource) }
+      guard state.itemLoadOperation == completed, let deadline = state.itemLoadDeadline
+      else { return .reject(state, .staleOperation) }
+      if envelope.timestamp < deadline {
+        let token = envelope.token(owner: .idleClock, epoch: state.epoch)
+        next.itemLoadOperation = token
+        return .handled(
+          .init(next, effects: [Effect(token, .scheduleItemLoad(deadline: deadline))]))
+      }
+      return recover(state, envelope, failure: .timeout)
 
     case .webCommitted(let completed, let url):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
@@ -242,7 +268,10 @@ public enum ExhibitionMediator {
         next.phase = .inactive
         next.profile = nil
         next.operation = nil
-        return .handled(.init(next, parentEvents: [.exhibitionStopped]))
+        return .handled(
+          .init(
+            next, effects: [Effect(completed, .removeDownloadedVideos)],
+            parentEvents: [.exhibitionStopped]))
       }
       let token = envelope.token(
         owner: .exhibition, epoch: state.epoch, generation: state.generation)
@@ -304,11 +333,10 @@ public enum ExhibitionMediator {
   }
 
   private static func cancellations(_ state: ExhibitionState, token: OperationToken) -> [Effect] {
-    [state.operation, state.idleOperation, state.retryOperation, state.itemOperation].compactMap {
-      $0
-    }.map {
-      Effect(token, .cancelOperation($0))
-    }
+    [
+      state.operation, state.idleOperation, state.retryOperation, state.itemOperation,
+      state.itemLoadOperation,
+    ].compactMap { $0 }.map { Effect(token, .cancelOperation($0)) }
   }
 
   private static func quiesce(
@@ -329,6 +357,8 @@ public enum ExhibitionMediator {
     next.currentURL = nil
     next.itemOperation = nil
     next.itemDeadline = nil
+    next.itemLoadOperation = nil
+    next.itemLoadDeadline = nil
     next.currentItemIndex = advancingTo ?? 0
     if advancingTo == nil {
       next.lap = 0
@@ -353,6 +383,7 @@ public enum ExhibitionMediator {
     } else if stopping {
       next.phase = .inactive
       next.profile = nil
+      effects.append(Effect(token, .removeDownloadedVideos))
       return .handled(.init(next, effects: effects, parentEvents: [.exhibitionStopped]))
     } else {
       next.phase = .recreatingSurface
@@ -375,6 +406,8 @@ public enum ExhibitionMediator {
     next.idleDeadline = nil
     next.itemOperation = nil
     next.itemDeadline = nil
+    next.itemLoadOperation = nil
+    next.itemLoadDeadline = nil
     let token = envelope.token(owner: .exhibition, epoch: state.epoch, generation: next.generation)
     var effects = cancellations(state, token: token)
     if !failure.canRetry || state.retryAttempt >= profile.recovery.maximumAttempts {

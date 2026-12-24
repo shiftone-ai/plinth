@@ -222,6 +222,7 @@ public enum Event: Equatable, Sendable {
   case itemReady(OperationToken)
   case itemEnded(OperationToken)
   case itemDeadlineReached(OperationToken)
+  case itemLoadDeadlineReached(OperationToken)
   case mediaReferenceRequested(url: String, generation: UInt64)
   // Administration controls and adapter facts.
   case openAdministration(KioskProfile?)

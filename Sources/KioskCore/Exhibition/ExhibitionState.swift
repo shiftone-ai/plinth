@@ -27,6 +27,8 @@ public struct ExhibitionState: Equatable, Sendable {
   public var lap: UInt64 = 0
   public var itemOperation: OperationToken?
   public var itemDeadline: Double?
+  public var itemLoadOperation: OperationToken?
+  public var itemLoadDeadline: Double?
   public var failedItems: Set<ExhibitionItem.ID> = []
   public var localWebServerOrigins: [Origin] = []
   public var currentItem: ExhibitionItem? {

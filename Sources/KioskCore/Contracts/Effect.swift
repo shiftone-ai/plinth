@@ -37,6 +37,8 @@ public struct Effect: Equatable, Sendable {
     case scheduleIdle(deadline: Double)
     case scheduleRetry(deadline: Double)
     case scheduleItem(deadline: Double)
+    case scheduleItemLoad(deadline: Double)
+    case removeDownloadedVideos
     case scheduleUnlockTimeout(deadline: Double)
     case verifyPasscode(String)
     case configurePasscode(String)
