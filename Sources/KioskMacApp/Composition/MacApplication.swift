@@ -58,7 +58,9 @@ public final class MacApplication: NSObject, NSApplicationDelegate, NSWindowDele
     let displays = DisplayAdapter(exhibitionInset: exhibitionInset)
     let mediaCaptureAccess = MediaCaptureAccessAdapter()
     let web = WebKitAdapter(mediaCaptureAccess: mediaCaptureAccess)
-    let media = NativeMediaAdapter(host: web.host)
+    let media = NativeMediaAdapter(
+      host: web.host,
+      videos: DownloadedVideoStore(storageNamespace: storageNamespace, preview: preview))
     let presentation = PresentationAdapter(
       window: window, preview: preview, displays: displays,
       unlockTitle: { [language] in

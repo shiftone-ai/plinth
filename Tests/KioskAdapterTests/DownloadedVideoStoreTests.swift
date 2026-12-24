@@ -49,6 +49,22 @@ struct DownloadedVideoStoreTests {
     _ = DownloadedVideoStore(directory: fixture.videos)
     #expect(!FileManager.default.fileExists(atPath: left.path))
   }
+
+  @Test func startingAndStoppingAPreviewKeepsTheVideosOfARunningExhibition() throws {
+    let fixture = try Fixture()
+    let namespace = "plinth-video-store-\(UUID())"
+    defer {
+      fixture.remove()
+      try? FileManager.default.removeItem(
+        at: FileManager.default.temporaryDirectory.appendingPathComponent(namespace))
+    }
+    let exhibition = DownloadedVideoStore(storageNamespace: namespace, preview: false)
+    let file = try exhibition.store(fixture.download(bytes: 4), for: "a")
+    let preview = DownloadedVideoStore(storageNamespace: namespace, preview: true)
+    #expect(exhibition.file(for: "a") == file)
+    preview.removeAll()
+    #expect(exhibition.file(for: "a") == file)
+  }
 }
 
 private struct Fixture {

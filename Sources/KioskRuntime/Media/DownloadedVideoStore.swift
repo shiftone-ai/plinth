@@ -21,6 +21,14 @@ public final class DownloadedVideoStore {
     removeAll()
   }
 
+  /// Separates processes that can run at the same time as the exhibition.
+  public convenience init(storageNamespace: String, preview: Bool) {
+    self.init(
+      directory: FileManager.default.temporaryDirectory
+        .appendingPathComponent(storageNamespace, isDirectory: true)
+        .appendingPathComponent(preview ? "preview-videos" : "videos", isDirectory: true))
+  }
+
   public func file(for address: String) -> URL? {
     guard let file = videos[address]?.file, FileManager.default.fileExists(atPath: file.path)
     else { return nil }
