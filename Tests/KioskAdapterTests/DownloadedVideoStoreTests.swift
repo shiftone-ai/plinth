@@ -4,65 +4,78 @@ import Testing
 
 @MainActor
 struct DownloadedVideoStoreTests {
-  @Test func aPlayedVideoIsReusedUntilAllVideosAreRemoved() throws {
+  @Test func videosSurviveARestartOfTheExhibitionAndTheProcess() throws {
     let fixture = try Fixture()
     defer { fixture.remove() }
     let store = DownloadedVideoStore(directory: fixture.videos)
-    let file = try store.store(fixture.download(bytes: 4), for: "a")
-    store.finishPlayback(of: "a", reusable: true)
-    #expect(store.file(for: "a") == file)
-    #expect(try Data(contentsOf: file).count == 4)
-    store.removeAll()
-    #expect(store.file(for: "a") == nil)
-    #expect(!FileManager.default.fileExists(atPath: file.path))
+    store.beginSequence(addresses: ["a"])
+    let validator = DownloadedVideoStore.Validator(entityTag: "\"one\"", lastModified: "then")
+    let file = try store.store(fixture.download(bytes: 4), for: "a", validator: validator)
+    #expect(!store.needsUpdateCheck("a"))
+    store.beginSequence(addresses: ["a"])
+    #expect(store.needsUpdateCheck("a"))
+    let relaunched = DownloadedVideoStore(directory: fixture.videos)
+    #expect(relaunched.file(for: "a")?.lastPathComponent == file.lastPathComponent)
+    #expect(relaunched.validator(for: "a") == validator)
+    #expect(relaunched.needsUpdateCheck("a"))
   }
 
-  @Test func aVideoThatCannotBePlayedIsRemoved() throws {
+  @Test func videosOutsideTheSequenceThenTheLeastRecentlyUsedAreRemovedFirst() throws {
     let fixture = try Fixture()
     defer { fixture.remove() }
-    let store = DownloadedVideoStore(directory: fixture.videos)
-    let file = try store.store(fixture.download(bytes: 4), for: "a")
-    store.finishPlayback(of: "a", reusable: false)
-    #expect(store.file(for: "a") == nil)
-    #expect(!FileManager.default.fileExists(atPath: file.path))
+    let store = DownloadedVideoStore(directory: fixture.videos, maximumRetainedBytes: 12)
+    for address in ["a", "b", "outside"] {
+      _ = try store.store(fixture.download(bytes: 4), for: address)
+    }
+    store.beginSequence(addresses: ["a", "b", "c", "d"])
+    store.markUsed("a")
+    store.markUsed("outside")
+    _ = try store.store(fixture.download(bytes: 4), for: "c")
+    #expect(["a", "b", "c", "outside"].filter { store.file(for: $0) != nil } == ["a", "b", "c"])
+    _ = try store.store(fixture.download(bytes: 4), for: "d")
+    #expect(["a", "b", "c", "d"].filter { store.file(for: $0) != nil } == ["a", "c", "d"])
   }
 
-  @Test func aVideoOverTheLimitIsRemovedAfterPlaybackAndEarlierVideosStay() throws {
+  @Test func theVideosOnDisplayAndNextStayUntilTheyAreNoLongerNeeded() throws {
+    let fixture = try Fixture()
+    defer { fixture.remove() }
+    let store = DownloadedVideoStore(directory: fixture.videos, maximumRetainedBytes: 4)
+    store.currentAddress = "a"
+    store.nextAddress = "b"
+    for address in ["a", "b"] { _ = try store.store(fixture.download(bytes: 4), for: address) }
+    #expect(store.file(for: "a") != nil)
+    #expect(store.file(for: "b") != nil)
+    store.currentAddress = nil
+    #expect(store.file(for: "a") == nil)
+    #expect(store.file(for: "b") != nil)
+  }
+
+  @Test func aVideoOverTheLimitIsRemovedAfterItsTurnAndEarlierVideosStay() throws {
     let fixture = try Fixture()
     defer { fixture.remove() }
     let store = DownloadedVideoStore(directory: fixture.videos, maximumRetainedBytes: 10)
     let first = try store.store(fixture.download(bytes: 6), for: "a")
-    store.finishPlayback(of: "a", reusable: true)
-    let second = try store.store(fixture.download(bytes: 5), for: "b")
+    store.currentAddress = "b"
+    let second = try store.store(fixture.download(bytes: 11), for: "b")
     #expect(store.file(for: "b") == second)
-    store.finishPlayback(of: "b", reusable: true)
+    store.currentAddress = nil
     #expect(store.file(for: "b") == nil)
     #expect(!FileManager.default.fileExists(atPath: second.path))
     #expect(store.file(for: "a") == first)
   }
 
-  @Test func videosLeftByAnEarlierProcessAreRemoved() throws {
-    let fixture = try Fixture()
-    defer { fixture.remove() }
-    let left = try DownloadedVideoStore(directory: fixture.videos).store(
-      fixture.download(bytes: 4), for: "a")
-    _ = DownloadedVideoStore(directory: fixture.videos)
-    #expect(!FileManager.default.fileExists(atPath: left.path))
-  }
-
-  @Test func startingAndStoppingAPreviewKeepsTheVideosOfARunningExhibition() throws {
+  @Test func aPreviewDoesNotUseTheVideosOfTheExhibition() throws {
     let fixture = try Fixture()
     let namespace = "plinth-video-store-\(UUID())"
     defer {
       fixture.remove()
       try? FileManager.default.removeItem(
-        at: FileManager.default.temporaryDirectory.appendingPathComponent(namespace))
+        at: URL.cachesDirectory.appendingPathComponent(namespace))
     }
     let exhibition = DownloadedVideoStore(storageNamespace: namespace, preview: false)
     let file = try exhibition.store(fixture.download(bytes: 4), for: "a")
     let preview = DownloadedVideoStore(storageNamespace: namespace, preview: true)
-    #expect(exhibition.file(for: "a") == file)
-    preview.removeAll()
+    #expect(preview.file(for: "a") == nil)
     #expect(exhibition.file(for: "a") == file)
   }
 }

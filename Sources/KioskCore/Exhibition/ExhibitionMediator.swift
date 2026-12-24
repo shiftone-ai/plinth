@@ -8,22 +8,9 @@ public enum ExhibitionMediator {
       guard envelope.source == .root else { return .reject(state, .wrongSource) }
       next.localWebServerOrigins = origins
       return .handled(.init(next))
-    case .mediaReferenceRequested(let address, let generation):
+    case .mediaReferenceRequested(let address, let operation):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
-      guard generation == state.generation,
-        [.preparing, .loadingHome, .ready].contains(state.phase),
-        let profile = state.profile, let item = state.currentItem,
-        [.image, .video, .hls].contains(item.kind)
-      else { return .handled(.init(state, reply: .navigation(.cancel(.staleOperation)))) }
-      if let origin = Origin(urlString: address), state.localWebServerOrigins.contains(origin) {
-        return .handled(.init(state, reply: .navigation(.cancel(.urlBlocked))))
-      }
-      return .handled(
-        .init(
-          state,
-          reply: .navigation(
-            profile.navigation.evaluate(
-              address, automaticallyAllowedOrigin: Origin(urlString: item.content)))))
+      return .handled(.init(state, reply: mediaReferenceReply(state, address, operation)))
     case .webCapabilityRequested(_, let generation):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
       guard generation == state.generation else { return .reject(state, .staleOperation) }
@@ -53,7 +40,9 @@ public enum ExhibitionMediator {
       return .handled(
         .init(
           next,
-          effects: [Effect(token, .createSurface(mode, interaction: profile.interaction))]))
+          effects: beginVideoSequence(profile, envelope, epoch: state.epoch) + [
+            Effect(token, .createSurface(mode, interaction: profile.interaction))
+          ]))
 
     case .surfaceCreated(let completed):
       guard envelope.source == .webSurface else { return .reject(state, .wrongSource) }
@@ -112,6 +101,7 @@ public enum ExhibitionMediator {
         next.itemDeadline = deadline
         effects.append(Effect(token, .scheduleItem(deadline: deadline)))
       }
+      if state.phase != .ready { effects += preloadNextItem(&next, envelope) }
       return .handled(
         .init(
           next,
@@ -231,7 +221,8 @@ public enum ExhibitionMediator {
         next.idleOperation = nil
         next.idleDeadline = nil
         next.resetMode = state.profile?.resetMode ?? .newVisitorSession
-        return .handled(.init(next))
+        let effects = cancelPreload(&next, unlessFor: next.currentItem, token: completed)
+        return .handled(.init(next, effects: effects))
       }
       return quiesce(
         state, envelope, stopping: false, mode: state.profile?.resetMode ?? .newVisitorSession)
@@ -251,7 +242,9 @@ public enum ExhibitionMediator {
       }
       if state.phase == .quiescing {
         next.stopping = true
-        return .handled(.init(next))
+        let token = envelope.token(owner: .exhibition, epoch: state.epoch)
+        let effects = cancelPreload(&next, token: token)
+        return .handled(.init(next, effects: effects))
       }
       return quiesce(state, envelope, stopping: true, mode: state.resetMode)
 
@@ -270,8 +263,7 @@ public enum ExhibitionMediator {
         next.operation = nil
         return .handled(
           .init(
-            next, effects: [Effect(completed, .removeDownloadedVideos)],
-            parentEvents: [.exhibitionStopped]))
+            next, parentEvents: [.exhibitionStopped]))
       }
       let token = envelope.token(
         owner: .exhibition, epoch: state.epoch, generation: state.generation)
@@ -366,6 +358,7 @@ public enum ExhibitionMediator {
     }
     let token = envelope.token(owner: .exhibition, epoch: state.epoch, generation: state.generation)
     var effects = cancellations(state, token: token)
+    effects += cancelPreload(&next, unlessFor: stopping ? nil : next.currentItem, token: token)
     if advancingTo != nil, let deadline = state.idleDeadline {
       next.idleDeadline = deadline
       next.idleOperation = token
@@ -383,7 +376,6 @@ public enum ExhibitionMediator {
     } else if stopping {
       next.phase = .inactive
       next.profile = nil
-      effects.append(Effect(token, .removeDownloadedVideos))
       return .handled(.init(next, effects: effects, parentEvents: [.exhibitionStopped]))
     } else {
       next.phase = .recreatingSurface
@@ -418,9 +410,11 @@ public enum ExhibitionMediator {
         return advance(failed, envelope)
       }
       next.phase = .unavailable
+      effects += cancelPreload(&next, token: token)
       return .handled(.init(next, effects: effects, parentEvents: [.exhibitionUnavailable]))
     }
     next.phase = .recovering
+    if next.preload?.item == state.currentItem { effects += cancelPreload(&next, token: token) }
     if let deadline = state.idleDeadline {
       next.idleOperation = token
       next.idleDeadline = deadline

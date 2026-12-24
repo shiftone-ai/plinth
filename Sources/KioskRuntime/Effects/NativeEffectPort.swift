@@ -167,8 +167,11 @@ public final class NativeEffectPort: EffectPort {
       media?.releaseSurface()
       web.releaseSurface()
       return .surfaceReleased(effect.token)
-    case .removeDownloadedVideos:
-      media?.removeDownloadedVideos()
+    case .beginVideoSequence(let addresses):
+      media?.beginVideoSequence(addresses: addresses)
+      return nil
+    case .preloadItem(let item):
+      await media?.preload(item, token: effect.token)
       return nil
     case .load(let address):
       return web.load(address, token: effect.token) ? nil : .webFailed(effect.token, .network)
@@ -503,7 +506,7 @@ public final class NativeEffectPort: EffectPort {
     }
     biometrics.cancelAll()
     media?.releaseSurface()
-    media?.removeDownloadedVideos()
+    media?.cancelPreload()
     web.stop()
     presentation.release()
     presentation.releasePointer()

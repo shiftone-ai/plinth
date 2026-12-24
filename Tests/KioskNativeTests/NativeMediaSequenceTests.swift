@@ -16,8 +16,14 @@ struct NativeMediaSequenceTests {
     let server = try FixtureServer()
     try await server.start()
     defer { server.stop() }
-    let adapter = NativeMediaAdapter(host: NSView())
-    defer { adapter.releaseSurface() }
+    let videos = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "plinth-native-media-\(UUID())")
+    let adapter = NativeMediaAdapter(
+      host: NSView(), videos: DownloadedVideoStore(directory: videos))
+    defer {
+      adapter.releaseSurface()
+      try? FileManager.default.removeItem(at: videos)
+    }
     var requested: [String] = []
     adapter.send = { event in
       guard case .mediaReferenceRequested(let address, _) = event else { return nil }
@@ -191,7 +197,10 @@ struct NativeMediaSequenceTests {
     #expect(web.webView == nil)
     #expect(media.player == nil)
     #expect(runtime.snapshot.root.mode == .paused)
-    #expect(!FileManager.default.fileExists(atPath: videos.path))
+    if kind == .video {
+      let kept = DownloadedVideoStore(directory: videos)
+      #expect(kept.file(for: profile.items[1].content) != nil)
+    }
     #expect(NSApplication.shared.presentationOptions == originalPresentation)
   }
 

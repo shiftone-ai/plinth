@@ -45,7 +45,7 @@ public final class EffectExecutor: EffectExecuting {
       return
     case .releaseExternalPointer, .confineNativePointer: return
     case .createSurface, .releaseSurface, .load, .loadItem, .controlExternalWeb,
-      .removeDownloadedVideos:
+      .beginVideoSequence, .preloadItem:
       source = .webSurface
     case .scheduleIdle, .scheduleRetry, .scheduleItem, .scheduleUnlockTimeout,
       .scheduleDisplayRecovery, .scheduleItemLoad,

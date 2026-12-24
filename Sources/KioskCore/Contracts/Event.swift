@@ -223,7 +223,7 @@ public enum Event: Equatable, Sendable {
   case itemEnded(OperationToken)
   case itemDeadlineReached(OperationToken)
   case itemLoadDeadlineReached(OperationToken)
-  case mediaReferenceRequested(url: String, generation: UInt64)
+  case mediaReferenceRequested(url: String, OperationToken)
   // Administration controls and adapter facts.
   case openAdministration(KioskProfile?)
   case initializeWebDraft(KioskProfile?)

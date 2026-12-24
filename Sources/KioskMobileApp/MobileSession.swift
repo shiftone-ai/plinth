@@ -20,7 +20,7 @@
     }
     private let web = WebKitAdapter()
     private let sharedURLInbox = try? SharedURLInbox.applicationGroup()
-    private lazy var media = NativeMediaAdapter(host: web.host)
+    private let media: NativeMediaAdapter
     private let webServer = WebAdministrationServer()
     private let language: LanguagePreference
     private let pointer = MobilePointerAdapter()
@@ -47,6 +47,10 @@
       let cloudEngineHost = CloudSyncEngineHost.shared
       let credentials = Self.credentialConfiguration()
       language = LanguagePreference(storageNamespace: credentials.storageNamespace)
+      media = NativeMediaAdapter(
+        host: web.host,
+        videos: DownloadedVideoStore(
+          storageNamespace: credentials.storageNamespace, preview: false))
       #if DEBUG
         let testService = ProcessInfo.processInfo.environment["PLINTH_TEST_CREDENTIAL_SERVICE"]
         let fixtureService = testService.flatMap {

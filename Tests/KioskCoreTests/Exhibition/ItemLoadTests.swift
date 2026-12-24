@@ -38,25 +38,6 @@ struct ItemLoadTests {
     #expect(late.state == ready.state)
   }
 
-  @Test func downloadedVideosAreRemovedOnlyWhenTheExhibitionStops() throws {
-    let loading = try load(.video)
-    let ready = try reduce(
-      loading, .itemReady(try requireToken(loading.operation)), .webSurface, id: 3
-    ).state
-    let looped = try reduce(
-      ready, .itemEnded(try requireToken(ready.operation)), .webSurface, id: 4)
-    let next = try reduce(
-      looped.state, .surfaceReleased(try requireToken(looped.state.releaseOperation)),
-      .webSurface, id: 5)
-    #expect(!(looped.effects + next.effects).map(\.kind).contains(.removeDownloadedVideos))
-    let stopped = try reduce(next.state, .stopExhibition, .root, id: 6)
-    let released = try reduce(
-      stopped.state, .surfaceReleased(try requireToken(stopped.state.releaseOperation)),
-      .webSurface, id: 7)
-    #expect(released.state.phase == .inactive)
-    #expect(released.effects.map(\.kind) == [.removeDownloadedVideos])
-  }
-
   private func load(_ kind: ExhibitionItem.Kind) throws -> ExhibitionState {
     let profile = KioskProfile(
       items: [.init(kind: kind, content: "https://example.com/media")],

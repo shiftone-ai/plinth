@@ -9,6 +9,11 @@ final class FixtureServer {
   private(set) var origin = ""
   private(set) var requestPaths: [String] = []
   var resources: [String: (contentType: String, data: Data)] = [:]
+  var entityTags: [String: String] = [:]
+  var unreachablePaths: Set<String> = []
+  var heldPath: String?
+  private var sendHeldReply: (() -> Void)?
+  private var heldRequest: CheckedContinuation<Void, Never>?
   var blockedURL: String {
     origin.replacingOccurrences(of: "127.0.0.1", with: "localhost") + "/blocked"
   }
@@ -58,7 +63,7 @@ final class FixtureServer {
         var bytes = buffer
         if let data { bytes.append(data) }
         if let request = String(data: bytes, encoding: .utf8), request.contains("\r\n\r\n") {
-          self.reply(connection, request: request)
+          self.receiveRequest(connection, request: request)
         } else if complete || error != nil {
           connection.cancel()
         } else {
@@ -68,14 +73,49 @@ final class FixtureServer {
     }
   }
 
-  private func reply(_ connection: NWConnection, request: String) {
-    let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+  private func receiveRequest(_ connection: NWConnection, request: String) {
+    let path = Self.path(of: request)
     requestPaths.append(path)
+    guard path == heldPath else {
+      reply(connection, request: request)
+      return
+    }
+    heldPath = nil
+    sendHeldReply = { [weak self] in self?.reply(connection, request: request) }
+    heldRequest?.resume()
+    heldRequest = nil
+  }
+
+  private static func path(of request: String) -> String {
+    request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+  }
+
+  func waitForHeldRequest() async {
+    guard sendHeldReply == nil else { return }
+    await withCheckedContinuation { heldRequest = $0 }
+  }
+
+  func releaseHeldRequest() {
+    sendHeldReply?()
+    sendHeldReply = nil
+  }
+
+  private func reply(_ connection: NWConnection, request: String) {
+    let path = Self.path(of: request)
+    if unreachablePaths.contains(path) {
+      connection.cancel()
+      return
+    }
     if let resource = resources[path] {
+      let tag = entityTags[path]
+      let unchanged = tag.map { request.lowercased().contains("if-none-match: \($0)\r\n") } == true
+      let data = unchanged ? Data() : resource.data
+      let status = unchanged ? "304 Not Modified" : "200 OK"
+      let tagHeader = tag.map { "ETag: \($0)\r\n" } ?? ""
       var response = Data(
-        "HTTP/1.1 200 OK\r\nContent-Type: \(resource.contentType)\r\nContent-Length: \(resource.data.count)\r\nConnection: close\r\n\r\n"
+        "HTTP/1.1 \(status)\r\nContent-Type: \(resource.contentType)\r\n\(tagHeader)Content-Length: \(data.count)\r\nConnection: close\r\n\r\n"
           .utf8)
-      response.append(resource.data)
+      response.append(data)
       connection.send(
         content: response,
         completion: .contentProcessed { [weak self] _ in
