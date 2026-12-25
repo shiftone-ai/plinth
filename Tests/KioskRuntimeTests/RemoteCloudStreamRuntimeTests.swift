@@ -39,11 +39,12 @@ private final class ControlledRemotePort: EffectPort {
 
 @MainActor
 struct RemoteCloudStreamRuntimeTests {
-  private func expectNextDirectory(
-    _ account: String, from changes: inout AsyncStream<String>.Iterator
-  ) async throws {
-    let changed = try #require(await changes.next(isolation: #isolation))
-    #expect(changed == account)
+  private func expectNextDirectory(_ account: String, from changes: AsyncStream<String>) async {
+    for await changed in changes {
+      #expect(changed == account)
+      return
+    }
+    Issue.record("The directory stream ended")
   }
 
   @Test(.timeLimit(.minutes(1)))
@@ -58,22 +59,21 @@ struct RemoteCloudStreamRuntimeTests {
       deliver(event, source)
       if case .remoteDirectoryChanged(_, let account, _) = event { continuation.yield(account) }
     }
-    var changes = directoryChanges.makeAsyncIterator()
 
     runtime.send(.cloudEventObservationRequested, from: .root)
     runtime.send(.remoteLoadRequested, from: .root)
-    try await expectNextDirectory("account-a", from: &changes)
+    await expectNextDirectory("account-a", from: directoryChanges)
     #expect(runtime.remoteProps.props.devices.map(\.name) == ["account-a"])
     let oldSession = try #require(runtime.snapshot.root.remote.sessionOperation)
 
     port.account = "account-b"
     port.source.send(.remoteAccountAvailabilityChanged)
-    try await expectNextDirectory("account-b", from: &changes)
+    await expectNextDirectory("account-b", from: directoryChanges)
     #expect(runtime.remoteProps.props.devices.map(\.name) == ["account-b"])
 
     port.source.send(
       .remoteDirectoryChanged(oldSession, "account-a", [port.device(named: "account-a")]))
-    try await expectNextDirectory("account-a", from: &changes)
+    await expectNextDirectory("account-a", from: directoryChanges)
     #expect(runtime.remoteProps.props.devices.map(\.name) == ["account-b"])
   }
 }
