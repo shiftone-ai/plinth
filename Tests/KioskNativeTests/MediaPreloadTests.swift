@@ -95,7 +95,9 @@ struct MediaPreloadTests {
     #expect(fixture.store().file(for: item.content) == nil)
   }
 
-  enum Origin: CaseIterable { case unchanged, changed, unreachable, withoutValidator }
+  enum Origin: CaseIterable {
+    case unchanged, changed, unreachable, withoutValidator, serverError, notFound
+  }
 
   @Test(.timeLimit(.minutes(1)), arguments: Origin.allCases)
   @available(macOS 15.0, *)
@@ -114,16 +116,24 @@ struct MediaPreloadTests {
     case .unchanged, .withoutValidator: break
     case .changed: fixture.server.entityTags["/media"] = "\"two\""
     case .unreachable: fixture.server.unreachablePaths = ["/media"]
+    case .serverError: fixture.server.failureStatuses["/media"] = "503 Service Unavailable"
+    case .notFound: fixture.server.failureStatuses["/media"] = "404 Not Found"
     }
     let restarted = fixture.adapter()
     restarted.beginVideoSequence(addresses: [item.content])
-    #expect(try await firstEvent(restarted, item, token(2)) == .itemReady(token(2)))
+    let shown = try await firstEvent(restarted, item, token(2))
+    if origin == .notFound {
+      #expect(shown == .webFailed(token(2), .network))
+      #expect(fixture.store().file(for: item.content) == stored)
+      return
+    }
+    #expect(shown == .itemReady(token(2)))
     let requests = fixture.server.requestPaths.count
     #expect(requests > 1)
     #expect(try await firstEvent(restarted, item, token(3)) == .itemReady(token(3)))
     #expect(fixture.server.requestPaths.count == requests)
     let kept = try #require(fixture.store().file(for: item.content))
-    #expect((kept == stored) == [.unchanged, .unreachable].contains(origin))
+    #expect((kept == stored) == [.unchanged, .unreachable, .serverError].contains(origin))
   }
 
   @available(macOS 15.0, *)

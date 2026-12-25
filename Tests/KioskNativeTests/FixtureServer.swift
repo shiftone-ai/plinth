@@ -10,6 +10,7 @@ final class FixtureServer {
   private(set) var requestPaths: [String] = []
   var resources: [String: (contentType: String, data: Data)] = [:]
   var entityTags: [String: String] = [:]
+  var failureStatuses: [String: String] = [:]
   var unreachablePaths: Set<String> = []
   var heldPath: String?
   private var sendHeldReply: (() -> Void)?
@@ -110,7 +111,7 @@ final class FixtureServer {
       let tag = entityTags[path]
       let unchanged = tag.map { request.lowercased().contains("if-none-match: \($0)\r\n") } == true
       let data = unchanged ? Data() : resource.data
-      let status = unchanged ? "304 Not Modified" : "200 OK"
+      let status = failureStatuses[path] ?? (unchanged ? "304 Not Modified" : "200 OK")
       let tagHeader = tag.map { "ETag: \($0)\r\n" } ?? ""
       var response = Data(
         "HTTP/1.1 \(status)\r\nContent-Type: \(resource.contentType)\r\n\(tagHeader)Content-Length: \(data.count)\r\nConnection: close\r\n\r\n"
