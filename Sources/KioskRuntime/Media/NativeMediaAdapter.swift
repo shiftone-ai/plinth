@@ -151,7 +151,7 @@ public final class NativeMediaAdapter {
       guard !fetch.cancelled else { throw CancellationError() }
       guard let finalURL = response.url, authorize(finalURL.absoluteString, token: fetch.token)
       else { throw MediaLoadFailure.policy }
-      if let stored, response.statusCode == 304 {
+      if let stored, response.statusCode == 304 || (500...599).contains(response.statusCode) {
         videos.finishUpdateCheck(of: address)
         return .video(stored)
       }
