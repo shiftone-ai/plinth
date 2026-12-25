@@ -1,28 +1,26 @@
 import KioskCore
 
-/// Buffers lossless facts until the owning Effect begins consuming them.
+/// Buffers facts under the chosen policy until the owning Effect consumes them.
 @MainActor
 public final class EffectEventSource {
+  public typealias Continuation = AsyncStream<Event>.Continuation
+
   public let events: AsyncStream<Event>
-  public var onStop: (@MainActor () -> Void)?
-  private var continuation: AsyncStream<Event>.Continuation?
+  /// Receives `.finished` when the producer ends and `.cancelled` when the owning Effect is cancelled.
+  public var onTermination: (@MainActor (Continuation.Termination) -> Void)?
+  private let continuation: Continuation
 
-  public init() {
-    let (events, continuation) = AsyncStream.makeStream(of: Event.self)
-    self.events = events
-    self.continuation = continuation
+  public init(bufferingPolicy: Continuation.BufferingPolicy) {
+    (events, continuation) = AsyncStream.makeStream(
+      of: Event.self, bufferingPolicy: bufferingPolicy)
+    continuation.onTermination = { [weak self] termination in
+      Task { @MainActor [weak self] in self?.onTermination?(termination) }
+    }
   }
 
-  public func send(_ event: Event) { continuation?.yield(event) }
+  public func send(_ event: Event) { continuation.yield(event) }
 
-  public func stop() {
-    guard let continuation else { return }
-    self.continuation = nil
-    continuation.finish()
-    let cleanup = onStop
-    onStop = nil
-    cleanup?()
-  }
+  public func stop() { continuation.finish() }
 
-  isolated deinit { continuation?.finish() }
+  isolated deinit { continuation.finish() }
 }

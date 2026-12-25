@@ -56,8 +56,8 @@ struct CloudEffectObservationTests {
   }
 
   @Test func bothCloudAdaptersDeliverMultipleFactsInOrderThroughTheirEffectTasks() async {
-    let catalog = EffectEventSource()
-    let remote = EffectEventSource()
+    let catalog = EffectEventSource(bufferingPolicy: .unbounded)
+    let remote = EffectEventSource(bufferingPolicy: .unbounded)
     let executor = executor(catalog: catalog, remote: remote)
     defer { executor.stop() }
     let catalogToken = OperationToken(owner: .cloudCatalog, operationID: 1)
@@ -84,10 +84,40 @@ struct CloudEffectObservationTests {
     #expect(executor.registry.pendingCount == 0)
   }
 
-  @Test func cancellationStopsTheProducerAndRejectsBufferedAndLateFacts() async {
-    let remote = EffectEventSource()
-    var producerStopped = false
-    remote.onStop = { producerStopped = true }
+  @Test(.timeLimit(.minutes(1)))
+  func producerDistinguishesItsOwnEndFromCancellation() async {
+    let remote = EffectEventSource(bufferingPolicy: .unbounded)
+    let executor = executor(remote: remote)
+    defer { executor.stop() }
+    let token = OperationToken(owner: .cloudRemote, operationID: 1)
+    executor.execute(.init(token, .observeRemoteCloudEvents))
+    let termination = await withCheckedContinuation { continuation in
+      remote.onTermination = { continuation.resume(returning: $0) }
+      remote.stop()
+    }
+    #expect(termination == .finished)
+  }
+
+  @Test func overflowingRemoteFactsKeepTheNewestOnes() async {
+    let bridge = RemoteCloudEventBridge()
+    let executor = executor(remote: bridge.source)
+    defer { executor.stop() }
+    let token = OperationToken(owner: .cloudRemote, operationID: 1)
+    let sent = (0...RemoteCloudEventBridge.bufferedEventLimit).map { index in
+      Event.remoteCommandCloudSaved(.init(owner: .cloudRemote, operationID: UInt64(index)), UUID())
+    }
+    var delivered: [Event] = []
+    executor.resultSink = { event, _ in delivered.append(event) }
+    for event in sent { bridge.send(event) }
+    executor.execute(.init(token, .observeRemoteCloudEvents))
+    bridge.source.stop()
+    await executor.registry.waitForOperation(token)
+    #expect(delivered == Array(sent.dropFirst()))
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func cancellationStopsTheProducerAndRejectsBufferedAndLateFacts() async {
+    let remote = EffectEventSource(bufferingPolicy: .unbounded)
     let executor = executor(remote: remote)
     defer { executor.stop() }
     let token = OperationToken(owner: .cloudRemote, operationID: 1)
@@ -107,10 +137,13 @@ struct CloudEffectObservationTests {
       remote.send(first)
     }
     remote.send(late)
-    executor.execute(.init(.init(owner: .root, operationID: 2), .cancelOperation(token)))
-    remote.send(late)
+    let termination = await withCheckedContinuation { continuation in
+      remote.onTermination = { continuation.resume(returning: $0) }
+      executor.execute(.init(.init(owner: .root, operationID: 2), .cancelOperation(token)))
+      remote.send(late)
+    }
     await executor.registry.waitForOperation(token)
-    #expect(producerStopped)
+    #expect(termination == .cancelled)
     #expect(delivered == [first])
     #expect(executor.registry.pendingCount == 0)
   }

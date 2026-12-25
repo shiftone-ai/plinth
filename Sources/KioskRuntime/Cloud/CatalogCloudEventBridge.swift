@@ -4,7 +4,7 @@ import KioskCore
 
 @MainActor
 public final class CatalogCloudEventBridge {
-  public let source = EffectEventSource()
+  public let source = EffectEventSource(bufferingPolicy: .unbounded)
   private var accountObserver: NSObjectProtocol?
 
   public init() {
@@ -13,7 +13,7 @@ public final class CatalogCloudEventBridge {
     ) { [weak self] _ in
       Task { @MainActor [weak self] in self?.send(.catalogAccountAvailabilityChanged) }
     }
-    source.onStop = { [weak self] in self?.removeAccountObserver() }
+    source.onTermination = { [weak self] _ in self?.removeAccountObserver() }
   }
 
   isolated deinit {
