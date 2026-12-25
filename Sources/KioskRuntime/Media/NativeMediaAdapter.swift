@@ -16,7 +16,8 @@ public final class NativeMediaAdapter {
   private let attach: @MainActor (MediaCanvas) -> Void
   private var token: OperationToken?
   private var continuation: AsyncStream<Event>.Continuation?
-  private var session: URLSession?
+  private var fetch: MediaFetch?
+  private var preloaded: MediaFetch?
   private var statusObservation: NSKeyValueObservation?
   private var notificationObservers: [any NSObjectProtocol] = []
   private let videos: DownloadedVideoStore
@@ -24,7 +25,7 @@ public final class NativeMediaAdapter {
   private var playbackFailed = false
 
   #if os(macOS)
-    public init(host: NSView, videos: DownloadedVideoStore = DownloadedVideoStore()) {
+    public init(host: NSView, videos: DownloadedVideoStore) {
       self.videos = videos
       attach = { canvas in
         canvas.frame = host.bounds
@@ -33,7 +34,7 @@ public final class NativeMediaAdapter {
       }
     }
   #else
-    public init(host: UIView, videos: DownloadedVideoStore = DownloadedVideoStore()) {
+    public init(host: UIView, videos: DownloadedVideoStore) {
       self.videos = videos
       attach = { canvas in
         canvas.frame = host.bounds
@@ -43,73 +44,159 @@ public final class NativeMediaAdapter {
     }
   #endif
 
+  public func beginVideoSequence(addresses: [String]) {
+    videos.beginSequence(addresses: addresses)
+  }
+
+  /// Retrieves the next item without touching the item on display. A failure only discards it.
+  public func preload(_ item: ExhibitionItem, token: OperationToken) async {
+    cancelPreload()
+    let fetch = makeFetch(item, token: token, isOnDisplay: false)
+    preloaded = fetch
+    if item.kind == .video { videos.nextAddress = item.content }
+    await retrieve(fetch)
+    if case .failure = fetch.outcome, preloaded === fetch { cancelPreload() }
+  }
+
   public func events(for item: ExhibitionItem, token: OperationToken) async -> AsyncStream<Event> {
     releaseSurface()
     let stream = AsyncStream<Event>.makeStream()
     self.token = token
     continuation = stream.continuation
-    guard authorize(item.content, token: token), let url = URL(string: item.content),
-      [.image, .video, .hls].contains(item.kind)
-    else {
+    guard [.image, .video, .hls].contains(item.kind) else {
       stream.continuation.yield(.webFailed(token, .policyDenied))
       return stream.stream
     }
-    if item.kind == .video, let file = videos.file(for: item.content) {
-      attach(canvas)
-      playingVideo = item.content
-      startPlayer(url: file, token: token, continuation: stream.continuation)
-      return stream.stream
+    if item.kind == .video { videos.currentAddress = item.content }
+    let fetch: MediaFetch
+    if let preloaded = takePreload(of: item) {
+      fetch = preloaded
+      self.fetch = fetch
+      await fetch.waitUntilFinished()
+    } else {
+      fetch = makeFetch(item, token: token, isOnDisplay: true)
+      self.fetch = fetch
+      await retrieve(fetch)
     }
-    let delegate = MediaRedirectDelegate { [weak self] address in
-      self?.authorize(address, token: token) == true
-    }
-    let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
-    self.session = session
+    guard self.token == token, !Task.isCancelled else { return stream.stream }
     do {
-      let (temporary, response) = try await session.download(for: URLRequest(url: url))
-      defer { try? FileManager.default.removeItem(at: temporary) }
-      guard self.token == token, !Task.isCancelled else { return stream.stream }
-      guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-        let finalURL = response.url
-      else { throw MediaLoadFailure.response }
-      guard authorize(finalURL.absoluteString, token: token) else { throw MediaLoadFailure.policy }
-      attach(canvas)
-      if item.kind == .image {
-        let data = try Data(contentsOf: temporary)
-        guard canvas.showImage(data) else { throw MediaLoadFailure.decoding }
-        stream.continuation.yield(.itemReady(token))
-      } else {
-        let playbackURL: URL
-        if item.kind == .video {
-          playbackURL = try videos.store(temporary, for: item.content)
-          playingVideo = item.content
-        } else {
-          let header = try Data(contentsOf: temporary, options: .mappedIfSafe).prefix(9)
-          guard
-            header.starts(with: Data("#EXTM3U\n".utf8))
-              || header.starts(with: Data("#EXTM3U\r\n".utf8))
-          else { throw MediaLoadFailure.decoding }
-          // The playlist entry point has been checked. HLS's embedded resources are not
-          // isolated by the main-reference origin policy, as with embedded Web resources.
-          playbackURL = finalURL
-        }
-        startPlayer(url: playbackURL, token: token, continuation: stream.continuation)
+      if let content = try fetch.outcome?.get() {
+        show(content, of: item, token: token, continuation: stream.continuation)
       }
     } catch {
-      if self.token == token, !Task.isCancelled {
-        let failure = delegate.rejected ? WebFailure.policyDenied : Self.failure(error)
-        stream.continuation.yield(.webFailed(token, failure))
-      }
+      stream.continuation.yield(.webFailed(token, Self.failure(error)))
     }
-    session.finishTasksAndInvalidate()
-    if self.token == token { self.session = nil }
     return stream.stream
   }
 
+  private func show(
+    _ content: MediaContent, of item: ExhibitionItem, token: OperationToken,
+    continuation: AsyncStream<Event>.Continuation
+  ) {
+    attach(canvas)
+    switch content {
+    case .image(let image):
+      canvas.show(image)
+      continuation.yield(.itemReady(token))
+    case .video(let file):
+      playingVideo = item.content
+      videos.markUsed(item.content)
+      startPlayer(url: file, token: token, continuation: continuation)
+    case .stream(let playlist):
+      startPlayer(url: playlist, token: token, continuation: continuation)
+    }
+  }
+
+  private func makeFetch(_ item: ExhibitionItem, token: OperationToken, isOnDisplay: Bool)
+    -> MediaFetch
+  {
+    MediaFetch(
+      item: item, token: token, isOnDisplay: isOnDisplay,
+      authorize: { [weak self] in self?.authorize($0, token: token) == true },
+      hasCapacity: { [videos] in videos.hasCapacity(for: $0) })
+  }
+
+  private func takePreload(of item: ExhibitionItem) -> MediaFetch? {
+    guard let preloaded, preloaded.item == item else { return nil }
+    self.preloaded = nil
+    videos.nextAddress = nil
+    if case .success(.video) = preloaded.outcome, videos.file(for: item.content) == nil {
+      return nil
+    }
+    preloaded.isOnDisplay = true
+    return preloaded
+  }
+
+  private func retrieve(_ fetch: MediaFetch) async {
+    do { fetch.finish(.success(try await content(for: fetch))) } catch {
+      fetch.finish(.failure(error))
+    }
+  }
+
+  private func content(for fetch: MediaFetch) async throws -> MediaContent {
+    let address = fetch.item.content
+    guard authorize(address, token: fetch.token), let url = URL(string: address)
+    else { throw MediaLoadFailure.policy }
+    var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+    let stored = fetch.item.kind == .video ? videos.file(for: address) : nil
+    if let stored {
+      guard videos.needsUpdateCheck(address) else { return .video(stored) }
+      let validator = videos.validator(for: address)
+      request.setValue(validator?.entityTag, forHTTPHeaderField: "If-None-Match")
+      request.setValue(validator?.lastModified, forHTTPHeaderField: "If-Modified-Since")
+    }
+    do {
+      let (temporary, response) = try await fetch.download(request)
+      defer { try? FileManager.default.removeItem(at: temporary) }
+      guard !fetch.cancelled else { throw CancellationError() }
+      guard let finalURL = response.url, authorize(finalURL.absoluteString, token: fetch.token)
+      else { throw MediaLoadFailure.policy }
+      if let stored, response.statusCode == 304 || (500...599).contains(response.statusCode) {
+        videos.finishUpdateCheck(of: address)
+        return .video(stored)
+      }
+      guard (200...299).contains(response.statusCode) else { throw MediaLoadFailure.response }
+      return try content(of: fetch.item, in: temporary, response: response, from: finalURL)
+    } catch let error as URLError {
+      guard let stored, !fetch.cancelled, Self.unreachableCodes.contains(error.code)
+      else { throw error }
+      videos.finishUpdateCheck(of: address)
+      return .video(stored)
+    }
+  }
+
+  private func content(
+    of item: ExhibitionItem, in file: URL, response: HTTPURLResponse, from address: URL
+  ) throws -> MediaContent {
+    switch item.kind {
+    case .image:
+      guard let image = MediaImage(data: try Data(contentsOf: file)), image.isDisplayable
+      else { throw MediaLoadFailure.decoding }
+      return .image(image)
+    case .video:
+      let validator = DownloadedVideoStore.Validator(
+        entityTag: response.value(forHTTPHeaderField: "ETag"),
+        lastModified: response.value(forHTTPHeaderField: "Last-Modified"))
+      return .video(try videos.store(file, for: item.content, validator: validator))
+    case .hls, .web, .html:
+      let header = try Data(contentsOf: file, options: .mappedIfSafe).prefix(9)
+      guard
+        header.starts(with: Data("#EXTM3U\n".utf8))
+          || header.starts(with: Data("#EXTM3U\r\n".utf8))
+      else { throw MediaLoadFailure.decoding }
+      // The playlist entry point has been checked. HLS's embedded resources are not
+      // isolated by the main-reference origin policy, as with embedded Web resources.
+      return .stream(address)
+    }
+  }
+
+  private static let unreachableCodes: Set<URLError.Code> = [
+    .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+    .dnsLookupFailed, .timedOut, .internationalRoamingOff, .dataNotAllowed, .callIsActive,
+  ]
+
   private func authorize(_ address: String, token: OperationToken) -> Bool {
-    guard self.token == token, let generation = token.webGeneration else { return false }
-    return send?(.mediaReferenceRequested(url: address, generation: generation))
-      == .navigation(.allow)
+    send?(.mediaReferenceRequested(url: address, token)) == .navigation(.allow)
   }
 
   private func startPlayer(
@@ -162,15 +249,20 @@ public final class NativeMediaAdapter {
 
   public func cancel(_ token: OperationToken) {
     if self.token == token { releaseSurface() }
+    if preloaded?.token == token { cancelPreload() }
   }
 
-  public func removeDownloadedVideos() { videos.removeAll() }
+  public func cancelPreload() {
+    preloaded?.cancel()
+    preloaded = nil
+    videos.nextAddress = nil
+  }
 
   public func releaseSurface() {
-    let playable = player?.currentItem?.status == .readyToPlay && !playbackFailed
+    let unplayable = player?.currentItem?.status == .failed || playbackFailed
     token = nil
-    session?.invalidateAndCancel()
-    session = nil
+    fetch?.cancel()
+    fetch = nil
     statusObservation?.invalidate()
     statusObservation = nil
     for observer in notificationObservers { NotificationCenter.default.removeObserver(observer) }
@@ -180,34 +272,22 @@ public final class NativeMediaAdapter {
     player = nil
     canvas.clear()
     canvas.removeFromSuperview()
-    if let playingVideo { videos.finishPlayback(of: playingVideo, reusable: playable) }
+    if let playingVideo, unplayable { videos.remove(playingVideo) }
     playingVideo = nil
+    videos.currentAddress = nil
     playbackFailed = false
     continuation?.finish()
     continuation = nil
   }
 }
 
-private enum MediaLoadFailure: Error { case response, policy, decoding }
-
-@MainActor
-private final class MediaRedirectDelegate: NSObject, URLSessionTaskDelegate {
-  let authorize: @MainActor (String) -> Bool
-  private(set) var rejected = false
-  init(authorize: @escaping @MainActor (String) -> Bool) { self.authorize = authorize }
-
-  nonisolated func urlSession(
-    _ session: URLSession, task: URLSessionTask,
-    willPerformHTTPRedirection response: HTTPURLResponse,
-    newRequest request: URLRequest
-  ) async -> URLRequest? {
-    let address = request.url?.absoluteString ?? ""
-    let accepted = await MainActor.run {
-      let accepted = self.authorize(address)
-      if !accepted { self.rejected = true }
-      return accepted
-    }
-    return accepted ? request : nil
+extension MediaImage {
+  fileprivate var isDisplayable: Bool {
+    #if os(macOS)
+      isValid
+    #else
+      true
+    #endif
   }
 }
 
@@ -232,11 +312,7 @@ private final class MediaRedirectDelegate: NSObject, URLSessionTaskDelegate {
       imageView.frame = bounds
       playerLayer.frame = bounds
     }
-    func showImage(_ data: Data) -> Bool {
-      guard let image = NSImage(data: data), image.isValid else { return false }
-      imageView.image = image
-      return true
-    }
+    func show(_ image: MediaImage) { imageView.image = image }
     func clear() {
       imageView.image = nil
       playerLayer.player = nil
@@ -262,11 +338,7 @@ private final class MediaRedirectDelegate: NSObject, URLSessionTaskDelegate {
       imageView.frame = bounds
       playerLayer.frame = bounds
     }
-    func showImage(_ data: Data) -> Bool {
-      guard let image = UIImage(data: data) else { return false }
-      imageView.image = image
-      return true
-    }
+    func show(_ image: MediaImage) { imageView.image = image }
     func clear() {
       imageView.image = nil
       playerLayer.player = nil

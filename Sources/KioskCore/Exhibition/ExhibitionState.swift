@@ -5,6 +5,11 @@ public enum ExhibitionPhase: String, Codable, Sendable {
 
 public enum PageLoadPhase: String, Sendable { case loading, settled }
 
+public struct ItemPreload: Equatable, Sendable {
+  public let operation: OperationToken
+  public let item: ExhibitionItem
+}
+
 public struct ExhibitionState: Equatable, Sendable {
   public var epoch: UInt64 = 1
   public var phase: ExhibitionPhase = .inactive
@@ -29,6 +34,7 @@ public struct ExhibitionState: Equatable, Sendable {
   public var itemDeadline: Double?
   public var itemLoadOperation: OperationToken?
   public var itemLoadDeadline: Double?
+  public var preload: ItemPreload?
   public var failedItems: Set<ExhibitionItem.ID> = []
   public var localWebServerOrigins: [Origin] = []
   public var currentItem: ExhibitionItem? {
