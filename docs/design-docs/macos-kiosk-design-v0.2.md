@@ -669,7 +669,9 @@ TaskはRoot配下のEffectExecutorだけを通常の生成窓口とし，Registr
 
 同じoperationの置換・Node終了・Root停止では，状態側で旧operationを無効にしてから，RegistryのTaskへcancelを伝える．明示的なstop工程で回収し，deinitだけに寿命管理を依存しない．TaskクロージャからNodeやRootを不要に強参照し続けない．
 
-継続してFactを返すEffectは `EffectPort.events(for:)` の `AsyncStream<Event>` を使う．Registryが順に受け取り，配送前にtokenの有効性を確かめる．一つのtokenに複数のEffectがあれば，Taskごとのhandleを保持してまとめて取り消す．CloudKitの設定集と遠隔管理の観測はRootが開始し，Root停止またはtoken取消で通知源とstreamを終了する．
+継続してFactを返すEffectは `EffectPort.events(for:)` の `AsyncStream<Event>` を使う．Registryが順に受け取り，配送前にtokenの有効性を確かめる．取消後に受け取ったイベントは捨て，streamの終了まで読む．一つのtokenに複数のEffectがあれば，Taskごとのhandleを保持してまとめて取り消す．CloudKitの設定集と遠隔管理の観測はRootが開始し，Root停止またはtoken取消でstreamを終了し，通知源は `EffectEventSource.onTermination` で止める．引数で正常終了と取消を区別する．
+
+遠隔管理のstreamは，配送待ちのイベントを新しい方から64件まで保持する．端末一覧と状態は後の通知が前の内容を置き換え，操作の要求と結果は期限で失効するため，あふれたときは古い方を捨てる．設定集のstreamは，欠けると端末間の内容がずれる変更を運ぶため，上限を設けない．
 
 Swiftのキャンセルは協調的であり，cancel()は処理停止や結果の不着を保証しない．結果の受理時に，ownerEpoch，operationID，必要なwebGeneration／profileRevisionをMediatorが再照合する．キャンセルの有無と古い結果の拒否は，それぞれ独立した防御とする．通常の取消を通信障害としてリトライしたり，エラー表示したりしない．[A12][S5]
 

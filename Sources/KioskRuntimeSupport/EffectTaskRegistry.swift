@@ -24,7 +24,8 @@ public final class EffectTaskRegistry<Output: Sendable> {
       }
       let events = await operation()
       for await event in events {
-        guard self?.records[id]?.valid == true, !Task.isCancelled else { break }
+        guard let self else { break }
+        guard records[id]?.valid == true, !Task.isCancelled else { continue }
         completion(event)
       }
       self?.records.removeValue(forKey: id)

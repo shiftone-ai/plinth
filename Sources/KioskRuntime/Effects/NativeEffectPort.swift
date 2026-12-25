@@ -22,7 +22,6 @@ public final class NativeEffectPort: EffectPort {
   private let remoteDirectory: (any RemoteDirectoryPort)?
   private let catalogEvents: EffectEventSource?
   private let remoteEvents: EffectEventSource?
-  private var observations: [OperationToken: EffectEventSource] = [:]
   private var cloudStopTask: Task<Void, Never>?
   private var remoteStopTask: Task<Void, Never>?
   private let credentials: CredentialStore
@@ -81,7 +80,6 @@ public final class NativeEffectPort: EffectPort {
     default: return await singleResultEvents(for: effect)
     }
     guard let source, !Task.isCancelled else { return AsyncStream { $0.finish() } }
-    observations[effect.token] = source
     return source.events
   }
 
@@ -497,7 +495,6 @@ public final class NativeEffectPort: EffectPort {
     watchPhone?.stop()
     catalogEvents?.stop()
     remoteEvents?.stop()
-    observations.removeAll()
     if let catalogCloudSync {
       cloudStopTask = Task { await catalogCloudSync.stop() }
     }
@@ -523,7 +520,6 @@ public final class NativeEffectPort: EffectPort {
 
   public func cancel(_ token: OperationToken) {
     media?.cancel(token)
-    observations.removeValue(forKey: token)?.stop()
     biometrics.cancel(token)
     presentation.cancelScenePreparation(token)
     presentation.cancelDisplayModePreparation(token)

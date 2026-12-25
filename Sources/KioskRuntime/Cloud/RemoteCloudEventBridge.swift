@@ -3,7 +3,9 @@ import KioskCore
 
 @MainActor
 public final class RemoteCloudEventBridge {
-  public let source = EffectEventSource()
+  public static let bufferedEventLimit = 64
+  public let source = EffectEventSource(
+    bufferingPolicy: .bufferingNewest(bufferedEventLimit))
   private var accountObserver: NSObjectProtocol?
 
   public init() {
@@ -12,7 +14,7 @@ public final class RemoteCloudEventBridge {
     ) { [weak self] _ in
       Task { @MainActor [weak self] in self?.send(.remoteAccountAvailabilityChanged) }
     }
-    source.onStop = { [weak self] in self?.removeAccountObserver() }
+    source.onTermination = { [weak self] _ in self?.removeAccountObserver() }
   }
 
   isolated deinit {
