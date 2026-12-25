@@ -36,6 +36,27 @@ struct DownloadedVideoStoreTests {
     #expect(["a", "b", "c", "d"].filter { store.file(for: $0) != nil } == ["a", "c", "d"])
   }
 
+  @Test func aVideoTheSystemRemovedDoesNotCountTowardTheLimit() throws {
+    let fixture = try Fixture()
+    defer { fixture.remove() }
+    let store = DownloadedVideoStore(directory: fixture.videos, maximumRetainedBytes: 12)
+    var files: [String: URL] = [:]
+    for address in ["a", "b", "purged"] {
+      files[address] = try store.store(fixture.download(bytes: 4), for: address)
+    }
+    try FileManager.default.removeItem(at: #require(files["purged"]))
+    _ = try store.store(fixture.download(bytes: 4), for: "c")
+    #expect(["a", "b", "c"].filter { store.file(for: $0) != nil } == ["a", "b", "c"])
+  }
+
+  @Test func capacityIsReadFromTheVolumeBeforeTheFirstVideoIsStored() throws {
+    let fixture = try Fixture()
+    defer { fixture.remove() }
+    let store = DownloadedVideoStore(directory: fixture.videos)
+    #expect(store.hasCapacity(for: 1))
+    #expect(!store.hasCapacity(for: .max))
+  }
+
   @Test func theVideosOnDisplayAndNextStayUntilTheyAreNoLongerNeeded() throws {
     let fixture = try Fixture()
     defer { fixture.remove() }

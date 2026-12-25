@@ -26,7 +26,7 @@ public final class DownloadedVideoStore {
   public var nextAddress: String? { didSet { removeExcess() } }
   private let directory: URL
   private let maximumRetainedBytes: Int
-  private let availableCapacity: @MainActor () -> Int?
+  private let availableCapacity: (@MainActor () -> Int64?)?
   private var index: URL { directory.appendingPathComponent("index.json") }
   private var videos: [String: Video]
   private var sequence: Set<String> = []
@@ -35,15 +35,11 @@ public final class DownloadedVideoStore {
   /// Restores the videos an earlier process left in `directory`.
   public init(
     directory: URL, maximumRetainedBytes: Int = 1024 * 1024 * 1024,
-    availableCapacity: (@MainActor () -> Int?)? = nil
+    availableCapacity: (@MainActor () -> Int64?)? = nil
   ) {
     self.directory = directory
     self.maximumRetainedBytes = maximumRetainedBytes
-    self.availableCapacity =
-      availableCapacity ?? {
-        try? URL.temporaryDirectory.resourceValues(forKeys: [.volumeAvailableCapacityKey])
-          .volumeAvailableCapacity
-      }
+    self.availableCapacity = availableCapacity
     videos = [:]
     videos = (try? JSONDecoder().decode([String: Video].self, from: Data(contentsOf: index))) ?? [:]
     removeUnlistedFiles()
@@ -77,7 +73,16 @@ public final class DownloadedVideoStore {
   public func finishUpdateCheck(of address: String) { checkedAddresses.insert(address) }
 
   public func hasCapacity(for bytes: Int64) -> Bool {
-    availableCapacity().map { bytes <= $0 } ?? true
+    let capacity = availableCapacity.map { $0() } ?? volumeCapacity()
+    return capacity.map { bytes <= $0 } ?? true
+  }
+
+  private func volumeCapacity() -> Int64? {
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var volume = directory
+    volume.removeAllCachedResourceValues()
+    return try? volume.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+      .volumeAvailableCapacityForImportantUsage
   }
 
   /// Takes ownership of `download` by moving it into the store in place of an earlier version.
@@ -114,6 +119,7 @@ public final class DownloadedVideoStore {
   private var nextUse: UInt64 { (videos.values.map(\.lastUse).max() ?? 0) + 1 }
 
   private func removeExcess() {
+    for address in videos.keys where file(for: address) == nil { remove(address) }
     let removable = videos.filter { $0.key != currentAddress && $0.key != nextAddress }
     let oversized = removable.filter { $0.value.bytes > maximumRetainedBytes }
     for address in oversized.keys { remove(address) }
