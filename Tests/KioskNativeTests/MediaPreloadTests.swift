@@ -25,17 +25,22 @@ struct MediaPreloadTests {
   func aPreloadStillRunningOnItsTurnContinuesAsTheSameDownload() async throws {
     let fixture = try await Fixture()
     defer { fixture.stop() }
+    fixture.server.resources["/current"] = ("image/png", try Fixture.image())
+    let current = ExhibitionItem(kind: .image, content: fixture.server.origin + "/current")
     let item = try fixture.item(.image)
-    let adapter = fixture.adapter()
+    let host = SurfaceHost()
+    let adapter = fixture.adapter(host: host)
+    #expect(try await firstEvent(adapter, current, token(3)) == .itemReady(token(3)))
     fixture.server.heldPath = "/media"
     async let preload: Void = adapter.preload(item, token: token(1))
     await fixture.server.waitForHeldRequest()
     async let shown = firstEvent(adapter, item, token(2))
-    await Task.yield()
+    var removals = host.removals.makeAsyncIterator()
+    try #require(await removals.next(isolation: MainActor.shared) != nil)
     fixture.server.releaseHeldRequest()
     #expect(try await shown == .itemReady(token(2)))
     await preload
-    #expect(fixture.server.requestPaths.count == 1)
+    #expect(fixture.server.requestPaths.filter { $0 == "/media" }.count == 1)
   }
 
   @Test(.timeLimit(.minutes(1)), arguments: [false, true])
@@ -57,6 +62,37 @@ struct MediaPreloadTests {
     fixture.server.resources["/media"] = ("image/png", try Fixture.image())
     #expect(try await firstEvent(adapter, next, token(3)) == .itemReady(token(3)))
     #expect(fixture.server.requestPaths.filter { $0 == "/media" }.count == 2)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  @available(macOS 15.0, *)
+  func stoppingBeforePlaybackIsReadyKeepsTheStoredVideo() async throws {
+    let fixture = try await Fixture()
+    defer { fixture.stop() }
+    let item = try fixture.item(.video)
+    let adapter = fixture.adapter()
+    _ = await adapter.events(for: item, token: token(1))
+    try #require(adapter.player?.currentItem?.status == .unknown)
+    adapter.releaseSurface()
+    #expect(fixture.store().file(for: item.content) != nil)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  @available(macOS 15.0, *)
+  func aVideoThatFailsToPlayIsRemovedWhenItsTurnEnds() async throws {
+    let fixture = try await Fixture()
+    defer { fixture.stop() }
+    let item = try fixture.item(.video)
+    fixture.server.resources["/media"] = ("video/mp4", Data("broken".utf8))
+    let adapter = fixture.adapter()
+    let event = try await firstEvent(adapter, item, token(1))
+    guard case .webFailed = event else {
+      Issue.record("Expected a playback failure, got \(event)")
+      return
+    }
+    try #require(fixture.store().file(for: item.content) != nil)
+    adapter.releaseSurface()
+    #expect(fixture.store().file(for: item.content) == nil)
   }
 
   enum Origin: CaseIterable { case unchanged, changed, unreachable, withoutValidator }
@@ -103,6 +139,25 @@ struct MediaPreloadTests {
   }
 }
 
+/// Reports when the surface of the item on display is released for the next turn.
+@MainActor
+private final class SurfaceHost: NSView {
+  let removals: AsyncStream<Void>
+  private let removal: AsyncStream<Void>.Continuation
+
+  init() {
+    (removals, removal) = AsyncStream.makeStream()
+    super.init(frame: .zero)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override func willRemoveSubview(_ subview: NSView) {
+    super.willRemoveSubview(subview)
+    removal.yield()
+  }
+}
+
 @MainActor
 private final class Fixture {
   let server: FixtureServer
@@ -121,13 +176,13 @@ private final class Fixture {
     return ExhibitionItem(kind: kind, content: server.origin + "/media")
   }
 
-  func store(availableCapacity: Int? = nil) -> DownloadedVideoStore {
+  func store(availableCapacity: Int64? = nil) -> DownloadedVideoStore {
     DownloadedVideoStore(directory: directory, availableCapacity: { availableCapacity })
   }
 
-  func adapter(availableCapacity: Int? = nil) -> NativeMediaAdapter {
+  func adapter(availableCapacity: Int64? = nil, host: NSView = NSView()) -> NativeMediaAdapter {
     let adapter = NativeMediaAdapter(
-      host: NSView(), videos: store(availableCapacity: availableCapacity))
+      host: host, videos: store(availableCapacity: availableCapacity))
     adapter.send = { _ in .navigation(.allow) }
     adapters.append(adapter)
     return adapter
