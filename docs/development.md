@@ -307,4 +307,10 @@ Pan Gestureの差分だけを送る最小アプリでは，指を離した後の
 
 別端末の管理は [ADR 0004](adr/0004-remote-cloudkit-management.md) の端末別承認と通信経路を使う．2台の `RootRuntime` による試験では，署名済みの状態要求，設定の保存結果，revision競合，期限切れ，重複要求，展示の開始・停止・再開・やり直しと，操作側の展示状態が変わらないことを確認した．
 
-Xcode 27のiPadOS 27 Simulatorでは，隔離した資格情報と画面試験用の端末応答を使い，端末の選択から開始URLの保存結果まで操作した．英語・日本語・韓国語・簡体字中国語の表示と，`XCUIVoiceOverService` の発話文字列も確認した．この応答は試験用であり，CloudKitの実通信や展示端末のWebKitを通した結果ではない．開発用の署名付きアプリを入れた iPhone と iPad では，CloudKit を介した発見，承認，状態取得，開始 URL の保存，展示開始と WebKit での表示を確認した．遅れて届く結果は両端末で手動更新して取得した．異なるネットワークでの操作，実機の出力切断と背景復帰，Mac を含む実機間の往復は未確認である．
+Xcode 27のiPadOS 27 Simulatorでは，隔離した資格情報と画面試験用の端末応答を使い，端末の選択から開始URLの保存結果まで操作した．英語・日本語・韓国語・簡体字中国語の表示と，`XCUIVoiceOverService` の発話文字列も確認した．この応答は試験用であり，CloudKitの実通信や展示端末のWebKitを通した結果ではない．
+
+開発用の署名付きアプリを入れた iPhone と iPad では，CloudKit を介した発見，承認，状態取得，開始 URL の保存，展示開始と WebKit での表示を確認した．遅れて届く結果は両端末で手動更新して取得した．
+
+[PR #88](https://github.com/shiftone-ai/plinth/pull/88) の実機試験では，Wi-Fi 接続の iPad からモバイル回線の iPhone へ展示のやり直しを要求し，iPad に読み込み完了を示す `Page loaded on device` が表示されることを確認した．`RemotePhysicalCloudCrossNetworkUITests` は状態更新ボタンを押すが，取得した状態の内容は検証していない．
+
+異なるネットワークでの状態取得と設定保存，実機での外部出力の切断中・切断後の展示操作，操作端末・展示端末の背景からの復帰，Mac と iPhone・iPad 間の双方向の操作は未確認である．

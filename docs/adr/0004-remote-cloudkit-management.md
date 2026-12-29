@@ -26,4 +26,8 @@ CloudKit private database だけで操作を許すと，同じ Apple Account を
 
 Root は承認，要求の状態，Profile の保存，展示の遷移を裁定する．Administration は端末上の draft を所有する．Presenter は端末一覧と結果を表示用の値へ変換する．CloudKit，暗号化，Keychain は Adapter が扱う．ブラウザからの管理は [ADR 0003](0003-web-administration.md) の端末内 HTTP サーバーを使い，この通信経路とは独立している．
 
-2台の `RootRuntime` による状態取得，設定保存，展示操作の試験と，隔離した Simulator の SwiftUI 画面操作を実行した．開発用の署名付きアプリを入れた iPhone と iPad では，CloudKit を介した端末の発見，承認，状態取得，開始 URL の保存，展示開始と WebKit での表示を確認した．遅れて届く結果は，両端末で手動更新して取得した．異なるネットワークでの操作，実機の出力切断と背景復帰，Mac を含む実機間の往復は未確認である．
+2台の `RootRuntime` による状態取得，設定保存，展示操作の試験と，隔離した Simulator の SwiftUI 画面操作を実行した．開発用の署名付きアプリを入れた iPhone と iPad では，CloudKit を介した端末の発見，承認，状態取得，開始 URL の保存，展示開始と WebKit での表示を確認した．遅れて届く結果は，両端末で手動更新して取得した．
+
+[PR #88](https://github.com/shiftone-ai/plinth/pull/88) の実機試験では，Wi-Fi 接続の iPad からモバイル回線の iPhone へ展示のやり直しを要求し，iPad に読み込み完了を示す `Page loaded on device` が表示されることを確認した．
+
+異なるネットワークでの状態取得と設定保存，実機での外部出力の切断中・切断後の展示操作，操作端末・展示端末の背景からの復帰，Mac と iPhone・iPad 間の双方向の操作は未確認である．
